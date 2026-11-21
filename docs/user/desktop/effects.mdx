@@ -1,0 +1,216 @@
+---
+title: Window effects
+description: GLSL shaders that run on windows, borders, the screen and the cursor under canopywc.
+sidebar:
+  order: 6
+---
+
+# Window Effects
+
+Canopy draws its own windows. An effect is a fragment shader the compositor runs
+over a surface while it draws the frame, so it changes the actual pixels rather
+than asking another process to approximate something. That is why these can do
+things a shell sitting on someone else's compositor cannot: tint a single
+window, paint a travelling highlight around the focused one, or wipe a window in
+on open.
+
+Two consequences worth knowing before you use them:
+
+- **They cost frames.** A shader runs per frame per affected surface. A trivial
+  one is free; a screen-wide effect that samples many times is not. `max_fps`
+  caps the cost.
+- **They run on your GPU.** Canopy supports NVIDIA, Intel and AMD. A shader that
+  works on one may hit different limits on another, so check it on your hardware
+  after enabling it.
+
+Nothing is enabled by default.
+
+## Try one first
+
+Every install ships a gallery of ready-made effects. Each directory has a
+`shader.glsl` to read and an `effect.toml` to copy:
+
+```
+~/.local/share/canopy/effects/
+├── animation/{reveal,squash,workspace_wipe}/
+├── border/{audio,pulse}/
+├── cursor/{glow,trail,trail-path}/
+├── screen/vignette/
+└── window/scanlines/
+```
+
+Include one and select it in `~/.config/canopywc/config.toml`:
+
+```toml
+include = ["/home/you/.local/share/canopy/effects/border/pulse/effect.toml"]
+
+[effects]
+border = "pulse"
+```
+
+Then confirm it compiled:
+
+```sh
+canopywc effects
+```
+
+A preset that failed to compile is reported there and the surface renders
+normally instead — a broken shader degrades to no effect rather than to a blank
+window.
+
+## Selecting an effect
+
+Each kind has a global slot, and most also have a narrower one:
+
+| Kind | Global | Narrower |
+| --- | --- | --- |
+| `animation` | `[animation.windows_in] effect = "…"` | `windows_out`, workspace transitions |
+| `border` | `[effects] border` | `[[window_rule]] border_effect` |
+| `window` | `[effects] window` | `[[window_rule]] window_effect` |
+| `screen` | `[effects] screen` | `[output."DP-1"] screen_effect` |
+| `cursor` | `[effects] cursor` | — |
+
+`"off"` disables a slot wherever a name is accepted.
+
+```toml
+[effects]
+border = "pulse"
+screen = ""                     # off
+
+[[window_rule]]
+match_app_id = "^(Alacritty|kitty)$"
+border_effect = "audio"
+
+[output."DP-1"]
+screen_effect = "off"           # every monitor but this one
+```
+
+## Settings that apply to all effects
+
+```toml
+[effects]
+max_fps = 0          # 0 follows the refresh rate; 0-240. Caps per-frame cost.
+in_capture = false   # keep effects in screen recordings and screenshares
+border_unfocused = false
+screen_cast = ""     # replaces `screen` while an output is being captured
+```
+
+`screen_cast` exists because a screen-wide shader and a screen recording want
+different things: you may want the vignette on your monitor but not burned into
+a video call. Point `screen_cast` at another preset, or leave it empty for none.
+
+## Writing one
+
+A shader file defines exactly one entry point, `vec4 <kind>(vec2 uv)`. `uv` spans
+the surface, `0..1` in both axes. The compositor supplies `main()`, the
+precision qualifier and the uniforms, so a shader file is only the function:
+
+```glsl
+// A soft vignette, drawn as a screen effect.
+vec4 screen(vec2 uv) {
+  vec2 d = (uv - 0.5) * 2.0;
+  float v = smoothstep(0.6, 1.25, length(d));
+  return canopy_sample(uv) * (1.0 - 0.55 * v);
+}
+```
+
+### How the result is composed
+
+The kinds differ in what happens to your return value, which is the thing most
+likely to surprise you:
+
+| Kind | Composition |
+| --- | --- |
+| `screen` | **replaces** the pixel; sample `canopy_sample` yourself |
+| `window` | in-place: `mix(canopy_sample, yours, canopy_mask(uv))` |
+| `cursor` | in-place, same as `window`, masked to the pointer |
+| `border` | `yours`, then the client hole is cut out for you |
+| `animation` | replaces, but only during the transition |
+
+So a `window` shader returns the colour it wants *for the window*, and the
+rounded-corner mask is applied for you; a `screen` shader owns the whole output
+and must sample the original.
+
+### Available to your code
+
+The compositor supplies `main()`, the precision qualifier, and these. All kinds
+get:
+
+| Name | Meaning |
+| --- | --- |
+| `canopy_sample(uv)` | the untouched pixel |
+| `canopy_sample_incoming(uv)` | the other buffer, for transitions |
+| `canopy_sample_previous(uv)` | the previous frame |
+| `canopy_size` | drawn rect size in pixels (`vec2`) |
+| `canopy_scale` | device scale factor |
+| `canopy_time` | seconds since start |
+| `canopy_expand` | how far the drawn rect extends past the window (`vec2`) |
+| `canopy_palette_count` | palette entries available, `0` unless `palette = true` |
+| `canopy_palette_at(t)` | palette colour at a **normalised** position `t`; wraps, so `t` may exceed 1 |
+| `canopy_mask(uv)` | rounded-corner mask (`window`, `cursor`) |
+| `canopy_audio_available()`, `canopy_audio_entry(i)`, `canopy_audio_spectrum(pos)` | audio bands, for reactive effects |
+
+`animation` also gets `canopy_progress`, `canopy_linear_progress`,
+`canopy_clamped_progress`, `canopy_direction` (`> 0` opening, `< 0` closing) and
+`canopy_random_seed`.
+
+`border` also gets `canopy_border_distance(uv)` — signed pixels, negative inside
+— plus `canopy_border_hole` and `canopy_border_radius`.
+
+`cursor` also gets `canopy_pointer`, `canopy_pointer_count`,
+`canopy_pointer_history[8]` and `canopy_pointer_path[64]`.
+
+Note that `canopy_palette_at` takes a position along the palette, not an array
+index; GLSL ES 1.00 cannot index a uniform array with a varying value, which is
+why the helper exists.
+
+## Declaring a preset
+
+```toml
+[effects.preset.aurora]
+kind = "border"
+shader = "aurora.glsl"    # relative to this file
+palette = true
+padding = 24              # border: room outside the window for the effect
+speed = 1.0
+animated = true
+overlay = ""              # border: a window preset to composite on top
+
+[effects.preset.aurora.light]
+spread = 48               # 1-256 px
+intensity = 1.2           # 0-4
+threshold = 0.4           # 0-1
+```
+
+`shader` may be a path relative to the TOML file that declares it, which is what
+makes the gallery portable: copy a directory anywhere and include its
+`effect.toml`.
+
+For `cursor` presets, `radius` bounds the effect around the pointer (`0` means
+the whole output).
+
+## Preset pools
+
+If you cannot decide, a pool rotates between presets:
+
+```toml
+[effects.pool.borders]
+kind = "border"
+choose = ["pulse", "audio"]
+# selection: unused_first (default), round_robin, random
+
+[effects]
+border = "borders"
+```
+
+## Debugging
+
+```sh
+canopywc effects            # every preset, its kind and compile state, plus pools
+canopywc config validate    # schema and reference errors, with file positions
+```
+
+The most common failure is a shader that does not compile: `canopywc effects`
+names the preset and `effectKindName` reports the kind it was expected to be. A
+preset that is defined but whose file is missing stays listed as inert so
+references to it still resolve, and the surface draws plainly.

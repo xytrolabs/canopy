@@ -128,9 +128,26 @@ ensure_dependencies() {
     return 0
 }
 
+# --------------------------------------------------------- effect gallery ----
+# The shader effects are the one thing Canopy can do that a shell built on someone
+# else's compositor cannot: GLSL that runs on the windows themselves. The examples
+# used to live only in the source tree, so no installed system could show them to
+# anyone. Copy them where they can be found and copied from -- they are meant to be
+# read, adapted and included, not used in place.
+seed_effects_gallery() {
+    _dest="$1"
+    _src=""
+    for _candidate in "$PROJECT_DIR/share/effects" "$PROJECT_DIR/compositor/examples/effects"; do
+        [ -d "$_candidate" ] && { _src="$_candidate"; break; }
+    done
+    [ -n "$_src" ] || return 0
+    run rm -rf "$_dest"
+    run mkdir -p "$(dirname "$_dest")"
+    run cp -a "$_src" "$_dest"
+}
+
 # ---------------------------------------------------------------- binary -----
-install_binary() {
-    # A release payload keeps the shell in bin/ so its $ORIGIN/../lib rpath finds the
+install_binary() {    # A release payload keeps the shell in bin/ so its $ORIGIN/../lib rpath finds the
     # bundled lib/; a source checkout or build directory has it at the root.
     _shell="$BUILD_DIR/canopy"
     [ -x "$_shell" ] || _shell="$BUILD_DIR/bin/canopy"
@@ -159,6 +176,7 @@ install_binary() {
                 fi
                 run rm -rf /usr/local/share/canopy/assets
                 run cp -a "$PROJECT_DIR/assets/." /usr/local/share/canopy/assets/
+                seed_effects_gallery /usr/local/share/canopy/effects
             fi
         elif [ -x /usr/local/bin/canopy ]; then
             say "using the already installed binary in /usr/local/bin"
@@ -182,6 +200,7 @@ install_binary() {
         run install -m755 "$_shell" "$HOME/.local/bin/canopy"
         run rm -rf "$XDG_DATA_HOME/canopy/assets"
         run cp -a "$PROJECT_DIR/assets" "$XDG_DATA_HOME/canopy/assets"
+        seed_effects_gallery "$XDG_DATA_HOME/canopy/effects"
     fi
 }
 

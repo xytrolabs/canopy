@@ -68,6 +68,16 @@ fi
 cp -a "$PROJECT_DIR"/assets/. "$STAGE/assets/"
 cp -a "$PROJECT_DIR"/config/. "$STAGE/config/"
 cp -a "$PROJECT_DIR"/scripts/. "$STAGE/scripts/"
+# The effect shader gallery. These are the one thing the shell can do that a
+# shell on someone else's compositor cannot, and they used to live only in the
+# source tree: no release carried them and no page mentioned them, so the
+# feature was effectively invisible. install.sh puts them next to the user's
+# config and `canopywc effects` reports on them once loaded.
+if [ -d "$PROJECT_DIR/compositor/examples/effects" ]; then
+    say ">> including the effect shader gallery"
+    mkdir -p "$STAGE/share/effects"
+    cp -a "$PROJECT_DIR"/compositor/examples/effects/. "$STAGE/share/effects/"
+fi
 cp "$PROJECT_DIR/README.md" "$STAGE/share/README.md" 2>/dev/null || true
 cp "$PROJECT_DIR/LICENSE" "$STAGE/share/LICENSE" 2>/dev/null || true
 cp "$PROJECT_DIR/docs/CANOPY_DESIGN.md" "$STAGE/share/CANOPY_DESIGN.md" 2>/dev/null || true

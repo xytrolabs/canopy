@@ -75,6 +75,52 @@ button_corner_radius = 100
 button_glyph = "hover"
 button_background = true
 
+# ── Effects ──────────────────────────────────────────────────────────────────
+# GLSL that runs on the windows themselves. This is Canopy's own compositor
+# drawing its own scene, so an effect here is not an approximation of a blur
+# request sent to somebody else's server: it is the pixels.
+#
+# Nothing is enabled below. An effect shader runs per frame, so it costs frames,
+# and a desktop that ships decoration switched on is not the lean default Canopy
+# aims for. Turn one on and check `canopywc effects` to see whether it compiled.
+#
+# Kinds and the function each must define:
+#   animation   vec4 animation(vec2 uv)   window open/close, workspace switches
+#   border      vec4 border(vec2 uv)      the ring around a window
+#   window      vec4 window(vec2 uv)      the window's own surface
+#   screen      vec4 screen(vec2 uv)      the whole output
+#   cursor      vec4 cursor(vec2 uv)      the cursor, optionally within `radius`
+#
+# The compositor supplies main(), precision, the uniforms and canopy_sample(uv),
+# which is the untouched pixel. Available to your code: canopy_progress,
+# canopy_clamped_progress, canopy_direction, canopy_time, canopy_expand,
+# canopy_palette_count/canopy_palette_at(i), canopy_border_distance(uv) and (for
+# animation) canopy_sample_incoming(uv).
+#
+# Ready-made examples ship alongside this file; each directory has a shader.glsl
+# and an effect.toml you can copy in verbatim. On this install:
+#
+#   ~/.local/share/canopy/effects/{animation,border,cursor,screen,window}/
+#
+# Include one, then select it:
+#
+#   include = ["effects/border/pulse/effect.toml"]
+#
+#   [effects]
+#   border = "pulse"        # or "off"; also settable per window:
+#   # [[window_rule]]
+#   # border_effect = "pulse"
+#
+# [effects]
+# max_fps = 0          # 0-240; 0 follows the refresh rate. Caps effect cost.
+# in_capture = false   # keep effects in screen recordings/screenshares
+# border_unfocused = false
+# border = ""          # preset name, or "off"
+# window = ""
+# screen = ""
+# screen_cast = ""     # replaces `screen` while an output is being captured
+# cursor = ""
+
 # ── Colours ──────────────────────────────────────────────────────────────────
 # The Canopy palette, identical to the shell's `theme.builtin = "Canopy"`.
 [colors]
