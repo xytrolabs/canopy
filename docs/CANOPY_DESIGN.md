@@ -1,7 +1,9 @@
 # Canopy desktop
 
-Canopy is Xytro Labs' desktop environment: a native Wayland shell on **Labwc**,
-built on the Noctalia v5 foundation.
+Canopy is Xytro Labs' desktop environment: a native Wayland shell on its own
+compositor, **canopywc** (the Mahogany fork), built on the Noctalia v5
+foundation. labwc remains installed as a fallback and is used automatically
+when canopywc is not available; see `docs/COMPOSITOR_FORK.md`.
 
 **Powerful when needed. Simple by default.** Mac functionality with Windows
 simplicity.
