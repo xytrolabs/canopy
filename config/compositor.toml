@@ -104,7 +104,8 @@ button_background = true
 #
 # Include one, then select it:
 #
-#   include = ["effects/border/pulse/effect.toml"]
+#   [include]
+#   files = ["effects/border/pulse/effect.toml"]
 #
 #   [effects]
 #   border = "pulse"        # or "off"; also settable per window:
