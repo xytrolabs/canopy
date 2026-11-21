@@ -1981,6 +1981,10 @@
           "description": "Where to derive the color palette from",
           "label": "Palette Source"
         },
+        "effects-enabled": {
+          "description": "Honour the animation, shadow and corner effects configured below. Off keeps Canopy lean: nothing else changes, and the settings you picked are remembered for when you turn it back on",
+          "label": "Visual Effects"
+        },
         "popup-borders": {
           "description": "Draw outlines around popups and dropdowns",
           "label": "Popup Borders"

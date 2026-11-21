@@ -331,7 +331,7 @@ void PersistentPanelHost::buildScene(Instance& instance, std::uint32_t width, st
     auto shadow = ui::box({});
     instance.shadowNode = static_cast<Box*>(instance.sceneRoot->addChild(std::move(shadow)));
     instance.shadowNode->setZIndex(-1);
-    instance.shadowNode->setVisible(m_config->config().shell.panel.shadow);
+    instance.shadowNode->setVisible(m_config->config().shell.panelShadowsEnabled());
   }
 
   const float backgroundOpacity = shell::panel_surface::backgroundOpacity(m_config);
@@ -414,7 +414,7 @@ void PersistentPanelHost::layoutScene(Instance& instance, std::uint32_t width, s
   if (instance.shadowNode != nullptr) {
     const auto& shadowConfig = m_config->config().shell.shadow;
     const bool panelShadow =
-        m_config->config().shell.panel.shadow && shell::surface_shadow::enabled(true, shadowConfig);
+        m_config->config().shell.panelShadowsEnabled() && shell::surface_shadow::enabled(true, shadowConfig);
     instance.shadowNode->setVisible(panelShadow);
     const auto shadowOff = shadowDirectionOffset(shadowConfig.direction);
     instance.shadowNode->setPosition(

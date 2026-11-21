@@ -1602,6 +1602,13 @@ namespace shade::config::schema {
       return s;
     }
 
+    const Schema<ShellConfig::PerformanceConfig>& shellPerformanceSchema() {
+      static const Schema<ShellConfig::PerformanceConfig> s = {
+          field(&ShellConfig::PerformanceConfig::effectsEnabled, "effects"),
+      };
+      return s;
+    }
+
     const Schema<ShellConfig::MprisConfig>& shellMprisSchema() {
       static const Schema<ShellConfig::MprisConfig> s = {
           field(&ShellConfig::MprisConfig::blacklist, "blacklist"),
@@ -1851,6 +1858,7 @@ namespace shade::config::schema {
         subTable(&ShellConfig::keyboardLayout, "keyboard_layout", shellKeyboardLayoutSchema()),
         subTable(&ShellConfig::windowSwitcher, "window_switcher", shellWindowSwitcherSchema()),
         subTable(&ShellConfig::screenCorners, "screen_corners", shellScreenCornersSchema()),
+        subTable(&ShellConfig::performance, "performance", shellPerformanceSchema()),
         subTable(&ShellConfig::mpris, "mpris", shellMprisSchema()),
         subTable(&ShellConfig::screenshot, "screenshot", shellScreenshotSchema()),
         subTable(&ShellConfig::privacy, "privacy", shellPrivacySchema()),

@@ -27,6 +27,17 @@ show_location           = false
 app_icon_colorize       = false
 clipboard_enabled       = true
 
+[shell.performance]
+# Canopy ships lean. Everything below is decoration, so it is all opt-in: with
+# this off the desktop is still complete and legible, just cheaper to draw.
+# Turning it on honours whatever [shell.animation], [shell.panel] shadow and
+# [shell.screen_corners] already say -- it does not change those values, so
+# flipping it back and forth costs nothing.
+#
+# Off by default because a desktop should be quick on the hardware it lands on.
+# Turn it on for the full Windows 11 material treatment.
+effects = false
+
 [shell.panel]
 # Floating panels get the Windows 11 card treatment: hairline outline, soft
 # shadow, translucency. Blur is requested but this compositor has no

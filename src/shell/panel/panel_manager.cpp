@@ -2497,7 +2497,7 @@ void PanelManager::applyAttachedDecorationStyle() {
   if (m_panelShadowNode != nullptr && m_config != nullptr) {
     const auto& shadowConfig = m_config->config().shell.shadow;
     const bool panelShadow =
-        m_config->config().shell.panel.shadow && shell::surface_shadow::enabled(true, shadowConfig);
+        m_config->config().shell.panelShadowsEnabled() && shell::surface_shadow::enabled(true, shadowConfig);
     m_panelShadowNode->setVisible(panelShadow);
     if (panelShadow) {
       const RoundedRectStyle shadowStyle = shell::surface_shadow::style(
@@ -2578,7 +2578,7 @@ void PanelManager::onConfigReloaded() {
   if (m_panelShadowNode != nullptr) {
     const auto& shadowConfig = m_config->config().shell.shadow;
     const bool panelShadow =
-        m_config->config().shell.panel.shadow && shell::surface_shadow::enabled(true, shadowConfig);
+        m_config->config().shell.panelShadowsEnabled() && shell::surface_shadow::enabled(true, shadowConfig);
     m_panelShadowNode->setVisible(panelShadow);
     if (!m_attachedToBar && panelShadow) {
       const float shadowRadius = Style::scaledRadiusXl(m_activePanel->contentScale());
@@ -2670,7 +2670,7 @@ void PanelManager::buildScene(std::uint32_t width, std::uint32_t height) {
       auto shadow = ui::box({});
       m_panelShadowNode = static_cast<Box*>(sceneParent->addChild(std::move(shadow)));
       m_panelShadowNode->setZIndex(-1);
-      m_panelShadowNode->setVisible(m_config->config().shell.panel.shadow);
+      m_panelShadowNode->setVisible(m_config->config().shell.panelShadowsEnabled());
     }
 
     if (hasDecoration) {
@@ -2832,7 +2832,7 @@ void PanelManager::placePanelChrome() {
   if (m_panelShadowNode != nullptr && m_config != nullptr) {
     const auto& shadowConfig = m_config->config().shell.shadow;
     const bool panelShadow =
-        m_config->config().shell.panel.shadow && shell::surface_shadow::enabled(true, shadowConfig);
+        m_config->config().shell.panelShadowsEnabled() && shell::surface_shadow::enabled(true, shadowConfig);
     m_panelShadowNode->setVisible(panelShadow);
     const auto shadowOff = shadowDirectionOffset(shadowConfig.direction);
     const auto shadowOffsetX = static_cast<float>(shadowOff.x);

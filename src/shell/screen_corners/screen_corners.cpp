@@ -53,7 +53,10 @@ void ScreenCorners::onConfigReload() {
   }
 
   const auto& cfg = m_config->config().shell.screenCorners;
-  if (!cfg.enabled) {
+  // The performance master switch gates this alongside the per-feature flag, so
+  // corners are only drawn when the user asked for effects at all.
+  const bool enabled = m_config->config().shell.screenCornersEnabled();
+  if (!enabled) {
     if (m_lastEnabled) {
       destroySurfaces();
       m_lastEnabled = false;
@@ -71,12 +74,12 @@ void ScreenCorners::onConfigReload() {
   const auto& changed = m_config->lastChange();
   const bool stackingMayHaveChanged = changed.bars || changed.widgets || changed.dock || changed.shell;
 
-  if (cfg.enabled != m_lastEnabled
+  if (enabled != m_lastEnabled
       || cfg.size != m_lastSize
       || m_instances.size() != eligibleOutputCount(*m_wayland)
       || stackingMayHaveChanged) {
     destroySurfaces();
-    m_lastEnabled = cfg.enabled;
+    m_lastEnabled = enabled;
     m_lastSize = cfg.size;
     ensureSurfaces();
   }
@@ -87,11 +90,12 @@ void ScreenCorners::onOutputChange() {
     return;
   }
   const auto& cfg = m_config->config().shell.screenCorners;
-  m_lastEnabled = cfg.enabled;
+  const bool enabled = m_config->config().shell.screenCornersEnabled();
+  m_lastEnabled = enabled;
   m_lastSize = cfg.size;
 
   destroySurfaces();
-  if (!cfg.enabled) {
+  if (!enabled) {
     return;
   }
   ensureSurfaces();
@@ -113,7 +117,7 @@ void ScreenCorners::ensureSurfaces() {
   }
 
   const auto& cfg = m_config->config().shell.screenCorners;
-  if (!cfg.enabled || !m_instances.empty()) {
+  if (!m_config->config().shell.screenCornersEnabled() || !m_instances.empty()) {
     return;
   }
 

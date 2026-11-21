@@ -536,7 +536,7 @@ void Application::initStyleThemeAndWayland() {
   auto applyMotionConfig = [this] {
     auto& motion = MotionService::instance();
     motion.setSpeed(m_configService.config().shell.animation.speed);
-    motion.setEnabled(m_configService.config().shell.animation.enabled);
+    motion.setEnabled(m_configService.config().shell.animationsEnabled());
   };
   auto applyStyleConfig = [this, lastCornerRadiusScale = std::numeric_limits<float>::quiet_NaN()] mutable {
     const float corner = m_configService.config().shell.cornerRadiusScale;
@@ -546,7 +546,7 @@ void Application::initStyleThemeAndWayland() {
     Style::setButtonBordersEnabled(m_configService.config().shell.buttonBorders);
     Style::setInputBordersEnabled(m_configService.config().shell.inputBorders);
     Style::setPopupBordersEnabled(m_configService.config().shell.popupBorders);
-    Style::setPopupShadowsEnabled(m_configService.config().shell.popupShadows);
+    Style::setPopupShadowsEnabled(m_configService.config().shell.popupShadowsEnabled());
     Style::setCardBordersEnabled(m_configService.config().shell.cardBorders);
     Style::setCloseButtonsEnabled(m_configService.config().shell.showCloseButtons);
     lastCornerRadiusScale = corner;

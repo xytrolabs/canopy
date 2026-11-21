@@ -668,6 +668,15 @@ namespace settings {
         tr("settings.schema.appearance.card-borders.description"), {"shell", "card_borders"},
         ToggleSetting{cfg.shell.cardBorders}, "card section outline border flat minimal"
     ));
+    // The master visual-weight switch leads the group: it gates everything below
+    // it, so putting it after the per-effect controls would read as an afterthought
+    // and invite the "why is my shadow on when effects are off?" question.
+    entries.push_back(makeEntry(
+        SettingsSection::Appearance, "effects", tr("settings.schema.appearance.effects-enabled.label"),
+        tr("settings.schema.appearance.effects-enabled.description"), {"shell", "performance", "effects"},
+        ToggleSetting{cfg.shell.performance.effectsEnabled},
+        "performance lean fast battery animation shadow blur corners"
+    ));
     entries.push_back(makeEntry(
         SettingsSection::Appearance, "effects", tr("settings.schema.shared.shadow-direction.label"),
         tr("settings.schema.appearance.global-shadow-direction.description"), {"shell", "shadow", "direction"},

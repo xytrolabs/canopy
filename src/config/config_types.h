@@ -1278,6 +1278,36 @@ struct ShellConfig {
     bool operator==(const ScreenCornersConfig&) const = default;
   };
 
+  // Opt-in visual weight.
+  //
+  // The defaults are deliberately lean: Canopy should be quick on a laptop with
+  // integrated graphics and a modest battery, and a desktop that spends frames on
+  // decoration is not that. Everything gated here is decoration, so none of it is
+  // needed for the desktop to work -- with the switch off, every surface is still
+  // legible and fully functional.
+  //
+  // This is a gate, not a second copy of the per-effect settings. Animations,
+  // panel shadows, popup shadows and screen corners keep their own keys
+  // ([shell.animation] enabled, [shell.panel] shadow, [shell] popup_shadows,
+  // [shell.screen_corners] enabled) and remain the fine-grained control. The
+  // switch decides whether any of them are honoured. Two consequences worth
+  // knowing: turning it off does not lose the choices already made, and turning
+  // it back on restores exactly the desktop that was there before.
+  struct PerformanceConfig {
+    bool effectsEnabled = false;
+
+    bool operator==(const PerformanceConfig&) const = default;
+  };
+
+  // Effective visual weight, resolved against the master switch. Reading both in
+  // one place means no call site has to remember the rule.
+  [[nodiscard]] bool animationsEnabled() const { return performance.effectsEnabled && animation.enabled; }
+  [[nodiscard]] bool panelShadowsEnabled() const { return performance.effectsEnabled && panel.shadow; }
+  [[nodiscard]] bool popupShadowsEnabled() const { return performance.effectsEnabled && popupShadows; }
+  [[nodiscard]] bool screenCornersEnabled() const {
+    return performance.effectsEnabled && screenCorners.enabled;
+  }
+
   struct MprisConfig {
     std::vector<std::string> blacklist;
 
@@ -1400,6 +1430,7 @@ struct ShellConfig {
   WindowSwitcherConfig windowSwitcher;
   KeyboardLayoutConfig keyboardLayout;
   ScreenCornersConfig screenCorners;
+  PerformanceConfig performance;
   MprisConfig mpris;
   ScreenshotConfig screenshot;
   PrivacyConfig privacy;
