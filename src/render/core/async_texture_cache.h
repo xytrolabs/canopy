@@ -90,6 +90,9 @@ private:
     int refCount = 0;
     bool failed = false;
     std::uint64_t lastTouch = 0;
+    // Approximate resident cost of the uploaded texture, used to bound the cache
+    // by memory rather than by the number of entries. 0 until the upload lands.
+    std::size_t bytes = 0;
   };
 
   struct DecodedJob {
@@ -112,7 +115,7 @@ private:
   void pushResult(DecodedJob job);
   void makeCurrent();
   void touchEntry(Entry& entry);
-  void pruneUnusedEntries(std::size_t maxUnusedEntries);
+  void pruneUnusedEntries(std::size_t maxUnusedEntries, std::size_t maxUnusedBytes, bool keepNewest);
   void removeReadyListener(std::uint64_t id);
   void notifyReady(const RequestKey& key, TextureHandle handle);
 

@@ -20,6 +20,27 @@ namespace {
   constexpr std::size_t kMinWorkers = 2;
   constexpr std::size_t kMaxWorkers = 4;
   constexpr std::size_t kMaxUnusedResidentEntries = 128;
+  // Memory bound for unused resident textures, in bytes of RGBA8.
+  //
+  // The entry count alone was not a real bound: 128 full-screen images is hundreds
+  // of megabytes, so a wallpaper-heavy or HiDPI session could keep far more GPU
+  // memory alive than the count suggests. Whichever limit bites first wins, and the
+  // count stays as a cheap backstop for many small textures (icons, thumbnails).
+  constexpr std::size_t kMaxUnusedResidentBytes = 64U * 1024U * 1024U;
+
+  // Estimated resident cost of an RGBA8 texture. A mip chain adds roughly a third.
+  // This is a budgeting estimate, not an accounting figure, so driver-side padding
+  // and tiling are deliberately not chased. Kept in one place because two paths
+  // upload textures (the worker and the post-GPU-reset reload) and the budget is
+  // only meaningful if both agree.
+  [[nodiscard]] std::size_t residentBytes(int width, int height, bool mipmap) {
+    if (width <= 0 || height <= 0) {
+      return 0;
+    }
+    const auto texels = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
+    const std::size_t base = texels * 4U;
+    return mipmap ? base + base / 3U : base;
+  }
 
 } // namespace
 
@@ -195,7 +216,7 @@ void AsyncTextureCache::release(const std::string& path, int targetSize, bool mi
     // forth. Owners that truly tear down the view can explicitly trim unused
     // entries once those consumers are gone.
     touchEntry(it->second);
-    pruneUnusedEntries(kMaxUnusedResidentEntries);
+    pruneUnusedEntries(kMaxUnusedResidentEntries, kMaxUnusedResidentBytes, /*keepNewest=*/true);
     return;
   }
 
@@ -276,12 +297,17 @@ void AsyncTextureCache::dispatch(const std::vector<pollfd>& fds, std::size_t sta
     }
     entryIt->second.handle.sourceWidth = job.sourceWidth;
     entryIt->second.handle.sourceHeight = job.sourceHeight;
+    entryIt->second.bytes = residentBytes(job.width, job.height, job.key.mipmap);
     touchEntry(entryIt->second);
     notifyReady(job.key, entryIt->second.handle);
   }
 }
 
-void AsyncTextureCache::trimUnused(std::size_t maxUnusedEntries) { pruneUnusedEntries(maxUnusedEntries); }
+void AsyncTextureCache::trimUnused(std::size_t maxUnusedEntries) {
+  // An explicit trim means the caller is tearing a view down and wants the memory
+  // back, so there is no byte allowance and no protected newest entry.
+  pruneUnusedEntries(maxUnusedEntries, 0, /*keepNewest=*/false);
+}
 
 void AsyncTextureCache::abandonGpuResources() noexcept {
   if (m_textureManager != nullptr) {
@@ -291,6 +317,10 @@ void AsyncTextureCache::abandonGpuResources() noexcept {
     (void)key;
     entry.handle = {};
     entry.failed = false;
+    // The GPU memory is gone with the context, so the budget must forget it too;
+    // otherwise the next prune would evict live entries to pay for memory nobody
+    // is holding.
+    entry.bytes = 0;
   }
 }
 
@@ -336,6 +366,9 @@ void AsyncTextureCache::reloadResidentTextures() {
     }
     entry.handle.sourceWidth = loaded->sourceWidth;
     entry.handle.sourceHeight = loaded->sourceHeight;
+    // The budget was zeroed with the old context, so it has to be rebuilt here or
+    // every reloaded texture would look free.
+    entry.bytes = residentBytes(loaded->width, loaded->height, key.mipmap);
     touchEntry(entry);
     notifyReady(key, entry.handle);
   }
@@ -434,25 +467,42 @@ void AsyncTextureCache::notifyReady(const RequestKey& key, TextureHandle handle)
   }
 }
 
-void AsyncTextureCache::pruneUnusedEntries(std::size_t maxUnusedEntries) {
+void AsyncTextureCache::pruneUnusedEntries(
+    std::size_t maxUnusedEntries, std::size_t maxUnusedBytes, bool keepNewest
+) {
   using It = std::unordered_map<RequestKey, Entry, RequestKeyHash>::iterator;
   std::vector<It> unused;
+  std::size_t unusedBytes = 0;
 
   for (auto it = m_entries.begin(); it != m_entries.end(); ++it) {
     if (it->second.refCount == 0 && (it->second.handle.id != 0 || it->second.failed)) {
       unused.push_back(it);
+      unusedBytes += it->second.bytes;
     }
   }
 
-  if (unused.size() <= maxUnusedEntries) {
+  if (unused.size() <= maxUnusedEntries && unusedBytes <= maxUnusedBytes) {
     return;
   }
 
   std::ranges::sort(unused, [](const It& a, const It& b) { return a->second.lastTouch < b->second.lastTouch; });
 
-  const std::size_t toEvict = unused.size() - maxUnusedEntries;
+  // Evict oldest-first until both bounds are satisfied. Two guards matter:
+  //
+  // `keepNewest` protects the entry that was just touched. The automatic path runs
+  // immediately after releasing a texture, so without it a single texture larger
+  // than the whole budget would evict every older entry and then itself, making the
+  // cache useless for the scrub-back-and-forth case it exists for. The explicit
+  // trimUnused() path passes false, because a caller tearing a view down wants the
+  // memory back rather than a cache of one.
+  const std::size_t evictable = keepNewest && !unused.empty() ? unused.size() - 1 : unused.size();
+  std::size_t remainingEntries = unused.size();
+
   bool madeCurrent = false;
-  for (std::size_t i = 0; i < toEvict; ++i) {
+  for (std::size_t i = 0; i < evictable; ++i) {
+    if (remainingEntries <= maxUnusedEntries && unusedBytes <= maxUnusedBytes) {
+      break;
+    }
     if (unused[i]->second.handle.id != 0) {
       if (!madeCurrent) {
         makeCurrent();
@@ -460,6 +510,8 @@ void AsyncTextureCache::pruneUnusedEntries(std::size_t maxUnusedEntries) {
       }
       m_textureManager->unload(unused[i]->second.handle);
     }
+    unusedBytes -= std::min(unusedBytes, unused[i]->second.bytes);
+    --remainingEntries;
     m_entries.erase(unused[i]);
   }
 }
