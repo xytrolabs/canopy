@@ -1,0 +1,104 @@
+#!/bin/sh
+# Runs inside the installed package root, as root, after `current` is switched.
+#
+# Links what the desktop needs at fixed absolute paths, pointing at `current`, so
+# one rollback moves every path at once. Every link is created with `ln -sfn`
+# against an absolute target inside the package, never by copying: the package may
+# be swapped underneath while a session is running.
+set -eu
+ROOT="$(pwd)"
+BINDIR="/usr/local/bin"
+
+mkdir -p "$BINDIR"
+
+# /usr/local/bin precedes /usr/bin in the default PATH, so these win without
+# overwriting anything a distribution owns.
+for exe in "$ROOT"/bin/*; do
+    [ -f "$exe" ] && [ -x "$exe" ] || continue
+    ln -sfn "$exe" "$BINDIR/$(basename "$exe")"
+done
+
+# A version unpacks into its own directory, so linking the trees entry by entry
+# through `current` keeps one set of paths on disk while the target moves
+# atomically. Linking the directory itself would pin the old version.
+link_tree() {
+    src="$1"; dest="$2"
+    [ -d "$src" ] || return 0
+    mkdir -p "$dest"
+    for d in "$src"/*; do
+        [ -e "$d" ] || continue
+        ln -sfn "$d" "$dest/$(basename "$d")"
+    done
+}
+
+link_tree "$ROOT/share" /usr/local/share
+
+if [ -d "$ROOT/etc/xdg" ]; then
+    link_tree "$ROOT/etc/xdg" /etc/xdg
+fi
+
+# The bundled libraries live in lib/, and the binaries find them by themselves:
+# their RUNPATH is $ORIGIN/../lib, and $ORIGIN is the resolved path of the
+# executable, so a /usr/local/bin/canopy -> <pkg>/bin/canopy symlink still resolves
+# to <pkg>/lib.
+#
+# The links below are the belt to that braces, for anything that loads a bundled
+# library without going through the shell binary.
+#
+# ONLY regular files and symlinks are linked. `ln -sfn <dir> /usr/lib/<name>` does
+# not replace an existing directory, it creates the link INSIDE it, so a
+# subdirectory in lib/ would end up somewhere unexpected. Skipping directories
+# avoids that entirely; nothing depends on it because the RUNPATH already points
+# at lib/.
+if [ -d "$ROOT/lib" ]; then
+    mkdir -p /usr/lib
+    for d in "$ROOT"/lib/*; do
+        [ -e "$d" ] || continue
+        [ -d "$d" ] && continue
+        ln -sfn "$d" "/usr/lib/$(basename "$d")"
+    done
+fi
+
+if command -v ldconfig >/dev/null 2>&1; then
+    ldconfig 2>/dev/null || true
+fi
+
+# The greeter keeps its theme under /var/lib and reads that absolute path, so the
+# link has to exist or the login screen comes up unstyled. Link the files, not the
+# directory: /var/lib/<name> may need to stay writable by other things later.
+if [ -d "$ROOT/var/lib" ]; then
+    for d in "$ROOT"/var/lib/*; do
+        [ -e "$d" ] || continue
+        mkdir -p "/var/lib/$(basename "$d")"
+        for f in "$d"/*; do
+            [ -e "$f" ] || continue
+            ln -sfn "$f" "/var/lib/$(basename "$d")/$(basename "$f")"
+        done
+    done
+fi
+
+# The update check runs in the user's own systemd instance, never the system one:
+# it must be able to ask about updates without root, and a system unit running
+# checkupdates as root is the partial-upgrade risk the design avoids.
+if [ -d "$ROOT/lib/systemd/user" ]; then
+    mkdir -p /usr/lib/systemd/user
+    for f in "$ROOT"/lib/systemd/user/*; do
+        [ -f "$f" ] || continue
+        ln -sfn "$f" "/usr/lib/systemd/user/$(basename "$f")"
+    done
+    systemctl --user daemon-reload >/dev/null 2>&1 || true
+fi
+
+# Refresh the desktop and icon caches so the launcher and the session list pick
+# the package up without waiting for a rebuild of something else.
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/local/share/applications >/dev/null 2>&1 || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t /usr/local/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+if command -v fc-cache >/dev/null 2>&1; then
+    fc-cache -f /usr/local/share/fonts/canopy >/dev/null 2>&1 || true
+fi
+
+exit 0

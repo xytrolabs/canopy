@@ -31,3 +31,5 @@ dist/
 
 # Packaging output (scripts/build-package.sh)
 build-pkg/
+# xpkg staging (scripts/build-xpkg.sh)
+build-xpkg/
