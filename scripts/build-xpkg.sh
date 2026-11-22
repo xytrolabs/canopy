@@ -162,6 +162,18 @@ say "   binaries : $(ls -1 "$STAGE/bin" | tr '\n' ' ')"
 say "   libraries: $(find "$STAGE/lib" -maxdepth 1 -type f | wc -l)"
 say "   shaders  : $(find "$STAGE/share/canopy/effects" -name '*.glsl' 2>/dev/null | wc -l)"
 
+# Fixed timestamps, so the same sources produce the same package.
+#
+# xpkg-publish packs with `tar --sort=name --owner=0 --group=0`, which fixes the
+# entry order and the ownership but not the mtimes. Without this, two builds of
+# identical content produced different archives and therefore different
+# content-addressed names -- observed as 126e8609 and then 0567de2e from the same
+# tree in one session. The name still matches the bytes, so nothing breaks, but a
+# no-op rebuild churns the bucket, retires a package nobody asked to retire, and
+# makes "is this the build that was tested?" impossible to answer. Epoch 0 rather
+# than the commit time, so the output does not depend on when it was built.
+find "$STAGE" -exec touch -h -d @0 {} + 2>/dev/null || true
+
 # A payload carrying a GPU driver library renders on the build machine and
 # nowhere else. Refuse rather than publish that.
 GPU_LEAK="$(find "$STAGE/lib" -maxdepth 1 -type f \
