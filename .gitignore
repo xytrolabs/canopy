@@ -28,3 +28,6 @@ result-*
 # Docs formatter dependencies
 node_modules/
 dist/
+
+# Packaging output (scripts/build-package.sh)
+build-pkg/

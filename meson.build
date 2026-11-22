@@ -1257,6 +1257,14 @@ install_data(
   install_mode: 'rwxr-xr-x',
 )
 
+# The effect shader gallery. These are examples to read and copy, not a plugin
+# directory the shell loads automatically, but a package that omits them leaves no
+# way to discover that the compositor runs custom GLSL at all.
+install_subdir('compositor/examples/effects',
+  install_dir: get_option('datadir') / 'canopy' / 'effects',
+  strip_directory: true,
+)
+
 if build_tests
   wayland_server_dep = dependency('wayland-server')
 

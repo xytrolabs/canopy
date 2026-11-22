@@ -148,7 +148,71 @@ if [ "$MODE" = "check" ]; then
 fi
 
 [ "$MODE" = "apply" ] || die "usage: canopy-update {check|apply} [--json|--yes]"
+# A package-managed Canopy must be upgraded by the package manager.
+#
+# `apply` downloads the self-extracting payload and runs it, which writes
+# /usr/bin/canopy and the asset bundle directly. On a system where those files
+# belong to a package that is exactly what must not happen: the files change
+# underneath the package database, which still reports the old version, and the
+# next `pacman -Syu` either skips the update or fails its file-conflict check.
+#
+# Checking ownership is more reliable than guessing from the install path: a
+# distro may use /usr, /usr/local or something else entirely, but only one thing
+# owns a file.
+canopy_package_owner() {
+    bin="$1"
+    [ -e "$bin" ] || return 1
+    if command -v pacman >/dev/null 2>&1; then
+        # "/usr/bin/canopy is owned by canopy 2026.11.21-1": the package name is
+        # the second-to-last field, the version is last.
+        owner="$(pacman -Qo "$bin" 2>/dev/null | awk '{print $(NF-1)}')"
+        [ -n "$owner" ] && { printf '%s\n' "$owner"; return 0; }
+    fi
+    if command -v dpkg >/dev/null 2>&1; then
+        owner="$(dpkg -S "$bin" 2>/dev/null | head -1 | cut -d: -f1)"
+        [ -n "$owner" ] && { printf '%s\n' "$owner"; return 0; }
+    fi
+    if command -v rpm >/dev/null 2>&1; then
+        owner="$(rpm -qf "$bin" 2>/dev/null)"
+        case "$owner" in
+            ""|*"not owned"*) return 1 ;;
+            *) printf '%s\n' "$owner"; return 0 ;;
+        esac
+    fi
+    return 1
+}
 
+SELF_BIN="$(command -v canopy 2>/dev/null || true)"
+if [ -n "$SELF_BIN" ]; then
+    if OWNER="$(canopy_package_owner "$SELF_BIN")"; then
+        say "Canopy is installed as the package '$OWNER'."
+        say ""
+        say "  This copy belongs to your package manager, which owns its files and"
+        say "  tracks its version. Installing the downloaded release over it would"
+        say "  change those files without the package manager knowing, so the"
+        say "  installed version would still read as the old one and the next"
+        say "  system upgrade would either skip it or fail a file-conflict check."
+        say ""
+        say "  Upgrade it the way you upgrade everything else:"
+        case "$OWNER" in
+            *canopy*)
+                if command -v pacman >/dev/null 2>&1; then
+                    say "    sudo pacman -Syu"
+                elif command -v apt >/dev/null 2>&1; then
+                    say "    sudo apt update && sudo apt upgrade"
+                elif command -v dnf >/dev/null 2>&1; then
+                    say "    sudo dnf upgrade"
+                else
+                    say "    use your package manager to upgrade '$OWNER'"
+                fi
+                ;;
+            *)
+                say "    upgrade the package '$OWNER'"
+                ;;
+        esac
+        exit 0
+    fi
+fi
 if [ "$UPDATE" = no ]; then
     say "Canopy $INSTALLED is already the latest release."
     exit 0

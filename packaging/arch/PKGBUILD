@@ -1,0 +1,123 @@
+# Maintainer: Xytro Labs <packaging@xytro.site>
+#
+# Canopy as a pacman package, built from this checkout.
+#
+# Why source-built rather than repacking the .run payload: a distro package must
+# link the libraries the distro actually ships. The self-extracting payload
+# carries its own copies so it runs anywhere, and those copies are tied to the
+# machine that built them -- an NVIDIA-built libglvnd in the payload rendered
+# nothing on an Intel laptop. Building here links whatever this system provides,
+# which is what `depends=()` then promises.
+#
+# That also fixes the libjxl problem for good. The shell used to be built against
+# libjxl 0.12 while Arch moved to 0.13, so a binary payload needed a compatibility
+# shim shipping the old soname into /usr/lib. This package compiles against
+# whatever libjxl is installed, so no shim and no stale soname.
+#
+# Build with scripts/build-package.sh, which fills in pkgver and can publish.
+
+pkgname=canopy
+# Overwritten by scripts/build-package.sh from the VERSION file. A package that
+# keeps one version number never upgrades, however often it is rebuilt, so the
+# wrapper always passes the current one.
+pkgver=2026.11.22
+pkgrel=1
+pkgdesc="Canopy desktop environment - native Wayland shell, Mahogany compositor, session and greeter"
+arch=('x86_64' 'aarch64')
+url="https://xytro.site/canopy"
+license=('MIT')
+
+# Direct sonames only (readelf -d NEEDED), mapped back to their packages. Listing
+# every transitive library would over-constrain the package for no benefit.
+depends=(
+  'glibc' 'gcc-libs'
+  'wayland' 'wlroots0.20' 'libdrm' 'pixman' 'libei' 'libdisplay-info'
+  'libinput' 'libxkbcommon' 'mesa' 'libglvnd' 'lcms2' 'libxcb' 'xcb-util-wm'
+  'systemd-libs' 'jemalloc'
+  'sdbus-cpp' 'tomlplusplus' 'libical' 'md4c'
+  'freetype2' 'fontconfig' 'cairo' 'pango' 'harfbuzz' 'glib2' 'librsvg'
+  'libsecret' 'libsodium' 'polkit' 'pam'
+  'libpipewire' 'libwireplumber'
+  'curl' 'libqalculate' 'libxml2' 'libwebp' 'libjxl' 'libsndfile'
+)
+
+optdepends=(
+  'seatd: session and device access without root'
+  'greetd: graphical login'
+  'xdg-desktop-portal: file pickers and screensharing'
+  'xdg-desktop-portal-wlr: screensharing on wlroots'
+  'xdg-desktop-portal-gtk: file pickers for GTK applications'
+  'pipewire-pulse: audio for applications that expect PulseAudio'
+  'networkmanager: network widget'
+  'bluez: bluetooth widget'
+  'upower: battery widget'
+  'polkit-gnome: authentication dialogs'
+  'grim: screenshots'
+  'slurp: region selection for screenshots'
+  'wl-clipboard: clipboard history'
+  'papirus-icon-theme: icons for application windows'
+)
+
+makedepends=(
+  'base-devel' 'meson' 'ninja' 'git'
+  'wayland-protocols' 'nlohmann-json' 'stb'
+)
+
+# Files in /etc are configuration. pacman keeps a user's edited copy on upgrade
+# instead of replacing it, and writes the new one as .pacnew.
+backup=(
+  'etc/xdg/canopy/config.toml'
+  'etc/xdg/canopy/compositor.toml'
+  'etc/xdg/mimeapps.list'
+)
+
+# No `source`: this builds the checkout it sits in, so there is nothing to fetch
+# and nothing to checksum. build-package.sh passes the path.
+source=()
+sha256sums=()
+
+# The checkout this PKGBUILD lives in: packaging/arch/ -> repo root.
+_src="${CANOPY_SRC:-$(realpath -m "$(dirname "$0")/../..")}"
+
+build() {
+  meson setup "$srcdir/build-shell" "$_src" \
+    --prefix=/usr \
+    --buildtype=release \
+    --wrap-mode=nodownload \
+    -Dtests=disabled \
+    --auto-features=enabled
+
+  meson compile -C "$srcdir/build-shell"
+
+  meson setup "$srcdir/build-compositor" "$_src/compositor" \
+    --prefix=/usr \
+    --buildtype=release \
+    --wrap-mode=nodownload
+
+  meson compile -C "$srcdir/build-compositor"
+}
+
+package() {
+  # The shell's own install rules cover the binaries, the asset bundle, fonts,
+  # the desktop entries, the session entry, the portal configuration and the
+  # effect gallery.
+  DESTDIR="$pkgdir" meson install -C "$srcdir/build-shell" --no-rebuild
+
+  # The compositor declares no install rules of its own: it is a separate Meson
+  # project whose only artefact is the binary.
+  install -Dm755 "$srcdir/build-compositor/canopywc" "$pkgdir/usr/bin/canopywc"
+
+  # Default configuration, so a fresh install looks like Canopy instead of
+  # falling back to built-in defaults.
+  install -Dm644 "$_src/config/canopy/config.toml" \
+    "$pkgdir/etc/xdg/canopy/config.toml"
+  install -Dm644 "$_src/config/compositor.toml" \
+    "$pkgdir/etc/xdg/canopy/compositor.toml"
+  install -Dm644 "$_src/config/mimeapps.list" \
+    "$pkgdir/etc/xdg/mimeapps.list"
+
+  # `canopy-update` runs `pacman -Syu` from here on. Upstream's updater entry
+  # downloads a .run from the website, which on a packaged system would replace
+  # files pacman owns and leave the database lying about what is installed.
+  rm -f "$pkgdir/usr/share/canopy/assets/canopy-update.desktop"
+}
