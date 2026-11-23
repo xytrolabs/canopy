@@ -1,0 +1,103 @@
+#!/bin/sh
+# canopy-session_exp — run Canopy nested on KWin, inside the running session.
+#
+# What this does:
+#   • starts a windowed KWin on a private Wayland socket (nested in the current
+#     compositor, so it appears as an ordinary window you can interact with)
+#   • starts the real Canopy shell inside that KWin
+#   • isolates XDG_RUNTIME_DIR and XDG_CONFIG_HOME, so the singleton lock, IPC
+#     socket and config cannot collide with the outer Canopy session
+#
+# Because XDG_CONFIG_HOME is fresh, the nested shell performs a genuine first
+# run: it seeds the shipped defaults, which makes this a test of the default
+# installation as well as of KWin.
+#
+# Nothing outside $EXP_ROOT is modified, and the outer session keeps running.
+#
+# Environment overrides:
+#   CANOPY_EXP_ROOT    where to keep runtime/config/logs (default /tmp/canopy-session-exp)
+#   CANOPY_EXP_WIDTH   nested window width  (default 1280)
+#   CANOPY_EXP_HEIGHT  nested window height (default 800)
+#   CANOPY_EXP_SOCKET  Wayland socket name  (default kwin-canopy-exp)
+
+set -eu
+
+SOCK="${CANOPY_EXP_SOCKET:-kwin-canopy-exp}"
+OUTER_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
+EXP_ROOT="${CANOPY_EXP_ROOT:-/tmp/canopy-session-exp}"
+RUNTIME="$EXP_ROOT/run"
+CONFIG="$EXP_ROOT/config"
+LOG="$EXP_ROOT/log"
+WIDTH="${CANOPY_EXP_WIDTH:-1280}"
+HEIGHT="${CANOPY_EXP_HEIGHT:-800}"
+
+if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    echo "canopy-session_exp: not inside a Wayland session (WAYLAND_DISPLAY unset)" >&2
+    exit 1
+fi
+if ! command -v kwin_wayland >/dev/null 2>&1; then
+    echo "canopy-session_exp: kwin_wayland not found (install kwin)" >&2
+    exit 1
+fi
+if ! command -v canopy >/dev/null 2>&1; then
+    echo "canopy-session_exp: canopy not found on PATH" >&2
+    exit 1
+fi
+
+KWIN_PID=""
+SHELL_PID=""
+
+cleanup() {
+    [ -n "$SHELL_PID" ] && kill "$SHELL_PID" 2>/dev/null || true
+    [ -n "$KWIN_PID" ] && kill "$KWIN_PID" 2>/dev/null || true
+    wait 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM HUP
+
+mkdir -p "$RUNTIME" "$CONFIG" "$LOG"
+chmod 700 "$RUNTIME"
+rm -f "$RUNTIME/$SOCK" "$RUNTIME/$SOCK.lock"
+
+echo "==> nested KWin: ${WIDTH}x${HEIGHT}, socket '$SOCK', inside $OUTER_DISPLAY"
+XDG_RUNTIME_DIR="$RUNTIME" \
+WAYLAND_DISPLAY="$OUTER_DISPLAY" \
+XDG_CURRENT_DESKTOP=KDE \
+    kwin_wayland --wayland-display "$OUTER_DISPLAY" \
+                 --socket "$SOCK" \
+                 --width "$WIDTH" --height "$HEIGHT" \
+                 >"$LOG/kwin.log" 2>&1 &
+KWIN_PID=$!
+
+i=0
+while [ ! -S "$RUNTIME/$SOCK" ]; do
+    if [ "$i" -ge 120 ]; then
+        echo "canopy-session_exp: KWin never created $RUNTIME/$SOCK" >&2
+        tail -n 25 "$LOG/kwin.log" >&2
+        exit 1
+    fi
+    sleep 0.25
+    i=$((i + 1))
+done
+echo "==> KWin up (pid $KWIN_PID)"
+
+# XDG_CURRENT_DESKTOP=KDE is what makes Canopy pick its KWin backend
+# (compositors/compositor_detect.cpp); a bare kwin_wayland session sets no hint.
+echo "==> Canopy shell inside KWin (fresh config -> tests the shipped defaults)"
+XDG_RUNTIME_DIR="$RUNTIME" \
+WAYLAND_DISPLAY="$SOCK" \
+XDG_CONFIG_HOME="$CONFIG" \
+XDG_CURRENT_DESKTOP=KDE \
+    canopy >"$LOG/canopy.log" 2>&1 &
+SHELL_PID=$!
+
+echo
+echo "    shell log : $LOG/canopy.log"
+echo "    kwin log  : $LOG/kwin.log"
+echo "    fresh cfg : $CONFIG/canopy/config.toml"
+echo "    run apps inside KWin:"
+echo "      XDG_RUNTIME_DIR=$RUNTIME WAYLAND_DISPLAY=$SOCK <app>"
+echo
+echo "==> Ctrl+C here ends the nested session and leaves the outer one untouched"
+
+wait "$SHELL_PID" 2>/dev/null || true
+echo "==> shell exited; shutting the nested KWin down"

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Canopy (KWin)
+Comment=Canopy desktop shell running on KWin instead of canopywc — experimental
+Exec=canopy-session-kwin
+TryExec=canopy-session-kwin
+# Makes the display manager export XDG_CURRENT_DESKTOP=KDE, which is how the
+# Canopy shell selects its KWin backend (src/compositors/compositor_detect.cpp).
+DesktopNames=KDE
+Keywords=canopy;kwin;desktop;wayland;experimental;

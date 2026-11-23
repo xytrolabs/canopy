@@ -1,0 +1,110 @@
+#!/bin/sh
+# canopy-session-kwin — EXPERIMENTAL: the Canopy shell on KWin instead of canopywc.
+#
+# Canopy's shell is compositor-agnostic: src/compositors/ carries backends for
+# umbriel (canopywc), labwc, sway, hyprland, niri, mango, dwl and kde, and the
+# kde backend talks to KWin over DBus for the focused window and workspaces.
+# So the shell can run on KWin unmodified — this session does exactly that.
+#
+# What to expect: the bar, panels, launcher, dock, settings, notifications, lock
+# screen and plugins keep working, because they are ordinary Wayland clients.
+# What is absent are the pieces that live *inside* canopywc — the overview, the
+# shader effect engine, and Canopy's own SSD title bars and tab bars. KWin
+# supplies its own effects, window rules and decorations in their place.
+#
+#   canopy-session-kwin                 start the session
+#   canopy-session-kwin --xwayland      also run Xwayland for X11 apps
+#   canopy-session-kwin --no-lockscreen KWin without session-lock integration
+#
+# Logs: ${XDG_STATE_HOME:-~/.local/state}/canopy/canopy-session-kwin.log
+set -eu
+
+PATH="$HOME/.local/bin:${PATH:-/usr/local/bin:/usr/bin:/bin}"
+export PATH
+
+usage() {
+    cat <<'EOF'
+usage: canopy-session-kwin [options]
+
+Starts kwin_wayland as the session compositor and the Canopy shell inside it.
+
+  --xwayland         also start Xwayland (needed by X11 applications)
+  --no-lockscreen    start KWin without its session-lock integration
+  -h, --help         show this help
+EOF
+}
+
+KWIN_ARGS=""
+for arg in "$@"; do
+    case "$arg" in
+        --xwayland) KWIN_ARGS="$KWIN_ARGS --xwayland" ;;
+        --no-lockscreen) KWIN_ARGS="$KWIN_ARGS --no-lockscreen" ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "canopy-session-kwin: unknown option '$arg'" >&2; exit 2 ;;
+    esac
+done
+
+: "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
+export XDG_RUNTIME_DIR
+SOCK="${CANOPY_KWIN_SOCKET:-wayland-0}"
+
+# Canopy picks its compositor backend from XDG_CURRENT_DESKTOP
+# (src/compositors/compositor_detect.cpp). A bare kwin_wayland session exports no
+# such hint, so without this the KWin DBus backend would never be selected and
+# window/workspace information would be unavailable. The session .desktop also
+# declares DesktopNames=KDE, which sets this before we start; the export is the
+# fallback for running this script straight from a TTY.
+export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-KDE}"
+case "$XDG_CURRENT_DESKTOP" in
+    *[Kk][Dd][Ee]*) : ;;
+    *) export XDG_CURRENT_DESKTOP="KDE:$XDG_CURRENT_DESKTOP" ;;
+esac
+
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/canopy"
+mkdir -p "$log_dir" 2>/dev/null || true
+log="$log_dir/canopy-session-kwin.log"
+note() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >>"$log" 2>/dev/null || true; }
+
+command -v kwin_wayland >/dev/null 2>&1 || {
+    echo "canopy-session-kwin: kwin_wayland not found (install kwin)" >&2
+    exit 1
+}
+command -v canopy >/dev/null 2>&1 || {
+    echo "canopy-session-kwin: canopy not found on PATH" >&2
+    exit 1
+}
+
+rm -f "$XDG_RUNTIME_DIR/$SOCK" "$XDG_RUNTIME_DIR/$SOCK.lock"
+: >"$log"
+
+note "starting kwin_wayland --socket $SOCK $KWIN_ARGS"
+# shellcheck disable=SC2086
+kwin_wayland --socket "$SOCK" $KWIN_ARGS >>"$log" 2>&1 &
+kwin_pid=$!
+
+i=0
+while [ ! -S "$XDG_RUNTIME_DIR/$SOCK" ]; do
+    if [ "$i" -ge 200 ]; then
+        note "kwin_wayland never created $XDG_RUNTIME_DIR/$SOCK"
+        echo "canopy-session-kwin: KWin did not create its socket; see $log" >&2
+        kill "$kwin_pid" 2>/dev/null || true
+        exit 1
+    fi
+    sleep 0.1
+    i=$((i + 1))
+done
+note "kwin_wayland up (pid $kwin_pid)"
+
+shell_pid=""
+cleanup() {
+    [ -n "$shell_pid" ] && kill "$shell_pid" 2>/dev/null || true
+    kill "$kwin_pid" 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM HUP
+
+note "starting canopy on $SOCK (XDG_CURRENT_DESKTOP=$XDG_CURRENT_DESKTOP)"
+WAYLAND_DISPLAY="$SOCK" canopy >>"$log" 2>&1 &
+shell_pid=$!
+
+wait "$kwin_pid" 2>/dev/null || true
+note "kwin_wayland exited; stopping the shell"
