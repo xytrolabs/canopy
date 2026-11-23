@@ -20,8 +20,10 @@ namespace mahogany {
   // True when the surface's opaque region does not cover surfaceBox, given in surface-local coordinates.
   bool surfaceTransparent(wlr_surface* surface, const wlr_box& surfaceBox);
 
-  // Owns the desired-state logic for one SceneFX backdrop-blur node. The node itself is a child of the owner's scene
-  // tree and is freed by scene-tree teardown, never by this class (no destructor).
+  // Owns the desired-state logic for one SceneFX backdrop-blur node. The node is created on
+  // demand by update() and released as soon as the surface no longer needs a blur, because a
+  // blur node holds a full-resolution render target per pass and a window can stay opaque,
+  // minimised or clipped for the rest of the session. Scene-tree teardown also frees it.
   class SurfaceBlur {
   public:
     // Creates/updates/disables the node to match config and surface state. nodeBox: content box in `parent` coordinates
@@ -40,7 +42,7 @@ namespace mahogany {
     // Forces a live blur of everything below, overriding the optimized option, for a surface drawn over scene
     // content the cached background blur lacks.
     void setLive(bool live);
-    // Disable the node (unmap path); update() re-enables.
+    // Releases the node (unmap path); update() recreates it if blur is needed again.
     void hide();
 
   private:

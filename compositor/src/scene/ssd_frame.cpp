@@ -126,8 +126,15 @@ namespace mahogany {
         && backgroundAlpha * m_alpha < 1.0F
         && backgroundAlpha >= m_blurOptions.ignoreAlpha;
     if (!enabled) {
-      if (m_blur != nullptr)
-        wlr_scene_node_set_enabled(&m_blur->node, false);
+      // Destroy rather than disable. A blur node owns a full-resolution render
+      // target per pass, and "blur not wanted" is the steady state — a maximised
+      // or opaque window, or blur switched off in config — so leaving the
+      // buffers mapped is the expensive case, not the rare one. updateBlur()
+      // recreates the node the moment blur is needed again.
+      if (m_blur != nullptr) {
+        wlr_scene_node_destroy(&m_blur->node);
+        m_blur = nullptr;
+      }
       return;
     }
     if (m_blur == nullptr) {

@@ -52,8 +52,14 @@ namespace mahogany {
     wlr_box drawBox = nodeBox;
     if (clipBox != nullptr
         && (!wlr_box_intersection(&drawBox, &nodeBox, clipBox) || drawBox.width <= 0 || drawBox.height <= 0)) {
+      // Release rather than hide. A blur node owns full-resolution render targets
+      // per pass, and a surface that is clipped out of its box can stay that way
+      // for the rest of the session (scrolled away, behind a fullscreen window).
+      // Disabling the node kept those buffers mapped while drawing nothing, so
+      // blur memory grew with window count and never came back.
       if (m_node != nullptr) {
-        wlr_scene_node_set_enabled(&m_node->node, false);
+        wlr_scene_node_destroy(&m_node->node);
+        m_node = nullptr;
       }
       return;
     }
@@ -66,8 +72,13 @@ namespace mahogany {
         && drawBox.height > 0
         && (surfaceOpacity < 1.0F || surfaceTransparent(surface, surfaceBox));
     if (!want) {
+      // Same reasoning as the clip case above: an opaque or fully transparent
+      // surface needs no blur, so its targets should not stay resident. This is
+      // the common steady state — a maximised window is opaque — so keeping the
+      // buffers here was the expensive case, not the rare one.
       if (m_node != nullptr) {
-        wlr_scene_node_set_enabled(&m_node->node, false);
+        wlr_scene_node_destroy(&m_node->node);
+        m_node = nullptr;
       }
       return;
     }
@@ -151,8 +162,11 @@ namespace mahogany {
   }
 
   void SurfaceBlur::hide() {
+    // Destroy, do not disable: hiding is what happens when a window is minimised
+    // or its tab is backgrounded, which can last indefinitely.
     if (m_node != nullptr) {
-      wlr_scene_node_set_enabled(&m_node->node, false);
+      wlr_scene_node_destroy(&m_node->node);
+      m_node = nullptr;
     }
   }
 
