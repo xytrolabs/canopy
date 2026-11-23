@@ -231,7 +231,10 @@ private:
   mutable FontMetricsMap m_fontMetricsCache;
 
   static constexpr std::size_t kMaxCacheEntries = 512;
-  static constexpr std::size_t kMaxCacheBytes = 32 * 1024 * 1024;
+  // Rasterised text blocks. Rasterising again is cheap compared with holding a
+  // third of the shell's anonymous memory as glyph surfaces: UI text is largely
+  // static, so the cache mostly serves re-layouts and hover state churn.
+  static constexpr std::size_t kMaxCacheBytes = 8 * 1024 * 1024;
   static constexpr std::size_t kMaxMetricsEntries = 1024;
   static constexpr std::size_t kMaxFontMetricsEntries = 64;
 };

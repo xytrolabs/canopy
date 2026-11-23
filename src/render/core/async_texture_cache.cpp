@@ -26,7 +26,14 @@ namespace {
   // of megabytes, so a wallpaper-heavy or HiDPI session could keep far more GPU
   // memory alive than the count suggests. Whichever limit bites first wins, and the
   // count stays as a cheap backstop for many small textures (icons, thumbnails).
-  constexpr std::size_t kMaxUnusedResidentBytes = 64U * 1024U * 1024U;
+  //
+  // "Unused resident" means decoded but not currently drawn on screen, so pruning it
+  // is never visible: the affected image simply decodes again through the async
+  // worker. At 1920x1080 RGBA8 (~8 MB) 16 MiB holds two full-screen images, or
+  // hundreds of icons and thumbnails — the icons are the case that matters, and they
+  // fit many times over. Anything larger is a wallpaper-sized image the user is not
+  // looking at, which is exactly what should not stay resident.
+  constexpr std::size_t kMaxUnusedResidentBytes = 16U * 1024U * 1024U;
 
   // Estimated resident cost of an RGBA8 texture. A mip chain adds roughly a third.
   // This is a budgeting estimate, not an accounting figure, so driver-side padding

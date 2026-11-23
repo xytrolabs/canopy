@@ -101,5 +101,5 @@ private:
   std::size_t m_cacheBytes = 0;
 
   static constexpr std::size_t kMaxCacheEntries = 512;
-  static constexpr std::size_t kMaxCacheBytes = 8 * 1024 * 1024;
+  static constexpr std::size_t kMaxCacheBytes = 4 * 1024 * 1024;
 };
