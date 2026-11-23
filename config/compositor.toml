@@ -32,7 +32,7 @@ gap = 8
 [appearance]
 # Fluent corner scale, the same numbers the shell's tokens use: 8 for windows
 # and cards, 12 for flyouts, 16 for full surfaces.
-corner_radius = 8
+corner_radius = 4
 border_width = 1
 outer_border_width = 0
 # Ask clients for server-side decorations, so every window gets one Canopy
@@ -43,8 +43,19 @@ drag_opacity = 0.9
 
 # Mica, not a milk blur: keep the colours behind the glass, lift them slightly
 # and add a hint of grain so a translucent surface never looks like flat grey.
+#
+# Off by default, deliberately. Blur is the most expensive thing this compositor
+# can do: three passes over every translucent surface, each with its own render
+# target, paid for on every frame. A default install should cost as little as a
+# compositor can while still looking like Canopy, so effects stay opt-in — set
+# enabled = true here (or from Settings) and the mica look comes back. Same rule
+# as [shell.performance] effectsEnabled in the shell config: lean by default,
+# one switch away from rich.
+#
+# With blur off, a translucent bar is transparency without depth. That is fine;
+# raise [bar.*] background_opacity if it reads muddy over a busy wallpaper.
 [appearance.blur]
-enabled = true
+enabled = false
 optimized = true
 passes = 3
 radius = 8
@@ -54,8 +65,10 @@ contrast = 1.0
 saturation = 1.15
 
 # A soft drop shadow, light enough to read as depth rather than as a border.
+# Off by default for the same reason as blur: a 40 px soft shadow is a large
+# offscreen blur per window every time it moves or repaints.
 [appearance.shadow]
-enabled = true
+enabled = false
 softness = 40
 offset_x = 0
 offset_y = 8

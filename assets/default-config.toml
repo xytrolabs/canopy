@@ -28,14 +28,15 @@ app_icon_colorize       = false
 clipboard_enabled       = true
 
 [shell.panel]
-# Floating panels get the Windows 11 card treatment: hairline outline, soft
-# shadow, translucency. Blur is requested but this compositor has no
-# ext-background-effect, so depth comes from opacity plus the border.
-transparency_mode          = "glass"
+# Canopy's own material: a solid, near-opaque card with a hairline outline.
+# Deliberately not frosted glass. The fill and the border carry the surface,
+# which is what keeps the desktop flat, legible and cheap to draw; blur is an
+# opt-in effect, not the thing the panels are made of.
+transparency_mode          = "solid"
 borders                    = true
 border_color               = "outline_variant"
 border_width               = 1.0
-shadow                     = true
+shadow                     = false
 launcher_placement         = "floating"
 launcher_position          = "center"
 # Win11 flyout: floating card anchored right, opened from the bar's click.
@@ -76,7 +77,7 @@ show_icons            = true
 compact               = false
 track_usage           = true
 sort_by_usage         = true
-pinned                = ["firefox", "thunar", "org.gnome.Nautilus", "alacritty", "kitty", "org.gnome.TextEditor"]
+pinned                = ["zen", "org.gnome.Nautilus", "alacritty", "kitty", "org.gnome.TextEditor"]
 
 [shell.window_switcher]
 # Windows Alt+Tab: a compact strip in most-recently-used order.
@@ -122,8 +123,8 @@ widget_spacing      = 8
 # frame. The accent belongs to what is active inside it.
 border              = "outline_variant"
 border_width        = 1.0
-background_opacity  = 0.78
-compositor_blur     = true
+background_opacity  = 0.97
+compositor_blur     = false
 shadow              = false
 auto_hide           = false
 reserve_space       = true
@@ -170,8 +171,8 @@ reserve_space       = false
 # Per-widget capsules would draw seven pills; the group draws one.
 capsule             = false
 capsule_fill        = "surface_container"
-capsule_radius      = 16
-capsule_opacity     = 0.88
+capsule_radius      = 4
+capsule_opacity     = 0.95
 capsule_border      = "outline_variant"
 capsule_border_width = 1.0
 
@@ -196,7 +197,7 @@ fill         = "surface_container"
 border       = "outline_variant"
 border_width = 1.0
 padding      = 12.0
-radius       = 30.0
+radius       = 4.0
 opacity      = 0.88
 
 # ── Dock — bottom centre ──────────────────────────────────────────────────────
@@ -214,15 +215,15 @@ icon_size           = 56
 main_axis_padding   = 20
 cross_axis_padding  = 4
 item_spacing        = 14
-background_opacity  = 0.80
-compositor_blur     = true
-# Floating dock, 20 px corners, no shadow: the reference lets the fill and the
-# hairline carry it instead of a drop shadow.
-radius              = 20
-radius_top_left     = 20
-radius_top_right    = 20
-radius_bottom_left  = 20
-radius_bottom_right = 20
+background_opacity  = 0.96
+compositor_blur     = false
+# Squared corners, no shadow, near-opaque fill: the dock reads as part of the
+# shell rather than a floating glass card.
+radius              = 4
+radius_top_left     = 4
+radius_top_right    = 4
+radius_bottom_left  = 4
+radius_bottom_right = 4
 margin_ends         = 0
 margin_edge         = 12
 shadow              = false
@@ -252,7 +253,7 @@ launcher_position   = "start"
 launcher_icon       = "grid-dots"
 launcher_custom_image = ""
 launcher_custom_image_colorize = false
-pinned              = ["firefox", "thunar", "kitty", "alacritty", "dev.canopy.Canopy"]
+pinned              = ["zen", "org.gnome.Nautilus", "kitty", "alacritty", "dev.canopy.Canopy"]
 
 # ── Quick Settings — right side ───────────────────────────────────────────────
 
