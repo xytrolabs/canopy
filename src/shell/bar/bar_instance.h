@@ -89,6 +89,9 @@ struct BarInstance {
 
   // Bar background, shadow, and layout sections (start/center/end along main axis)
   Box* bg = nullptr;
+  // The status notch: a tab hanging from the bar's bottom edge, drawn from the same
+  // fill and border as `bg` so the two read as one surface. Null when never created.
+  Box* notch = nullptr;
   Box* shadow = nullptr;
   Node* shadowLeftClip = nullptr;
   Node* shadowRightClip = nullptr;
@@ -108,6 +111,8 @@ struct BarInstance {
   std::vector<std::unique_ptr<Widget>> startWidgets;
   std::vector<std::unique_ptr<Widget>> centerWidgets;
   std::vector<std::unique_ptr<Widget>> endWidgets;
+  // Widgets hosted inside the status notch rather than in a bar lane.
+  std::vector<std::unique_ptr<Widget>> notchWidgets;
   std::vector<BarCapsuleRun> startCapsuleRuns;
   std::vector<BarCapsuleRun> centerCapsuleRuns;
   std::vector<BarCapsuleRun> endCapsuleRuns;

@@ -77,3 +77,100 @@ Canopy rather than "a flat Noctalia".
 2. Active-state edge in the bar and dock, matching the active tab edge.
 3. Wordmark separator so the brand block reads as part of the shelf geometry.
 4. Re-evaluate on screen; adjust tokens, not structure.
+
+## Decided direction: the status notch (2026-11-23)
+
+Supersedes the shelves proposal above, which was a token change dressed up as
+structure.
+
+The desktop's identity is a **silhouette**: the top bar carries a MacBook-style
+notch that extends *downward* from the panel's bottom edge, centred. The notch
+holds the status cluster — network, bluetooth, battery, system tray — and the
+separate left island tray is removed entirely.
+
+What this fixes:
+
+- The bar is no longer a strip of unrelated widgets; it has a shape.
+- Status lives in the bar's silhouette rather than in a second surface whose
+  only job was to duplicate what the bar could carry.
+- Neither neighbour does this. Noctalia has floating rounded panels; Plasma has
+  a conventional panel. A bar with a hanging notch is instantly recognisable.
+
+Kept as-is: the dock. Rounded, three islands, no shadow.
+
+### Implementation
+
+Reuse the attached-panel machinery, which already solves the hard part:
+
+- `src/shell/bar/bar_corner_shape.h` provides concave corner joins, so the notch
+  can blend into the bar instead of sitting under it as a separate rectangle.
+- Bars already support per-corner radii (`radius` seeds all four, per-corner keys
+  override), so the notch gets square top corners and rounded bottom ones.
+- `PanelManager` already publishes `AttachedPanelGeometry` and a reveal
+  direction for bar-attached panels; a permanently-visible notch is the same
+  geometry path with the reveal pinned at 1.
+
+### Interaction: collapsed by default, expands on click (2026-11-23)
+
+The notch is not a permanent fixture. A small arrow sits in the bar's end lane;
+clicking it drops the notch out of the bar's bottom edge, and clicking again
+retracts it. Collapsed by default, so the bar is a clean strip and the status
+cluster is one click away instead of always occupying a surface.
+
+Geometry that follows from this:
+
+- The bar surface is **always** tall enough for the expanded notch. Resizing a
+  layer surface per toggle blanks it for a frame, and the animation would stutter.
+  The extra area is transparent.
+- Only the **notch node's height** animates, from 0 to `notchDepth`. Nothing about
+  the surface, exclusive zone or window layout changes when it opens, so the
+  desktop underneath never reflows.
+- The exclusive zone stays at the bar thickness, so opening the notch does not
+  push windows down.
+- The input region gains the notch rect only while expanded, so the transparent
+  band below the bar stays click-through.
+
+State: `notch_expanded_by_default` (false), plus the existing `notch_width`,
+`notch_depth`, `notch_radius`, `notch_concave`.
+
+Contents when expanded: the status cluster — network, bluetooth, battery and the
+system tray. The left island tray is removed in the same change, since the notch
+replaces it.
+
+Build order:
+
+1. Config fields (done: `BarConfig::notch`, width, depth, radius, concave).
+2. Surface height includes the notch depth; notch node drawn with a static height.
+3. Animate height on toggle; arrow button in the end lane; input-region gating.
+4. Move the status widgets in; delete `[bar.tray]`.
+
+Steps 1-2 produce an empty notch shape, which is the fastest way to judge the
+silhouette before any widget moves.
+
+### Concrete code path (scouted 2026-11-23)
+
+The bar draws its own body as a single rounded-rect node, so the notch can be a
+second node beside it rather than a new surface:
+
+| Step | Where |
+|---|---|
+| Surface must grow by the notch depth | `bar.cpp:797` — `spec.surfaceHeight` for the horizontal/top case |
+| Draw the notch (square top, rounded bottom, same fill/border) | `bar.cpp:3657` — the `RoundedRectStyle bgStyle` block that fills `instance.bg` |
+| Keep clicks passing through the notch body | `bar.cpp:3330-3352` — `setInputRegion`, which already computes per-widget rects |
+| Place the status widgets inside the notch | `bar.cpp` lane layout (`layoutBarSections`) |
+| Config: width, depth, enable | `config_types.h:141` `BarConfig` + `config_schema.cpp` bar table |
+
+Staging: the first build should show an **empty notch silhouette** — surface
+extended, shape drawn, nothing inside. That is the fastest way to judge whether
+the shape reads correctly before any widget moves into it. Widgets follow once
+the geometry is agreed.
+
+### Ordering constraint
+
+Removing `[bar.tray]` and adding the notch must ship **together**. Deleting the
+tray first would drop network, bluetooth, battery and the tray from the desktop
+until the notch lands, because the notch does not exist yet. The removal is one
+line of config; it just has to happen in the same change as the surface that
+replaces it.
+
+

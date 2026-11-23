@@ -783,6 +783,16 @@ namespace {
     // in addition to the shadow bleed that renders beyond the spike tips.
     const int concaveBulge = static_cast<int>(std::lround(concave.innerBulge));
 
+    // The notch hangs below a top bar's body, so the surface has to be tall enough to
+    // contain it. The depth is reserved whenever the notch is enabled, even while it
+    // is collapsed: resizing a layer surface on every toggle blanks it for a frame and
+    // would stutter the expand animation, so the shape animates inside a fixed surface
+    // instead (see docs/VISUAL_IDENTITY.md). The exclusive zone is untouched, so an
+    // open notch never pushes windows down.
+    const int notchPx = (barConfig.notch && !vertical && !isBottom)
+        ? static_cast<int>(std::ceil(std::max(0.0F, barConfig.notchDepth)))
+        : 0;
+
     const std::int32_t edgeMargin = barEdgeLayerMargin(barConfig, shadowConfig);
 
     BarSurfaceSpec spec;
@@ -802,11 +812,14 @@ namespace {
         }
       } else {
         if (edgeGutter > 0) {
-          spec.surfaceHeight = static_cast<std::uint32_t>(sb.down + concaveBulge + barConfig.thickness + edgeGutter);
+          spec.surfaceHeight = static_cast<std::uint32_t>(
+              sb.down + concaveBulge + barConfig.thickness + edgeGutter + notchPx
+          );
         } else {
           spec.marginTop = edgeMargin;
-          spec.surfaceHeight =
-              static_cast<std::uint32_t>(std::min(mEdge, sb.up) + barConfig.thickness + sb.down + concaveBulge);
+          spec.surfaceHeight = static_cast<std::uint32_t>(
+              std::min(mEdge, sb.up) + barConfig.thickness + sb.down + concaveBulge + notchPx
+          );
         }
       }
     } else {
@@ -2000,6 +2013,16 @@ void Bar::requestLayout() {
   }
 }
 
+void Bar::setNotchExpanded(bool expanded) {
+  if (m_notchExpanded == expanded) {
+    return;
+  }
+  m_notchExpanded = expanded;
+  // The shape is drawn during the layout pass, so a relayout is what makes the change
+  // visible. It also re-runs the surface spec, which is what the notch height depends on.
+  requestLayout();
+}
+
 void Bar::setAutoHideSuppressionCallback(std::function<bool(const BarInstance&)> callback) {
   m_autoHideSuppressionCallback = std::move(callback);
 }
@@ -2752,6 +2775,7 @@ void Bar::populateWidgets(BarInstance& instance) {
   createWidgets(instance.barConfig.startWidgets, instance.startWidgets);
   createWidgets(instance.barConfig.centerWidgets, instance.centerWidgets);
   createWidgets(instance.barConfig.endWidgets, instance.endWidgets);
+  createWidgets(instance.barConfig.notchWidgets, instance.notchWidgets);
 
 #ifndef NDEBUG
   // Prepend a red "debug" pill to the end section if running a debug build
@@ -3550,6 +3574,17 @@ void Bar::buildScene(BarInstance& instance, std::uint32_t width, std::uint32_t h
     // Bar background
     instance.bg = static_cast<Box*>(instance.slideRoot->addChild(ui::box()));
 
+    // The status notch tab, a sibling of the background so it can hang below the bar
+    // body. Created unconditionally and hidden while the notch is off or collapsed, so
+    // the layout pass can size it without a null check. It carries no hit target of its
+    // own: the widgets that will live inside it bring their own areas, and until then
+    // the band below the bar stays click-through.
+    instance.notch = static_cast<Box*>(instance.slideRoot->addChild(
+        ui::box({
+            .configure = [](Box& notch) { notch.setHitTestVisible(false); },
+        })
+    ));
+
     // Shadow — bar shape copy rendered with large SDF softness to simulate a blurred drop shadow.
     if (shadowSize > 0.0F) {
       instance.shadow = static_cast<Box*>(instance.slideRoot->addChild(
@@ -3672,6 +3707,126 @@ void Bar::buildScene(BarInstance& instance, std::uint32_t width, std::uint32_t h
         barAreaW + concave.logicalInset.left + concave.logicalInset.right,
         barAreaH + concave.logicalInset.top + concave.logicalInset.bottom
     );
+  }
+
+  // The notch tab: one silhouette with the bar, not a rectangle butted against it.
+  // It shares the background's fill and border, rounds its bottom corners, and when
+  // `notch_concave` is set flares its shoulders (concave top corners) so the material
+  // flows into the bar. Hidden when the notch is off, when the depth is zero, or on a
+  // vertical bar, which has no bottom edge to hang from.
+  if (instance.notch != nullptr) {
+    const auto& notchConfig = instance.barConfig;
+    const bool notchUsable = notchConfig.notch && notchConfig.notchDepth > 0.0F && !isVertical;
+    // Auto-hide: the notch is part of the bar's silhouette but not of its resting
+    // state, so it slips back up while the pointer is elsewhere and returns on touch.
+    // The explicit toggle wins over hover: once opened from the arrow it stays open
+    // until closed again, otherwise the pointer leaving the bar would slam it shut.
+    const bool notchShown = notchUsable
+        && (m_notchExpanded || !notchConfig.notchAutoHide || instance.pointerInside);
+    if (!notchShown) {
+      for (auto& widget : instance.notchWidgets) {
+        if (widget != nullptr && widget->outerNode() != nullptr) {
+          widget->outerNode()->setVisible(false);
+        }
+      }
+      instance.notch->setVisible(false);
+    } else {
+      const float notchHeight = notchConfig.notchDepth;
+      const float notchRadius = static_cast<float>(std::max(0, notchConfig.notchRadius));
+      const float spacing = static_cast<float>(notchConfig.widgetSpacing);
+      const float padX = static_cast<float>(notchConfig.padding);
+
+      // Lay the hosted widgets out against the full bar height, which is what their own
+      // layout expects, then measure them. The notch is then sized to what it actually
+      // holds: a fixed width left a wide empty band around two icons, and the point of
+      // the notch is that it fits its contents.
+      float contentWidth = 0.0F;
+      int visibleCount = 0;
+      for (auto& widget : instance.notchWidgets) {
+        if (widget == nullptr || widget->outerNode() == nullptr) {
+          continue;
+        }
+        widget->layout(renderer, barAreaW, barAreaH);
+        Node* node = widget->outerNode();
+        if (node->width() <= 0.0F || node->height() <= 0.0F) {
+          node->setVisible(false);
+          continue;
+        }
+        contentWidth += node->width();
+        ++visibleCount;
+        node->setVisible(true);
+      }
+      const float fittedWidth = visibleCount > 0
+          ? contentWidth + spacing * static_cast<float>(visibleCount - 1) + padX * 2.0F
+          : notchConfig.notchWidth;
+      const float notchWidth = std::clamp(
+          notchConfig.notchWidth > 0.0F ? notchConfig.notchWidth : fittedWidth, 1.0F, barAreaW
+      );
+
+      const bool concaveShoulders = notchConfig.notchConcave && notchRadius > 0.0F;
+      // A concave corner is drawn by carving *outward*, so the shader needs room above
+      // the shape for the arc. The bar does this with logicalInset.bottom; the notch
+      // needs the mirror image — the inset goes on top, and the node starts that far
+      // above the bar's bottom edge. Without it the arc is clipped and the notch is a
+      // plain rectangle, which is exactly how it first looked.
+      const float shoulderInset = concaveShoulders ? notchRadius : 0.0F;
+      const RectInsets notchInset{.top = shoulderInset};
+      const RoundedRectStyle notchStyle{
+          // Same fill as the bar and no outline: the notch is part of the bar's
+          // material, so a tonal step would draw a seam across it and a border would
+          // trace the join. The shape alone (curved shoulders, rounded bottom) is what
+          // makes it read as a notch rather than a second surface.
+          .fill = colorForRole(ColorRole::Surface, notchConfig.backgroundOpacity),
+          .border = resolveColorSpec(notchConfig.border),
+          .fillMode = FillMode::Solid,
+          .corners =
+              CornerShapes{
+                  .tl = concaveShoulders ? CornerShape::Concave : CornerShape::Convex,
+                  .tr = concaveShoulders ? CornerShape::Concave : CornerShape::Convex,
+                  .br = CornerShape::Convex,
+                  .bl = CornerShape::Convex,
+              },
+          .logicalInset = notchInset,
+          // Square at the top when there are no shoulder arcs: a rounded top corner
+          // detaches the tab from the bar and leaves a gap, and it is the top radius
+          // that produced the flared "pincer" look when combined with Concave. The
+          // bottom stays rounded, which is the only edge that should read as soft.
+          .radius = concaveShoulders ? Radii(notchRadius) : Radii(0.0F, 0.0F, notchRadius, notchRadius),
+          .softness = 0.0F,
+          .borderWidth = 0.0F,
+      };
+      instance.notch->setStyle(notchStyle);
+      // Centred on the bar body and flush against its bottom edge. The node is the
+      // shape plus the shoulder inset, so the drawn top edge lands exactly on the
+      // bar's bottom edge and the two fills meet without a gap. Without shoulders the
+      // tab still reaches a couple of pixels into the bar so the bar's own bottom
+      // border does not draw a line across the join — that line was what kept the
+      // notch reading as a separate box stuck underneath.
+      const float overlap = concaveShoulders ? shoulderInset : 2.0F;
+      instance.notch->setPosition(
+          barAreaX + (barAreaW - notchWidth) * 0.5F, barAreaY + barAreaH - overlap
+      );
+      instance.notch->setSize(notchWidth, notchHeight + overlap);
+      instance.notch->setVisible(true);
+
+      // Centre the hosted widgets inside the notch body: horizontally as a group (so a
+      // fitted notch has even padding, and a fixed-width one stays balanced), and
+      // vertically within the part that hangs below the bar.
+      const float notchLeft = barAreaX + (barAreaW - notchWidth) * 0.5F;
+      const float notchTop = barAreaY + barAreaH;
+      float cursorX = notchLeft + (notchWidth - contentWidth) * 0.5F;
+      for (auto& widget : instance.notchWidgets) {
+        if (widget == nullptr || widget->outerNode() == nullptr) {
+          continue;
+        }
+        Node* node = widget->outerNode();
+        if (!node->visible()) {
+          continue;
+        }
+        node->setPosition(cursorX, notchTop + (notchHeight - node->height()) * 0.5F);
+        cursorX += node->width() + spacing;
+      }
+    }
   }
 
   instance.paletteConn = paletteChanged().connect([inst = &instance] {
@@ -4479,5 +4634,20 @@ void Bar::registerIpc(IpcService& ipc) {
 
   ipc.bind(shade::cli::msg::barLayerSet, [this](const std::string& args) -> std::string {
     return setBarLayerIpc(args);
+  });
+
+  // The status notch is a runtime view toggle rather than a config value, so it can be
+  // driven from a bar widget's actions, from a keybind, or from `canopy msg`.
+  ipc.bind(shade::cli::msg::notchToggle, [this](const std::string& /*args*/) -> std::string {
+    setNotchExpanded(!m_notchExpanded);
+    return "ok\n";
+  });
+  ipc.bind(shade::cli::msg::notchOpen, [this](const std::string& /*args*/) -> std::string {
+    setNotchExpanded(true);
+    return "ok\n";
+  });
+  ipc.bind(shade::cli::msg::notchClose, [this](const std::string& /*args*/) -> std::string {
+    setNotchExpanded(false);
+    return "ok\n";
   });
 }

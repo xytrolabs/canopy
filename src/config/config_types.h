@@ -165,6 +165,29 @@ struct BarConfig {
   std::int32_t radiusBottomLeft = static_cast<std::int32_t>(Style::radiusXl);
   std::int32_t radiusBottomRight = static_cast<std::int32_t>(Style::radiusXl);
   bool concaveEdgeCorners = true;
+  // The status notch: a shape hanging from this bar's bottom edge that carries the
+  // status cluster (network, bluetooth, battery, tray). It replaces the separate
+  // tray surface, so the desktop has one silhouette at the top instead of two
+  // surfaces competing for the same information. Square at the top where it meets
+  // the bar, rounded at the bottom; `notchDepth` of 0 disables it, which is what a
+  // vertical bar wants since there is no bottom edge to hang from.
+  //
+  // Collapsed by default: a small arrow in the end lane drops it out of the bar on
+  // click. The surface always reserves the depth so the toggle animates the shape
+  // rather than resizing a layer surface, which would blank it for a frame and
+  // reflow the desktop.
+  bool notch = false;
+  bool notchExpandedByDefault = false;
+  // When true the notch only shows while the pointer is on the bar, so the status
+  // cluster is one touch away instead of always hanging in front of the desktop.
+  bool notchAutoHide = false;
+  // Widgets hosted inside the notch. Empty by default so enabling the notch never
+  // silently moves widgets out of the bar lanes.
+  std::vector<std::string> notchWidgets;
+  float notchWidth = 320.0F;          // logical px; 0 fits the hosted widgets
+  float notchDepth = 40.0F;           // logical px it extends below the bar body
+  std::int32_t notchRadius = 12;      // bottom corners only; the top joins the bar
+  bool notchConcave = false;          // shoulder arcs; they flare outward, so off by default
   std::int32_t marginEnds = 100;       // inset from each end of the bar along its main axis
   std::int32_t marginEdge = 0;         // distance from the nearest screen edge (floats the bar when > 0)
   std::int32_t marginOppositeEdge = 0; // extra reserved space on the inward side of the bar

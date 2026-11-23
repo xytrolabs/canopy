@@ -78,6 +78,11 @@ public:
   [[nodiscard]] bool wantsSecondTicks() const;
   void refresh();
   void requestLayout();
+  // Opens or closes the status notch. Deliberately runtime state, not config: it is a
+  // transient view toggle, and persisting it would mean the desktop silently starts in
+  // a different composition than the file says.
+  void setNotchExpanded(bool expanded);
+  [[nodiscard]] bool notchExpanded() const noexcept { return m_notchExpanded; }
   void setAutoHideSuppressionCallback(std::function<bool(const BarInstance&)> callback);
   // Re-run auto-hide after a panel closes so unrelated bars are not left visible.
   void reevaluateAutoHide();
@@ -204,6 +209,7 @@ private:
   scripting::ScriptApiContext* m_scriptApi = nullptr;
   std::unique_ptr<WidgetFactory> m_widgetFactory;
   std::vector<std::unique_ptr<BarInstance>> m_instances;
+  bool m_notchExpanded = false;
   // Wall-clock minute of the last full second-tick update, so minute-changing
   // widgets refresh on the first tick of a new minute even when it lands off
   // the :00 boundary (after suspend, a clock step, or the lock screen).

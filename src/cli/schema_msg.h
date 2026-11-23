@@ -380,6 +380,13 @@ namespace shade::cli {
     inline constexpr Command barToggle{
         "bar-toggle", "Toggle visibility for one or all bars", {}, {}, {}, kMsgBarTogglePositionals, {}, false
     };
+    inline constexpr Command notchToggle{
+        "notch-toggle", "Open or close the status notch on the top bar", {}, {}, {}, {}, {}, false
+    };
+    inline constexpr Command notchOpen{"notch-open", "Open the status notch on the top bar", {}, {}, {}, {}, {}, false};
+    inline constexpr Command notchClose{
+        "notch-close", "Close the status notch on the top bar", {}, {}, {}, {}, {}, false
+    };
     inline constexpr Command bluetoothDisable{"bluetooth-disable", "Disable Bluetooth", {}, {}, {}, {}, {}, false};
     inline constexpr Command bluetoothEnable{"bluetooth-enable", "Enable Bluetooth", {}, {}, {}, {}, {}, false};
     inline constexpr Command bluetoothStatus{"bluetooth-status", "Print Bluetooth state", {}, {}, {}, {}, {}, false};
@@ -940,6 +947,9 @@ namespace shade::cli {
       msg::barReserveToggle,
       msg::barShow,
       msg::barToggle,
+      msg::notchToggle,
+      msg::notchOpen,
+      msg::notchClose,
       msg::bluetoothDisable,
       msg::bluetoothEnable,
       msg::bluetoothStatus,
