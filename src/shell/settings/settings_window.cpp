@@ -421,6 +421,13 @@ void SettingsWindow::open(std::string context) {
   }
 
   if (m_wayland == nullptr || m_renderContext == nullptr || !m_wayland->hasXdgShell()) {
+    // Returning silently here is indistinguishable from "the Canopy icon does
+    // nothing", which is exactly how it was reported. Say which dependency is
+    // missing so the next report is diagnosable from the session log.
+    kLog.warn(
+        "not opening settings: wayland={} render_context={} xdg_shell={}", m_wayland != nullptr,
+        m_renderContext != nullptr, m_wayland != nullptr && m_wayland->hasXdgShell()
+    );
     return;
   }
 

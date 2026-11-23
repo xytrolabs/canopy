@@ -3,14 +3,23 @@ Type=Application
 Name=Canopy
 GenericName=Desktop Shell
 Comment=Canopy desktop environment by Xytro Labs
-Exec=canopy --daemon
+# This entry is filed under Settings/DesktopSettings, so every launcher and dock
+# renders it as "open the desktop's settings". It used to run `canopy --daemon`,
+# which only starts the shell: with Canopy already running that command exits
+# silently, so clicking the icon did nothing at all. Open Settings instead, falling
+# back to starting the shell first when nothing answers the IPC call.
+Exec=sh -c "canopy msg settings-open || { canopy --daemon && canopy msg settings-open; }"
 Icon=canopy
 Terminal=false
 Categories=Settings;DesktopSettings;
 StartupNotify=false
-Actions=Settings;
+Actions=Settings;StartShell;
 Keywords=desktop;shell;wayland;canopy;
 
 [Desktop Action Settings]
 Name=Open Settings
 Exec=sh -c "canopy msg settings-open || { canopy --daemon && canopy msg settings-open; }"
+
+[Desktop Action StartShell]
+Name=Start Desktop Shell
+Exec=canopy --daemon
