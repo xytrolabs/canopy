@@ -110,6 +110,15 @@ namespace shade::config {
     workspaces.type = "workspaces";
     seed("workspaces", std::move(workspaces));
 
+    // The desktop names itself in the menu bar, right after the launcher mark.
+    // Seeded for the same reason as workspaces: a config written before the
+    // widget existed still resolves the name, so the default lane can reference
+    // it without every user having to define a `[widget.wordmark]` block.
+    WidgetConfig wordmark;
+    wordmark.type = "text";
+    wordmark.settings["text"] = std::string("Canopy");
+    seed("wordmark", std::move(wordmark));
+
     WidgetConfig media;
     media.type = "media";
     media.settings["max_length"] = 220.0;

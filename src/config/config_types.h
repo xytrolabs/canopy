@@ -182,7 +182,9 @@ struct BarConfig {
   int fontWeight = 500;           // primary label weight for bar widgets
   // Typeface for this bar's widgets; unset inherits shell.font_family. Per-widget `font_family` overrides.
   std::optional<std::string> fontFamily;
-  std::vector<std::string> startWidgets = {"launcher", "wallpaper", "workspaces"};
+  // The wordmark sits right after the launcher so the menu bar names the desktop,
+  // matching the bundled default-config.toml lane.
+  std::vector<std::string> startWidgets = {"launcher", "wordmark", "wallpaper", "workspaces"};
   std::vector<std::string> centerWidgets = {"clock"};
   std::vector<std::string> endWidgets = {"media",   "tray",           "notifications", "clipboard",
                                          "network", "bluetooth",      "volume",        "brightness",
