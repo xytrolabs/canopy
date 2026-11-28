@@ -109,6 +109,17 @@ SUPERSEDED_ACTIONS = {
     "Mod": "spawn qs ipc call dock reveal",
 }
 
+# Actions that stopped working for a reason the user cannot see, matched anywhere in
+# the bind. `qs ipc call …` was how every shell keybind was written, and it cannot
+# reach Canopy's shell at all: Quickshell resolves an instance by the config name it
+# found under <xdg config>/quickshell/<name>, and Canopy starts its shell with an
+# absolute path, so the message is answered with "Function required to send message."
+# and the key does nothing. Measured on a live session. The replacement is
+# `canopy-ipc call …`, which resolves the shell from its own install location.
+SUPERSEDED_MARKERS = (
+    "qs ipc call ",
+)
+
 
 def repair_shipped_dead(user: list[str], section: tuple[str, int, int], shipped: list[str]) -> list[str]:
     """Replace binds that still carry a retired action with the action shipped today."""
@@ -122,7 +133,8 @@ def repair_shipped_dead(user: list[str], section: tuple[str, int, int], shipped:
         line = user[index]
         retired = any(marker in line for marker in DEAD_ACTIONS)
         superseded = SUPERSEDED_ACTIONS.get(chord)
-        if not retired and not (superseded is not None and superseded in line):
+        stale = any(marker in line for marker in SUPERSEDED_MARKERS)
+        if not retired and not stale and not (superseded is not None and superseded in line):
             continue
         replacement = next(
             (entry for entry in shipped_by_chord[chord] if entry_chord(entry) == chord),

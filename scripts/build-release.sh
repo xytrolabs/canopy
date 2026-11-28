@@ -20,14 +20,35 @@ VERSION="${CANOPY_VERSION:-$(tr -d ' \t\r\n' < "$PROJECT_DIR/VERSION" 2>/dev/nul
 VERSION="$(printf '%s' "$VERSION" | sed 's/^v//')"
 DIST="$PROJECT_DIR/dist"
 STAGE="$DIST/stage"
-OUT="$DIST/canopy-$VERSION.run"
+# Two products ship from this tree and share everything below the shell:
+#   canopy     Canopy     - Shade, the DMS-fork shell (QML + Go)
+#   canopy-go  Canopy-Go  - Shade-Go, the C++ shell in src/ (this payload today)
+# The name is baked into the payload as $STAGE/PRODUCT so the installer and the
+# xpkg builder agree on it instead of each hard-coding "canopy".
+PRODUCT="${CANOPY_PRODUCT:-canopy}"
+case "$PRODUCT" in
+    canopy)    SESSION_NAME="Canopy" ;;
+    canopy-go) SESSION_NAME="Canopy (Go)" ;;
+    *)
+        printf 'error: CANOPY_PRODUCT must be "canopy" or "canopy-go", got "%s"\n' "$PRODUCT" >&2
+        exit 2
+        ;;
+esac
+# The shell binary's name follows the product. `canopy` belongs to the flagship,
+# so Canopy-Go installs `canopy-go` and the two never overwrite each other in
+# /usr/local/bin. Everything that starts or calls the shell by name - the
+# compositor's autostart, the keybinds that send it IPC - is rewritten to match
+# before the payload is packed.
+BIN_NAME="canopy"
+[ "$PRODUCT" = "canopy-go" ] && BIN_NAME="canopy-go"
+OUT="$DIST/$PRODUCT-$VERSION.run"
 BUILD_DIR="${CANOPY_BUILD_DIR:-$PROJECT_DIR/build-release}"
 
 say() { printf '%s\n' "$*"; }
 
 # ---- Build ---------------------------------------------------------------
 if [ "${CANOPY_SKIP_BUILD:-0}" != "1" ]; then
-    say ">> building Canopy $VERSION"
+    say ">> building $SESSION_NAME $VERSION"
     if command -v just >/dev/null 2>&1; then
         just configure release >/dev/null
         just build release
@@ -56,7 +77,7 @@ fi
 rm -rf "$STAGE"
 mkdir -p "$STAGE/bin" "$STAGE/assets" "$STAGE/config" "$STAGE/scripts" "$STAGE/share"
 
-cp "$BUILD_DIR/canopy" "$STAGE/bin/canopy"
+cp "$BUILD_DIR/canopy" "$STAGE/bin/$BIN_NAME"
 if [ -x "$COMPOSITOR_BUILD/canopywc" ]; then
     say ">> including canopywc"
     mkdir -p "$STAGE/compositor"
@@ -67,7 +88,34 @@ else
 fi
 cp -a "$PROJECT_DIR"/assets/. "$STAGE/assets/"
 cp -a "$PROJECT_DIR"/config/. "$STAGE/config/"
+# Every command in the shipped compositor config that names the shell follows the
+# product: `canopy msg …` in the keybinds and `autostart = ["canopy"]`. Without
+# this a Canopy-Go install would start a shell it does not have.
+if [ -f "$STAGE/config/compositor.toml" ]; then
+    sed -i "s|spawn canopy msg|spawn $BIN_NAME msg|g" "$STAGE/config/compositor.toml"
+    sed -i "s|^autostart = \\[\"canopy\"\\]|autostart = [\"$BIN_NAME\"]|" "$STAGE/config/compositor.toml"
+fi
+# The legacy labwc session (installed for /etc/xdg/labwc) sends the shell the same
+# messages, so it follows the same name.
+if [ -f "$STAGE/config/labwc/rc.xml" ]; then
+    sed -i "s|command=\"canopy msg|command=\"$BIN_NAME msg|g" "$STAGE/config/labwc/rc.xml"
+fi
+# Which product this payload is, for the installer and the xpkg builder.
+printf '%s\n' "$PRODUCT" > "$STAGE/PRODUCT"
+# The session entry names the product, so two installs are distinguishable in the
+# display manager even while they share one session launcher. The product is also
+# passed explicitly: both payloads install `canopy-session` at the same path, and
+# whichever package was installed last owns that path — without the variable the
+# entry would start the other desktop's shell.
+sed -i "s/^Name=.*/Name=$SESSION_NAME/" "$STAGE/config/canopy-session.desktop"
+sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=$PRODUCT canopy-session|" "$STAGE/config/canopy-session.desktop"
 cp -a "$PROJECT_DIR"/scripts/. "$STAGE/scripts/"
+# The updater carries @@PRODUCT@@ instead of a hardcoded product: it ships inside
+# both payloads, and a Canopy-Go install that asks for the newest `canopy-*.run`
+# would replace Shade-Go with the other shell on its next update.
+if [ -f "$STAGE/scripts/canopy-update" ]; then
+    sed -i "s|@@PRODUCT@@|$PRODUCT|g" "$STAGE/scripts/canopy-update"
+fi
 # The effect shader gallery. These are the one thing the shell can do that a
 # shell on someone else's compositor cannot, and they used to live only in the
 # source tree: no release carried them and no page mentioned them, so the
@@ -108,7 +156,7 @@ bundle_libraries() {
     # vendor driver that expects a different ABI, the GPU is never initialised,
     # and the compositor renders nothing but its own cheatsheet. These must come
     # from the target system; install.sh checks that they are present.
-    _exclude="$_exclude|libEGL\.so|libGLESv2\.so|libGLX\.so|libGL\.so|libglvnd\.so|libwayland-egl\.so|libgbm\.so|libdrm\.so|libvulkan\.so|_drirc|libnvidia|libMesa|libgallium|libLLVM"
+    _exclude="$_exclude|libEGL\.so|libGLESv2\.so|libGLESv1_CM\.so|libGLX\.so|libGL\.so|libGLdispatch\.so|libOpenGL\.so|libglvnd\.so|libwayland-egl\.so|libgbm\.so|libdrm\.so|libvulkan\.so|_drirc|libnvidia|libMesa|libgallium|libLLVM"
     ldd "$_bin" 2>/dev/null \
         | awk '/=>/ { print $3 }' \
         | grep -v '^$' \
@@ -124,7 +172,7 @@ bundle_libraries() {
 
 say ">> bundling shared libraries"
 mkdir -p "$STAGE/lib"
-bundle_libraries "$STAGE/bin/canopy" "$STAGE/lib"
+bundle_libraries "$STAGE/bin/$BIN_NAME" "$STAGE/lib"
 bundle_libraries "$STAGE/compositor/canopywc" "$STAGE/lib"
 _BUNDLED="$(find "$STAGE/lib" -type f 2>/dev/null | wc -l)"
 say "   $_BUNDLED libraries ($(du -sh "$STAGE/lib" 2>/dev/null | cut -f1))"
@@ -193,7 +241,7 @@ if [ -z "$CANOPY_PATCHELF" ]; then
 fi
 
 if [ -n "$CANOPY_PATCHELF" ] && [ -x "$CANOPY_PATCHELF" ]; then
-    for _target in "$STAGE/bin/canopy" "$STAGE/compositor/canopywc"; do
+    for _target in "$STAGE/bin/$BIN_NAME" "$STAGE/compositor/canopywc"; do
         [ -x "$_target" ] || continue
         "$CANOPY_PATCHELF" --set-rpath '$ORIGIN/../lib' "$_target" 2>/dev/null || true
     done
@@ -228,24 +276,28 @@ if [ -x "$GREETER_BUILD/canopy-greeter" ]; then
     cp -a "$PROJECT_DIR"/greeter/assets/. "$STAGE/greeter/assets/" 2>/dev/null || true
 fi
 
-# The payload keeps bin/canopy in place: the binary's RUNPATH is $ORIGIN/../lib,
-# which only resolves to the bundled lib/ from inside bin/. Flattening it to the
-# root made the loader look one directory too high and fall back to system
-# libraries, which is exactly what the bundle exists to avoid.
-ln -sf bin/canopy "$STAGE/canopy" 2>/dev/null || true
+# The payload keeps bin/<product shell> in place: the binary's RUNPATH is
+# $ORIGIN/../lib, which only resolves to the bundled lib/ from inside bin/.
+# Flattening it to the root made the loader look one directory too high and fall
+# back to system libraries, which is exactly what the bundle exists to avoid.
+ln -sf "bin/$BIN_NAME" "$STAGE/$BIN_NAME" 2>/dev/null || true
 
 # ---- Header --------------------------------------------------------------
+# The header is a quoted heredoc, so shell variables in it stay literal. The
+# product name is inserted afterwards through @@NAME@@: Canopy and Canopy-Go
+# share every line of this script, and a payload that announces itself as the
+# other product is the kind of thing nobody notices until it is installed.
 cat > "$OUT" <<'HEADER'
 #!/bin/sh
 # =====================================================================
-#  Canopy - the Xytro Labs desktop environment
+#  @@NAME@@ - the Xytro Labs desktop environment
 #
 #  One file containing the whole desktop: the shell, its assets, the
-#  Labwc session configuration, the desktop portal setup and the
+#  compositor session configuration, the desktop portal setup and the
 #  install / update / uninstall scripts.
 #
-#    sh canopy-*.run           install for the current user
-#    sudo sh canopy-*.run      install system-wide, register the session
+#    sh @@FILE@@           install for the current user
+#    sudo sh @@FILE@@      install system-wide, register the session
 # =====================================================================
 set -e
 
@@ -254,7 +306,7 @@ WORKDIR="${TMPDIR:-/tmp}/canopy-install-$$"
 mkdir -p "$WORKDIR"
 trap 'rm -rf "$WORKDIR"' EXIT
 
-echo ">> extracting Canopy..."
+echo ">> extracting @@NAME@@..."
 tail -n +"$PAYLOAD_LINE" "$0" | tar -xzf - -C "$WORKDIR"
 
 # install.sh locates the binaries through CANOPY_BUILD_DIR and expects them at the root of
@@ -278,8 +330,8 @@ materialise_root_binary() {
     cp -f "$_src" "$_dst"
 }
 
-materialise_root_binary "$WORKDIR/bin/canopy" "$WORKDIR/canopy" || {
-    echo "error: could not place the canopy binary at the payload root." >&2
+materialise_root_binary "$WORKDIR/bin/@@BIN@@" "$WORKDIR/@@BIN@@" || {
+    echo "error: could not place the shell binary at the payload root." >&2
     exit 1
 }
 if [ ! -x "$WORKDIR/canopywc" ]; then
@@ -308,20 +360,20 @@ if [ "$(id -u)" -eq 0 ]; then
     if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
         USER_HOME=$(getent passwd "$SUDO_USER" | cut -d: -f6)
         if [ -n "$USER_HOME" ] && [ -d "$USER_HOME" ]; then
-            echo ">> refreshing $SUDO_USER's Canopy configuration"
+            echo ">> refreshing $SUDO_USER's @@NAME@@ configuration"
             su "$SUDO_USER" -s /bin/sh -c \
                 "HOME='$USER_HOME' CANOPY_BUILD_DIR='$DEST' sh '$DEST/scripts/install.sh'" || true
         fi
     fi
     rm -rf "$DEST"
     echo
-    echo ">> Canopy installed system-wide."
-    echo "   Log out and pick \"Canopy\" in your display manager,"
+    echo ">> @@NAME@@ installed system-wide."
+    echo "   Log out and pick \"@@NAME@@\" in your display manager,"
     echo "   or start it from a TTY with:  canopy-session"
 else
     CANOPY_BUILD_DIR="$WORKDIR" sh "$WORKDIR/scripts/install.sh"
     echo
-    echo ">> Canopy installed for $(id -un)."
+    echo ">> @@NAME@@ installed for $(id -un)."
 fi
 
 echo
@@ -375,6 +427,13 @@ echo "Done."
 exit 0
 __CANOPY_PAYLOAD_BELOW__
 HEADER
+
+# Stamp the product name and the shell binary name into the header. The payload
+# (appended below) is untouched by this: it carries $STAGE/PRODUCT, which is what
+# the installer reads.
+sed -i -e "s|@@NAME@@|$SESSION_NAME|g" \
+       -e "s|@@BIN@@|$BIN_NAME|g" \
+       -e "s|@@FILE@@|$PRODUCT-$VERSION.run|g" "$OUT"
 
 tar -czf - -C "$STAGE" . >> "$OUT"
 chmod +x "$OUT"

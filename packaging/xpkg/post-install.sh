@@ -22,35 +22,12 @@ done
 # through `current` keeps one set of paths on disk while the target moves
 # atomically. Linking the directory itself would pin the old version.
 link_tree() {
-    # `local` because this recurses: without it the nested call would overwrite the
-    # caller's loop variables and the next entry would be linked into the wrong
-    # directory. dash, bash and busybox ash all implement it.
-    local _lt_src="$1" _lt_dest="$2" _lt_entry _lt_target
-    [ -d "$_lt_src" ] || return 0
-    mkdir -p "$_lt_dest"
-    for _lt_entry in "$_lt_src"/*; do
-        [ -e "$_lt_entry" ] || continue
-        _lt_target="$_lt_dest/$(basename "$_lt_entry")"
-        # A link left behind by an earlier version points into a directory that has
-        # since been removed. `ln -sfn` would not replace it (for a directory it
-        # creates the link *inside* the target), so a stale entry from a previous
-        # naming scheme would shadow this one forever - and a session reading it
-        # finds no config at all. Drop dead links only; live ones are replaced below
-        # as usual.
-        if [ -L "$_lt_target" ] && [ ! -e "$_lt_target" ]; then
-            rm -f "$_lt_target"
-        fi
-        # A real directory already sitting at the target - left by a .run install of
-        # the same product, by a sibling package, or by a distribution package - is
-        # the other way `ln -sfn` nests instead of linking: it would create
-        # <target>/<name> and leave the expected path missing, which is exactly an
-        # installed shell with no QML tree and an empty /etc/xdg/canopy. Merge into
-        # the directory one entry at a time so both layouts keep working.
-        if [ -d "$_lt_entry" ] && [ -d "$_lt_target" ] && [ ! -L "$_lt_target" ]; then
-            link_tree "$_lt_entry" "$_lt_target"
-            continue
-        fi
-        ln -sfn "$_lt_entry" "$_lt_target"
+    src="$1"; dest="$2"
+    [ -d "$src" ] || return 0
+    mkdir -p "$dest"
+    for d in "$src"/*; do
+        [ -e "$d" ] || continue
+        ln -sfn "$d" "$dest/$(basename "$d")"
     done
 }
 
@@ -138,22 +115,5 @@ fi
 if command -v fc-cache >/dev/null 2>&1; then
     fc-cache -f /usr/local/share/fonts/canopy >/dev/null 2>&1 || true
 fi
-
-# The package's own dependency declaration, and the only place it can be honoured.
-#
-# xpkg's `deps` field cannot carry this: verified in the client (install_one), it
-# names other xpkg packages and an unresolvable name aborts the install - so
-# "quickshell" there would break the package instead of declaring anything. xpkg
-# does check shared libraries (ldd over the payload, resolved through pacman -F),
-# but the programs the shell spawns - qs, grim, nmcli, the portals - are not linked
-# and are invisible to that scan. They are listed in lib-distro.sh, shipped beside
-# the checker below, and this is the point where an installed machine can see them.
-#
-# Not fatal on purpose: the hook's exit status is only a warning to the client, and
-# a missing screenshot tool should not make a working install look broken.
-for _dep_check in "$ROOT"/share/*/host-deps/canopy-host-deps; do
-    [ -f "$_dep_check" ] || continue
-    sh "$_dep_check" --quiet || true
-done
 
 exit 0

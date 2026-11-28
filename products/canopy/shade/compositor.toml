@@ -190,25 +190,25 @@ badge = "#7C5CFCFF"
 # Super on its own is the launcher key. It used to reveal the dock, which is a
 # surface most people never see and reads as a key that does nothing when it is
 # already revealed. The dock keeps its own chords below.
-"Mod" = { action = "spawn qs ipc call launcher toggle", repeat = false }
-"Mod+S" = { action = "spawn qs ipc call dock reveal", repeat = false }
+"Mod" = { action = "spawn canopy-ipc call launcher toggle", repeat = false }
+"Mod+S" = { action = "spawn canopy-ipc call dock reveal", repeat = false }
 # These two used to send `island open`, which only answers when the bar layout has
 # an island: the island surface - and therefore its IPC target - exists only when a
 # bar config hosts the island widget. The default Canopy bar does not, so the chords
 # were shipped dead. They call the surfaces the default layout does have. On a
-# machine with an island bar, `qs ipc call island open <activity>` is still there.
-"Mod+A" = { action = "spawn qs ipc call control-center open", repeat = false }
-"Mod+N" = { action = "spawn qs ipc call notifications open", repeat = false }
-"Mod+V" = { action = "spawn qs ipc call clipboard toggle", repeat = false }
+# machine with an island bar, `canopy-ipc call island open <activity>` is still there.
+"Mod+A" = { action = "spawn canopy-ipc call control-center open", repeat = false }
+"Mod+N" = { action = "spawn canopy-ipc call notifications open", repeat = false }
+"Mod+V" = { action = "spawn canopy-ipc call clipboard toggle", repeat = false }
 "Mod+I" = { action = "spawn canopy-runtime settings open", repeat = false }
-"Mod+L" = { action = "spawn qs ipc call lock lock", repeat = false }
+"Mod+L" = { action = "spawn canopy-ipc call lock lock", repeat = false }
 "Mod+O" = { action = "overview-toggle", repeat = false }
 "Mod+K" = { action = "cheatsheet-toggle", repeat = false }
 
 # Applications
 "Mod+Return" = { action = "spawn sh -c 'xdg-terminal-exec 2>/dev/null || alacritty 2>/dev/null || kitty 2>/dev/null || foot'", repeat = false }
 "Mod+E" = { action = "spawn xdg-open .", repeat = false }
-"Mod+R" = { action = "spawn qs ipc call dock reveal", repeat = false }
+"Mod+R" = { action = "spawn canopy-ipc call dock reveal", repeat = false }
 "Alt+F4" = { action = "window-close", repeat = false }
 
 # Windows
@@ -244,22 +244,22 @@ badge = "#7C5CFCFF"
 # Media and brightness, routed through the shell so its OSDs show. Allowed while
 # the screen is locked, because the lock screen shows them too. Held keys repeat,
 # which is what makes a volume ramp feel like a volume ramp.
-"XF86AudioRaiseVolume" = { action = "spawn qs ipc call audio increment 5", allow_when_locked = true }
-"XF86AudioLowerVolume" = { action = "spawn qs ipc call audio decrement 5", allow_when_locked = true }
-"XF86AudioMute" = { action = "spawn qs ipc call audio mute", allow_when_locked = true }
-"XF86AudioPlay" = { action = "spawn qs ipc call mpris playPause", allow_when_locked = true }
-"XF86AudioPause" = { action = "spawn qs ipc call mpris playPause", allow_when_locked = true }
-"XF86AudioNext" = { action = "spawn qs ipc call mpris next", allow_when_locked = true }
-"XF86AudioPrev" = { action = "spawn qs ipc call mpris previous", allow_when_locked = true }
-"XF86MonBrightnessUp" = { action = "spawn qs ipc call brightness increment 5", allow_when_locked = true }
-"XF86MonBrightnessDown" = { action = "spawn qs ipc call brightness decrement 5", allow_when_locked = true }
-"XF86KbdBrightnessUp" = { action = "spawn qs ipc call kbd-backlight up", allow_when_locked = true }
-"XF86KbdBrightnessDown" = { action = "spawn qs ipc call kbd-backlight down", allow_when_locked = true }
+"XF86AudioRaiseVolume" = { action = "spawn canopy-ipc call audio increment 5", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn canopy-ipc call audio decrement 5", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn canopy-ipc call audio mute", allow_when_locked = true }
+"XF86AudioPlay" = { action = "spawn canopy-ipc call mpris playPause", allow_when_locked = true }
+"XF86AudioPause" = { action = "spawn canopy-ipc call mpris playPause", allow_when_locked = true }
+"XF86AudioNext" = { action = "spawn canopy-ipc call mpris next", allow_when_locked = true }
+"XF86AudioPrev" = { action = "spawn canopy-ipc call mpris previous", allow_when_locked = true }
+"XF86MonBrightnessUp" = { action = "spawn canopy-ipc call brightness increment 5", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn canopy-ipc call brightness decrement 5", allow_when_locked = true }
+"XF86KbdBrightnessUp" = { action = "spawn canopy-ipc call kbd-backlight up", allow_when_locked = true }
+"XF86KbdBrightnessDown" = { action = "spawn canopy-ipc call kbd-backlight down", allow_when_locked = true }
 
 # Window switching. Alt+Tab walks focus in layout order; Mod+Tab opens Canopy's
 # switcher, which steps through the window list and focuses each as it goes.
-"Mod+Tab" = { action = "spawn qs ipc call window-switcher next", repeat = false }
-"Mod+Shift+Tab" = { action = "spawn qs ipc call window-switcher previous", repeat = false }
+"Mod+Tab" = { action = "spawn canopy-ipc call window-switcher next", repeat = false }
+"Mod+Shift+Tab" = { action = "spawn canopy-ipc call window-switcher previous", repeat = false }
 
 # Screenshots. The capture backend decides the region: Print marks an area (the
 # shell's own capture when it is up, grim+slurp when it is not), and the shifted
@@ -269,16 +269,16 @@ badge = "#7C5CFCFF"
 "Mod+Shift+S" = { action = "spawn canopy-screenshot area", repeat = false }
 
 # Laptop hardware keys that wlroots forwards but nothing was bound to.
-"XF86AudioMicMute" = { action = "spawn qs ipc call audio micmute", allow_when_locked = true, repeat = false }
+"XF86AudioMicMute" = { action = "spawn canopy-ipc call audio micmute", allow_when_locked = true, repeat = false }
 
 # Toggles people reach for daily. The shell owns the state; these just ask it.
-"Mod+Shift+N" = { action = "spawn qs ipc call dnd toggle", repeat = false }
-"Mod+Shift+L" = { action = "spawn qs ipc call night toggle", repeat = false }
-"Mod+Shift+C" = { action = "spawn qs ipc call session toggleCaffeine", repeat = false }
-"Mod+Shift+D" = { action = "spawn qs ipc call theme toggle", repeat = false }
+"Mod+Shift+N" = { action = "spawn canopy-ipc call dnd toggle", repeat = false }
+"Mod+Shift+L" = { action = "spawn canopy-ipc call night toggle", repeat = false }
+"Mod+Shift+C" = { action = "spawn canopy-ipc call session toggleCaffeine", repeat = false }
+"Mod+Shift+D" = { action = "spawn canopy-ipc call theme toggle", repeat = false }
 
 # Leave the machine: lock, then suspend once the lock screen is up.
-"Mod+Control+L" = { action = "spawn sh -c 'qs ipc call lock lock; sleep 1; qs ipc call session suspend'", repeat = false }
+"Mod+Control+L" = { action = "spawn sh -c 'canopy-ipc call lock lock; sleep 1; canopy-ipc call session suspend'", repeat = false }
 
 # ── Rules ────────────────────────────────────────────────────────────────────
 # Canopy's own windows: settings is a dialog, the annotator floats over the

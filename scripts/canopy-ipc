@@ -1,0 +1,58 @@
+#!/bin/sh
+# canopy-ipc — send an IPC message to this install's shell.
+#
+#   canopy-ipc call launcher toggle
+#   canopy-ipc call dock statusFor default
+#
+# Why this exists instead of calling `qs ipc` directly in a keybind:
+#
+# Quickshell resolves an instance by the *config name* it discovered under
+# <xdg config>/quickshell/<name>. Canopy's shell is started with an absolute path
+# (`qs -p /usr/local/share/canopy/shade/quickshell`), so it is not one of those and
+# a bare `qs ipc call …` cannot find it: the message is answered with "Function
+# required to send message." and the key does nothing. Measured on a live session -
+# `qs ipc call launcher toggle` failed, `qs -p <shell dir> ipc call launcher toggle`
+# returned LAUNCHER_TOGGLE_SUCCESS.
+#
+# The shell directory is derived from this script's own location, so the same file
+# works for a user install (~/.local/bin/canopy-ipc) and a system one
+# (/usr/local/bin/canopy-ipc) without either path being written down.
+set -eu
+
+self="$0"
+if command -v readlink >/dev/null 2>&1; then
+    resolved="$(readlink -f "$self" 2>/dev/null || true)"
+    [ -n "$resolved" ] && self="$resolved"
+fi
+here="$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)"
+
+shell_dir="${CANOPY_SHELL_DIR:-}"
+if [ -z "$shell_dir" ]; then
+    for candidate in \
+        "$here/../share/canopy/shade/quickshell" \
+        "$here/../share/canopy-go/quickshell" \
+        "$here/../share/canopy-go/shell" \
+        "$here/../share/canopy/shade" \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/canopy/shade-runtime/share/canopy/shade/quickshell" \
+        "/usr/local/share/canopy/shade/quickshell"
+    do
+        if [ -f "$candidate/shell.qml" ]; then
+            shell_dir="$candidate"
+            break
+        fi
+    done
+fi
+
+if [ -z "$shell_dir" ]; then
+    # Canopy-Go's shell answers through the compositor, not through Quickshell's IPC,
+    # so nothing here is wrong - there is simply nothing for `qs` to talk to.
+    echo "canopy-ipc: this install has no Quickshell shell" >&2
+    exit 1
+fi
+
+if ! command -v qs >/dev/null 2>&1; then
+    echo "canopy-ipc: quickshell (qs) is not on PATH" >&2
+    exit 1
+fi
+
+exec qs -p "$shell_dir" ipc "$@"
