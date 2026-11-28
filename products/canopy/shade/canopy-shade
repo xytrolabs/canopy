@@ -1,0 +1,233 @@
+#!/bin/sh
+# canopy-shade — start Canopy's shell (Shade).
+#
+#   canopy-shade              # launch the shell in the current Wayland session
+#   canopy-shade --doctor     # check this install and print what is missing
+#   canopy-shade --help       # passed through to the runtime
+#
+# Shade is Quickshell + QML over the DMS runtime. The QML asks the runtime for
+# theme generation, network, portals and session state; without it the shell
+# still starts but those services are unavailable, so the DMS backend is used
+# when it is installed and Quickshell alone is the fallback.
+set -eu
+
+# Resolve symlinks before deriving anything from the path: an installed launcher is
+# a symlink in ~/.local/bin pointing into the payload, and the payload keeps its QML
+# beside its own bin/, not beside the symlink.
+self="$0"
+if command -v readlink >/dev/null 2>&1; then
+    resolved="$(readlink -f "$self" 2>/dev/null || true)"
+    [ -n "$resolved" ] && self="$resolved"
+fi
+here="$(cd "$(dirname "$self")" && pwd)"
+shell_dir="$here/quickshell"
+[ -d "$shell_dir" ] || { echo "canopy-shade: no $shell_dir" >&2; exit 1; }
+
+# The pieces the shell cannot start without. A tree that lost one of these - an
+# install that only half replaced an older version, a copy done without -a - draws
+# a bar whose widgets react to nothing, which reads as "Canopy is broken" instead
+# of "this install is incomplete". Naming them beats leaving the user to guess.
+required_components="shell.qml ShellCore.qml CanopyShell.qml DCommon Common Modules Services Modals Widgets PLUGINS matugen assets"
+missing_components() {
+    for need in $required_components; do
+        [ -e "$shell_dir/$need" ] || printf '%s ' "$need"
+    done
+}
+
+conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+cache_home="${XDG_CACHE_HOME:-$HOME/.cache}"
+
+# The packages that come from the distribution rather than from this payload.
+# They are declared in share/<product>/host-deps/ and checked by the same script
+# `scripts/canopy-host-deps` runs from a source tree, so the list exists once.
+host_deps_checker() {
+    for candidate in \
+        "$here/../share/canopy/host-deps/canopy-host-deps" \
+        "$here/../share/canopy-go/host-deps/canopy-host-deps" \
+        "$here/host-deps/canopy-host-deps" \
+        "$here/../scripts/canopy-host-deps" \
+        "$here/../../../scripts/canopy-host-deps"
+    do
+        if [ -f "$candidate" ]; then printf '%s\n' "$candidate"; return 0; fi
+    done
+    command -v canopy-host-deps 2>/dev/null || true
+}
+
+# Canopy keeps its settings in ~/.config/canopy. Anyone coming from DMS keeps
+# theirs: the old directory is imported once, and only when the new one does not
+# exist yet, so a later Canopy config is never overwritten by a stale copy. This
+# runs before the directories are created below, which is what makes "does not
+# exist yet" mean the same thing on every start.
+if [ ! -e "$conf/canopy" ] && [ -d "$conf/dms" ]; then
+    mkdir -p "$conf"
+    if cp -a "$conf/dms" "$conf/canopy" 2>/dev/null; then
+        echo "canopy-shade: imported existing DMS settings into $conf/canopy" >&2
+    else
+        echo "canopy-shade: could not import $conf/dms; starting with Canopy defaults" >&2
+    fi
+fi
+
+# Create Canopy's own directories before anything reads them. The package hook
+# runs as root and cannot create them for the user, and the shell treats a missing
+# directory as "nothing saved yet": settings, plugin state and the runtime's
+# clipboard and theme config all land in paths that do not exist, so an install
+# starts with no config directory at all. Cheap, idempotent, and it makes the
+# difference between a shell that saves and one that seems to ignore every change.
+mkdir -p "$conf/canopy/plugins" "$conf/canopy/config.d" \
+    "$state_home/canopy/plugins" "$data_home/canopy" "$cache_home/canopy" 2>/dev/null || true
+
+# Print what this install is made of, and what it is missing. Deliberately runs
+# before the Wayland check: an install is broken whether or not a session is up,
+# and this is the command to paste into a bug report.
+doctor() {
+    fail=0
+    line() { printf '  %-7s %s\n' "$1" "$2"; }
+    bad() { line "MISSING" "$1"; fail=1; }
+    good() { line "ok" "$1"; }
+
+    printf 'Canopy Shade — install check\n\n'
+
+    if [ -f "$shell_dir/shell.qml" ]; then
+        good "shell tree: $shell_dir"
+    else
+        bad "shell tree: $shell_dir (no shell.qml)"
+    fi
+
+    missing="$(missing_components)"
+    if [ -z "$missing" ]; then
+        good "Shade components: $required_components"
+    else
+        bad "Shade components missing:$missing"
+    fi
+    printf '          %s files in the shell tree\n' "$(find "$shell_dir" -type f 2>/dev/null | wc -l | tr -d ' ')"
+
+    if command -v qs >/dev/null 2>&1; then
+        qs_version="$(qs --version 2>/dev/null | head -n 1)"
+        good "quickshell: ${qs_version:-version unknown}"
+        case "$qs_version" in
+            *Quickshell\ 0.[012].*)
+                printf '          Shade needs quickshell 0.3 or newer; an older build\n'
+                printf '          loads the bar but its windows and widgets stay inert\n'
+                fail=1
+                ;;
+        esac
+    else
+        bad "quickshell (qs) is not on PATH — Shade cannot draw without it"
+    fi
+
+    # Everything else the desktop reaches for outside its own payload: the
+    # programs it spawns and the services it talks to over D-Bus. xpkg resolves
+    # shared libraries, but a missing `qs` or `nmcli` is not a link error, so
+    # nothing else in the chain notices. The table lives in lib-distro.sh and this
+    # script only reports it.
+    checker="$(host_deps_checker)"
+    if [ -n "$checker" ]; then
+        host_status=0
+        host_report="$(sh "$checker" --quiet 2>&1)" || host_status=$?
+        if [ "$host_status" -eq 0 ]; then
+            good "host packages: everything the shell calls is installed"
+        else
+            printf '%s\n' "$host_report" | sed 's/^/          /'
+            if [ "$host_status" -eq 10 ]; then
+                fail=1
+            fi
+        fi
+    fi
+
+    if [ -x "$here/canopy-runtime" ]; then
+        good "runtime: $here/canopy-runtime"
+    else
+        printf '  %-7s %s\n' "note" "no bundled runtime in $here; DMS or quickshell alone is used"
+    fi
+
+    if command -v canopywc >/dev/null 2>&1; then
+        good "compositor: $(command -v canopywc)"
+    else
+        bad "canopywc is not on PATH — the shell draws, but no window is managed"
+    fi
+
+    for dir in "$conf/canopy" "$state_home/canopy" "$cache_home/canopy"; do
+        if [ -d "$dir" ]; then good "directory: $dir"; else bad "directory: $dir"; fi
+    done
+
+    settings="$conf/canopy/settings.json"
+    if [ -f "$settings" ]; then
+        good "settings: $settings"
+    else
+        printf '  %-7s %s\n' "note" "no $settings yet; defaults are used until something is changed"
+    fi
+
+    compositor_conf="$conf/canopywc/config.toml"
+    if [ -f "$compositor_conf" ]; then
+        good "compositor config: $compositor_conf"
+    else
+        printf '  %-7s %s\n' "note" "no $compositor_conf; canopywc falls back to /etc/xdg/canopy"
+    fi
+
+    printf '\n'
+    if [ "$fail" -eq 0 ]; then
+        printf 'Nothing is missing.\n'
+        return 0
+    fi
+    printf 'This install is incomplete; the entries above are what is missing.\n'
+    return 1
+}
+
+case "${1:-}" in
+-d | --doctor | --check)
+    doctor
+    exit $?
+    ;;
+esac
+
+[ -n "${WAYLAND_DISPLAY:-}" ] || {
+    echo "canopy-shade: no WAYLAND_DISPLAY — start this from inside a Wayland session" >&2
+    exit 1
+}
+
+missing="$(missing_components)"
+if [ -n "$missing" ]; then
+    echo "canopy-shade: this install is incomplete — missing Shade components:$missing" >&2
+    echo "canopy-shade: run 'canopy-shade --doctor' for the full check" >&2
+    exit 1
+fi
+
+# A missing compositor is worth saying out loud rather than showing an empty
+# desktop: the shell draws the panel, but canopywc owns the windows behind it.
+command -v canopywc >/dev/null 2>&1 || {
+    echo "canopy-shade: canopywc is not on PATH; the shell will start but see no desktop" >&2
+}
+
+# Canopy ships its own backend, built from the pinned source in this repository
+# (products/canopy/runtime/vendor/dux-core). It speaks the same socket protocol as
+# the shell expects, so nothing is taken from the distribution at run time.
+runtime="$here/canopy-runtime"
+
+# The QML engine is the one piece the payload does not carry: `qs` is a large Qt
+# binary that has to match the host's Qt, so it comes from the distribution. Say so
+# before starting anything - the backend spawns `qs` itself, and without this check
+# a missing engine looks like a desktop that boots to a black screen with no
+# explanation.
+command -v qs >/dev/null 2>&1 || {
+    echo "canopy-shade: quickshell (qs) is not on PATH - Shade cannot draw without it" >&2
+    # The shipped table names the package for this distribution, which is the part
+    # a message cannot guess: `quickshell` on Arch and Fedora, `quickshell` in
+    # Debian's testing, and whatever the host's own repositories call it.
+    checker="$(host_deps_checker)"
+    if [ -n "$checker" ]; then
+        sh "$checker" --required --quiet >&2 || true
+    else
+        echo "              Arch: sudo pacman -S quickshell" >&2
+        echo "              Fedora: sudo dnf install quickshell" >&2
+    fi
+    echo "              then: canopy-shade --doctor   (checks the rest of the install)" >&2
+    exit 1
+}
+
+if [ -x "$runtime" ]; then
+    exec "$runtime" run -c "$shell_dir" "$@"
+fi
+
+exec qs -p "$shell_dir" "$@"

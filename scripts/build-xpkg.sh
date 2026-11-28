@@ -51,7 +51,7 @@ for need in XPKG_SIGNING_KEY XPKG_PUBLIC_KEY; do
     [ -n "$val" ] || { say "error: $need is not set (expected in $XYTRO_ENV)" >&2; exit 1; }
 done
 
-[ -x "$REL/bin/canopy" ] || {
+[ -x "$REL/bin/canopy" ] || [ -x "$REL/bin/canopy-go" ] || {
     say "error: no release payload at $REL" >&2
     say "       run scripts/build-release.sh first" >&2
     exit 1
@@ -61,13 +61,42 @@ done
     exit 1
 }
 
-say ">> staging Canopy $VERSION as an xpkg"
+# The payload records which product it is (Canopy or Canopy-Go); honour it so the
+# package name, description and session entry match what the .run installer did.
+PRODUCT="$(tr -d ' \t\r\n' < "$REL/PRODUCT" 2>/dev/null || true)"
+[ -n "$PRODUCT" ] || PRODUCT=canopy
+case "$PRODUCT" in
+    canopy)
+        PRODUCT_DESC="Canopy desktop environment - Shade shell, Mahogany compositor, session and greeter"
+        ;;
+    canopy-go)
+        PRODUCT_DESC="Canopy-Go desktop environment - Shade-Go (C++ shell), Mahogany compositor, session and greeter"
+        ;;
+    *)
+        say "error: payload PRODUCT '$PRODUCT' is neither canopy nor canopy-go" >&2
+        exit 2
+        ;;
+esac
+
+# The shell binary is named after the product: bin/canopy for the flagship,
+# bin/canopy-go for Canopy-Go.
+BIN_NAME="canopy"
+[ "$PRODUCT" = "canopy-go" ] && BIN_NAME="canopy-go"
+
+# Every path the package owns carries the product too, matching what the .run
+# installer does: /etc/xdg/canopy-go/config.toml, share/canopy-go/... A Canopy-Go
+# package that wrote to /etc/xdg/canopy shipped its defaults to a directory its own
+# session never reads, so the desktop started with no config at all.
+DATA_NAME="canopy"
+[ "$PRODUCT" = "canopy-go" ] && DATA_NAME="canopy-go"
+
+say ">> staging $PRODUCT $VERSION as an xpkg"
 rm -rf "$STAGE"
-mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/share/canopy" \
-         "$STAGE/etc/xdg/canopy" "$STAGE/var/lib" "$STAGE/lib/systemd/user"
+mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/share/$DATA_NAME" \
+         "$STAGE/etc/xdg/$DATA_NAME" "$STAGE/var/lib" "$STAGE/lib/systemd/user"
 
 # --- binaries -----------------------------------------------------------------
-install -m755 "$REL/bin/canopy"          "$STAGE/bin/canopy"
+install -m755 "$REL/bin/$BIN_NAME"      "$STAGE/bin/$BIN_NAME"
 install -m755 "$REL/compositor/canopywc" "$STAGE/bin/canopywc"
 for s in canopy-session canopy-screenshot canopy-update; do
     [ -f "$REL/scripts/$s" ] && install -m755 "$REL/scripts/$s" "$STAGE/bin/$s"
@@ -86,6 +115,8 @@ if [ -d "$REL/greeter" ]; then
         done
     fi
     if [ -d "$REL/greeter/assets" ]; then
+        # The greeter is one program shared by both products and it looks for its
+        # assets at a fixed share/canopy-greeter path, so this one stays unsuffixed.
         mkdir -p "$STAGE/share/canopy-greeter"
         cp -a "$REL/greeter/assets/." "$STAGE/share/canopy-greeter/assets/"
     fi
@@ -99,14 +130,14 @@ if [ -d "$REL/lib" ]; then
 fi
 
 # --- assets, effects, toolkits ------------------------------------------------
-cp -a "$REL/assets" "$STAGE/share/canopy/assets"
+cp -a "$REL/assets" "$STAGE/share/$DATA_NAME/assets"
 if [ -d "$REL/share/effects" ]; then
-    cp -a "$REL/share/effects" "$STAGE/share/canopy/effects"
+    cp -a "$REL/share/effects" "$STAGE/share/$DATA_NAME/effects"
 fi
 
 # Toolkit and desktop-integration trees. These have to sit at share/ top level
 # because the shell, fontconfig, the icon cache and the display manager all look
-# there, not under share/canopy.
+# there, not under the package's own share directory.
 mkdir -p "$STAGE/share/applications" "$STAGE/share/icons/hicolor/scalable/apps" \
          "$STAGE/share/fonts" "$STAGE/share/wayland-sessions" \
          "$STAGE/share/xdg-desktop-portal" "$STAGE/share/backgrounds"
@@ -126,14 +157,18 @@ fi
 for w in "$REL"/assets/wallpapers/*.png "$REL"/assets/canopy-wallpaper.png; do
     [ -f "$w" ] && install -m644 "$w" "$STAGE/share/backgrounds/"
 done
+# The session entry is named after the product (canopy.desktop / canopy-go.desktop)
+# so an installed Canopy-Go never overwrites an installed Canopy's session. What
+# else distinguishes them is the entry's Name= label, which build-release.sh has
+# already rewritten inside the payload, and the package name.
 [ -f "$REL/config/canopy-session.desktop" ] && install -m644 \
-    "$REL/config/canopy-session.desktop" "$STAGE/share/wayland-sessions/canopy.desktop"
+    "$REL/config/canopy-session.desktop" "$STAGE/share/wayland-sessions/$PRODUCT.desktop"
 [ -f "$REL/config/xdg-desktop-portal/canopy-portals.conf" ] && install -m644 \
     "$REL/config/xdg-desktop-portal/canopy-portals.conf" "$STAGE/share/xdg-desktop-portal/"
 
 # --- configuration ------------------------------------------------------------
-install -m644 "$REL/config/canopy/config.toml" "$STAGE/etc/xdg/canopy/config.toml"
-install -m644 "$REL/config/compositor.toml"    "$STAGE/etc/xdg/canopy/compositor.toml"
+install -m644 "$REL/config/canopy/config.toml" "$STAGE/etc/xdg/$DATA_NAME/config.toml"
+install -m644 "$REL/config/compositor.toml"    "$STAGE/etc/xdg/$DATA_NAME/compositor.toml"
 [ -f "$REL/config/mimeapps.list" ] && install -m644 "$REL/config/mimeapps.list" \
     "$STAGE/etc/xdg/mimeapps.list"
 
@@ -145,14 +180,25 @@ done
 # --- install hook and manifest ------------------------------------------------
 install -m755 "$PROJECT_DIR/packaging/xpkg/post-install.sh" "$STAGE/post-install.sh"
 
-# deps is empty on purpose: xpkg deps name other xpkg packages, not distribution
-# packages, and Canopy depends on no other xpkg. Its library needs are satisfied
-# by the bundle in lib/.
+# The host dependencies the package cannot install, shipped with it: the table in
+# lib-distro.sh plus the checker that reads it. An installed machine has no source
+# tree, and this is how `canopy-session`, the install hook and the shell's doctor
+# still know what the distribution has to provide.
+mkdir -p "$STAGE/share/$DATA_NAME/host-deps"
+install -m644 "$PROJECT_DIR/scripts/lib-distro.sh" "$STAGE/share/$DATA_NAME/host-deps/lib-distro.sh"
+install -m755 "$PROJECT_DIR/scripts/canopy-host-deps" "$STAGE/share/$DATA_NAME/host-deps/canopy-host-deps"
+
+# deps stays empty, deliberately. It is not "this package has no dependencies": it
+# is that xpkg's `deps` field can only name other xpkg packages - install_one()
+# aborts with "needs 'x', which the repository does not carry" - so distribution
+# packages cannot be declared there. The payload's library needs are satisfied by
+# the bundle in lib/, and everything else is declared in share/$DATA_NAME/host-deps/
+# and reported by the hook above and by the session launcher.
 cat > "$STAGE/xpkg.json" <<EOF
 {
-  "name": "canopy",
+  "name": "$PRODUCT",
   "version": "$VERSION",
-  "description": "Canopy desktop environment - native Wayland shell, Mahogany compositor, session and greeter",
+  "description": "$PRODUCT_DESC",
   "deps": [],
   "post_install": "post-install.sh"
 }
@@ -160,7 +206,7 @@ EOF
 
 say "   binaries : $(ls -1 "$STAGE/bin" | tr '\n' ' ')"
 say "   libraries: $(find "$STAGE/lib" -maxdepth 1 -type f | wc -l)"
-say "   shaders  : $(find "$STAGE/share/canopy/effects" -name '*.glsl' 2>/dev/null | wc -l)"
+say "   shaders  : $(find "$STAGE/share/$DATA_NAME/effects" -name '*.glsl' 2>/dev/null | wc -l)"
 
 # Fixed timestamps, so the same sources produce the same package.
 #
@@ -177,8 +223,9 @@ find "$STAGE" -exec touch -h -d @0 {} + 2>/dev/null || true
 # A payload carrying a GPU driver library renders on the build machine and
 # nowhere else. Refuse rather than publish that.
 GPU_LEAK="$(find "$STAGE/lib" -maxdepth 1 -type f \
-    \( -name 'libEGL.so*' -o -name 'libGLESv2.so*' -o -name 'libGLX.so*' \
-       -o -name 'libGL.so*' -o -name 'libglvnd.so*' -o -name 'libwayland-egl.so*' \
+    \( -name 'libEGL.so*' -o -name 'libGLESv2.so*' -o -name 'libGLESv1_CM.so*' \
+       -o -name 'libGLX.so*' -o -name 'libGL.so*' -o -name 'libGLdispatch.so*' \
+       -o -name 'libOpenGL.so*' -o -name 'libglvnd.so*' -o -name 'libwayland-egl.so*' \
        -o -name 'libgbm.so*' -o -name 'libdrm.so*' -o -name 'libvulkan.so*' \
        -o -name 'libnvidia*' -o -name 'libgallium*' -o -name 'libMesa*' \) 2>/dev/null)"
 if [ -n "$GPU_LEAK" ]; then
@@ -220,5 +267,5 @@ if [ "$DO_UPLOAD" -eq 1 ]; then
 fi
 
 say ""
-say ">> done: Canopy $VERSION"
+say ">> done: $PRODUCT $VERSION"
 say "   staging kept at $STAGE"

@@ -1,0 +1,164 @@
+#!/bin/sh
+# canopy-host-deps — what this machine still needs from its distribution.
+#
+#   canopy-host-deps                 # what is missing, and how to install it
+#   canopy-host-deps --verbose       # every dependency, present or not
+#   canopy-host-deps --json          # machine-readable
+#   canopy-host-deps --required      # only what genuinely blocks the desktop
+#   canopy-host-deps --quiet         # nothing when nothing is missing
+#
+# Exit codes: 0 everything present, 10 something missing, 1 could not tell.
+# This mirrors `xpkg check` on purpose: a caller that already handles one knows how
+# to handle the other.
+#
+# Why this exists at all, rather than a "deps" list in xpkg.json: xpkg's `deps`
+# names other *xpkg* packages, and an unresolvable name aborts the install
+# ("canopy needs 'quickshell', which the repository does not carry"). Distribution
+# packages cannot go there. xpkg does look after shared libraries - it runs ldd
+# over every ELF file in a payload and resolves missing sonames through pacman -F -
+# but a program that is spawned rather than linked (`qs`, `grim`, `nmcli`) is
+# invisible to that scan, and so is anything the shell reaches over D-Bus. Those
+# are what this script covers.
+set -eu
+
+self="$0"
+if command -v readlink >/dev/null 2>&1; then
+    _resolved="$(readlink -f "$self" 2>/dev/null || true)"
+    [ -n "$_resolved" ] && self="$_resolved"
+fi
+here="$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)"
+
+# The table itself lives in lib-distro.sh, which is shipped beside this script so
+# an installed machine asks the same questions the build tree does. One file knows
+# about distributions; this one only knows how to report.
+lib="${CANOPY_LIB_DISTRO:-}"
+if [ -z "$lib" ]; then
+    for candidate in \
+        "$here/lib-distro.sh" \
+        "$here/../scripts/lib-distro.sh" \
+        "$here/../../scripts/lib-distro.sh" \
+        /usr/local/share/canopy/host-deps/lib-distro.sh \
+        /usr/local/share/canopy-go/host-deps/lib-distro.sh \
+        /usr/share/canopy/host-deps/lib-distro.sh \
+        /usr/share/canopy-go/host-deps/lib-distro.sh
+    do
+        if [ -f "$candidate" ]; then lib="$candidate"; break; fi
+    done
+fi
+[ -n "$lib" ] || {
+    printf 'canopy-host-deps: cannot find lib-distro.sh (the dependency table)\n' >&2
+    exit 1
+}
+# shellcheck disable=SC1090
+. "$lib"
+
+MODE="report"
+LEVEL="all"
+VERBOSE=0
+for arg in "$@"; do
+    case "$arg" in
+        --json) MODE="json" ;;
+        --quiet|-q) MODE="quiet" ;;
+        --required) LEVEL="required" ;;
+        --verbose|-v) VERBOSE=1 ;;
+        -h|--help)
+            sed -n '2,20p' "$self" | sed 's/^# \{0,1\}//'
+            exit 0 ;;
+        *)
+            printf 'canopy-host-deps: unknown option %s\n' "$arg" >&2
+            exit 2 ;;
+    esac
+done
+
+family="$(canopy_family)"
+distro="$(canopy_distro_name)"
+
+# `while read ... done < file` runs in this shell; piping from a function does not,
+# and the counters below have to survive the loop.
+rows="${TMPDIR:-/tmp}/canopy-host-deps.$$"
+trap 'rm -f "$rows"' EXIT INT TERM
+canopy_host_deps > "$rows"
+
+missing_required=0
+missing_recommended=0
+present=0
+report=""
+pkgs=""
+json_missing=""
+
+add_pkg() {
+    [ -n "$1" ] || return 0
+    case " $pkgs " in
+        *" $1 "*) return 0 ;;
+    esac
+    pkgs="$pkgs $1"
+}
+
+add_json() {
+    [ -n "$json_missing" ] && json_missing="$json_missing,"
+    json_missing="$json_missing{\"id\":\"$1\",\"level\":\"$2\",\"package\":\"$3\",\"why\":\"$4\"}"
+}
+
+while IFS='|' read -r level cmd p_arch p_fedora p_debian p_suse why; do
+    [ -n "${level:-}" ] || continue
+    if [ "$LEVEL" = "required" ] && [ "$level" != "required" ]; then
+        continue
+    fi
+    pkg="$(canopy_host_pkg_for "$family" "$level" "$p_arch" "$p_fedora" "$p_debian" "$p_suse")"
+    if command -v "$cmd" >/dev/null 2>&1; then
+        present=$((present + 1))
+        if [ "$VERBOSE" -eq 1 ]; then
+            report="${report}  ok        $cmd  ($pkg)
+"
+        fi
+        continue
+    fi
+    if [ "$level" = "required" ]; then
+        missing_required=$((missing_required + 1))
+    else
+        missing_recommended=$((missing_recommended + 1))
+    fi
+    report="${report}  MISSING   $cmd  ($pkg) - $why
+"
+    add_pkg "$pkg"
+    add_json "$cmd" "$level" "$pkg" "$why"
+done < "$rows"
+
+pkgs_trimmed="$(printf '%s' "$pkgs" | sed 's/^ *//')"
+
+if [ "$MODE" = "json" ]; then
+    printf '{"family":"%s","distro":"%s","present":%s,"missing_required":%s,"missing_recommended":%s,"packages":"%s","missing":[%s]}\n' \
+        "$family" "$distro" "$present" "$missing_required" "$missing_recommended" \
+        "$pkgs_trimmed" "$json_missing"
+elif [ "$missing_required" -eq 0 ] && [ "$missing_recommended" -eq 0 ]; then
+    if [ "$MODE" != "quiet" ] && [ "$VERBOSE" -eq 1 ]; then
+        printf '%s' "$report"
+        printf 'Every host dependency Canopy uses is present.\n'
+    elif [ "$MODE" != "quiet" ]; then
+        printf 'Every host dependency Canopy uses is present.\n'
+    fi
+else
+    # Missing dependencies are always reported, including under --quiet: the flag
+    # means "say nothing when there is nothing to say", which is what a session
+    # launcher wants. Suppressing the one line that matters would make it useless.
+    printf 'Canopy — host dependencies on %s (%s)\n\n' "$distro" "$family"
+    printf '%s' "$report"
+    printf '\n'
+    if [ "$missing_required" -gt 0 ]; then
+        printf '%s of these block the desktop.\n' "$missing_required"
+    fi
+    if [ -n "$pkgs_trimmed" ]; then
+        install_cmd="$(canopy_install_cmd)"
+        if [ -n "$install_cmd" ]; then
+            printf 'install with:\n  sudo %s %s\n' "$install_cmd" "$pkgs_trimmed"
+        else
+            printf 'package names differ on this distribution; the programs above are\n'
+            printf 'what to look for in its package manager.\n'
+        fi
+    fi
+fi
+
+if [ "$missing_required" -gt 0 ]; then
+    exit 10
+fi
+exit 0

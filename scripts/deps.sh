@@ -26,11 +26,13 @@ RUNTIME="$(canopy_pkgs runtime)"
 
 check_bin() { command -v "$1" >/dev/null 2>&1; }
 
-# Binaries the session itself needs. Everything else is a D-Bus service that is
-# activated on demand and noticed by the shell if it is missing.
+# The payload's own programs. Everything else the desktop needs from the
+# distribution is declared once, in lib-distro.sh, and reported by
+# scripts/canopy-host-deps - the same script that ships inside the packages and
+# that `canopy-shade --doctor` runs. Re-listing it here is how the two lists drift.
 MISSING_BIN=""
 PRESENT_BIN=""
-for b in canopywc canopy; do
+for b in canopywc canopy-shade canopy-go canopy-session; do
     if check_bin "$b"; then PRESENT_BIN="$PRESENT_BIN $b"; else MISSING_BIN="$MISSING_BIN $b"; fi
     if check_bin "$b" && command -v ldd >/dev/null 2>&1; then
         _bin_path="$(command -v "$b")"
@@ -39,37 +41,33 @@ for b in canopywc canopy; do
     fi
 done
 
-MISSING_PORTAL=""
-for p in xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr; do
-    check_bin "$p" >/dev/null 2>&1 || canopy_pkg_available "$p" >/dev/null 2>&1 || MISSING_PORTAL="$MISSING_PORTAL $p"
-done
+HOST_DEPS="$PROJECT_DIR/scripts/canopy-host-deps"
+host_report() { sh "$HOST_DEPS" "$@"; }
 
 say() { printf '%s\n' "$*"; }
 
 if [ "$MODE" = "plan" ]; then
     if [ "$FORMAT" = "json" ]; then
-        printf '{"family":"%s","distro":"%s","packages":"%s","missing_binaries":"%s","present_binaries":"%s"}\n' \
+        printf '{"family":"%s","distro":"%s","packages":"%s","missing_binaries":"%s","present_binaries":"%s","host":%s}\n' \
             "$FAMILY" "$DISTRO" "$RUNTIME" \
             "$(printf '%s' "$MISSING_BIN" | sed 's/^ *//')" \
-            "$(printf '%s' "$PRESENT_BIN" | sed 's/^ *//')"
+            "$(printf '%s' "$PRESENT_BIN" | sed 's/^ *//')" \
+            "$(host_report --json)"
         exit 0
     fi
 
-    say "distribution : $DISTRO ($FAMILY)"
-    say "packages     : $RUNTIME"
+    # The host table first: it is the part a package install cannot fix, and it
+    # names the distribution's own packages for the missing programs.
+    host_report || true
+    say ""
     if [ -n "$PRESENT_BIN" ]; then
-        say "present      :$PRESENT_BIN"
+        say "installed    :$PRESENT_BIN"
     fi
     if [ -n "$MISSING_BIN" ]; then
-        say "missing      :$MISSING_BIN"
-    else
-        say "missing      : nothing on this machine"
-    fi
-    if [ -n "$MISSING_PORTAL" ]; then
-        say "portals      : missing$MISSING_PORTAL (file dialogs and screen sharing will not work)"
+        say "not on PATH  :$MISSING_BIN"
     fi
     say ""
-    say "install with :"
+    say "the whole runtime, in one command:"
     canopy_install_hint runtime | sed 's/^/  /'
     say ""
     say "build with   :"
@@ -88,7 +86,7 @@ if [ "$MODE" != "install" ]; then
 fi
 
 # ----------------------------------------------------------------- install ---
-if [ -z "$MISSING_BIN$MISSING_PORTAL" ]; then
+if [ -z "$MISSING_BIN" ] && host_report --required --quiet >/dev/null 2>&1; then
     say "Nothing to do: the Canopy runtime is already installed."
     exit 0
 fi

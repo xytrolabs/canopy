@@ -16,7 +16,58 @@
 # See docs/COMPOSITOR_FORK.md.
 set -eu
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+# Resolve symlinks before deriving anything from the path. An installed session
+# launcher is a symlink in /usr/local/bin or ~/.local/bin pointing into the
+# payload, and everything below - the PRODUCT marker, the shipped compositor
+# config - lives beside the payload's own bin/, not beside the symlink. Without
+# this, a system install finds no compositor.toml to seed and a user install finds
+# neither: the session then runs on the compiled-in keybinds instead of Canopy's.
+self="$0"
+if command -v readlink >/dev/null 2>&1; then
+    resolved="$(readlink -f "$self" 2>/dev/null || true)"
+    [ -n "$resolved" ] && self="$resolved"
+fi
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)"
+
+# ---------------------------------------------------------------- product ----
+# Canopy and Canopy-Go are separate desktops that share one compositor, one
+# installer and one session launcher. Everything they would otherwise both want -
+# the shell config directory, the compositor config directory, the cache - gets
+# "-go" appended for Canopy-Go, so installing one never adopts the other's files.
+#
+# The payload records which product it is in ./PRODUCT (written at build time);
+# an explicit CANOPY_PRODUCT wins, and anything else is Canopy.
+product_of() {
+    if [ -n "${CANOPY_PRODUCT:-}" ]; then
+        printf '%s\n' "$CANOPY_PRODUCT"
+        return 0
+    fi
+    for marker in \
+        "$SCRIPT_DIR/PRODUCT" \
+        "$SCRIPT_DIR/../PRODUCT" \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/canopy/PRODUCT" \
+        /usr/local/share/canopy/PRODUCT
+    do
+        if [ -f "$marker" ]; then
+            tr -d ' \t\r\n' < "$marker"
+            return 0
+        fi
+    done
+    printf 'canopy\n'
+}
+
+PRODUCT="$(product_of)"
+case "$PRODUCT" in
+    canopy) PRODUCT_SUFFIX="" ; PRODUCT_LABEL="Canopy" ; SHELL_BIN="canopy-shade" ;;
+    canopy-go) PRODUCT_SUFFIX="-go" ; PRODUCT_LABEL="Canopy-Go" ; SHELL_BIN="canopy-go" ;;
+    *)
+        printf 'canopy-session: unknown CANOPY_PRODUCT "%s" (canopy or canopy-go)\n' "$PRODUCT" >&2
+        exit 2
+        ;;
+esac
+export CANOPY_PRODUCT="$PRODUCT"
+# Paths that carry the product: $XDG_CONFIG_HOME/canopy-go/config.toml and so on.
+export CANOPY_PRODUCT_SUFFIX="$PRODUCT_SUFFIX"
 
 # A display manager starts the session with a minimal PATH that does not include
 # ~/.local/bin, where a user install puts canopy, canopywc and this script. Put it
@@ -28,7 +79,7 @@ export PATH
 log_note() {
     _log_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
     mkdir -p "$_log_dir" 2>/dev/null || return 0
-    printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$_log_dir/canopy-session.log"
+    printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$_log_dir/canopy$PRODUCT_SUFFIX-session.log"
 }
 
 # --------------------------------------------------------------- compositor --
@@ -98,13 +149,50 @@ if ! command -v "$COMPOSITOR_BIN" >/dev/null 2>&1 && [ "$COMPOSITOR" != "mangowc
     exit 1
 fi
 
+# ------------------------------------------------------- host dependencies --
+# The payload carries the compositor, the shell and its runtime. Everything else
+# the desktop reaches for - the QML engine, the screenshot tools, NetworkManager,
+# PipeWire, the portals - belongs to the distribution, and xpkg cannot install it:
+# its `deps` field names other xpkg packages, and its library scan only sees linked
+# ELF files, not programs that are spawned. So the package declares them in
+# share/<product>/host-deps/ and this is where the declaration is honoured.
+#
+# Reported, never fatal. A session that refuses to start because a screenshot tool
+# is absent is worse than one that starts without screenshots - the compositor,
+# which genuinely is required, is checked above.
+host_deps_checker() {
+    for candidate in \
+        "$SCRIPT_DIR/host-deps/canopy-host-deps" \
+        "$SCRIPT_DIR/../share/canopy$PRODUCT_SUFFIX/host-deps/canopy-host-deps" \
+        "$SCRIPT_DIR/../share/canopy/host-deps/canopy-host-deps" \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/canopy$PRODUCT_SUFFIX/host-deps/canopy-host-deps" \
+        "/usr/local/share/canopy$PRODUCT_SUFFIX/host-deps/canopy-host-deps" \
+        "$SCRIPT_DIR/canopy-host-deps"
+    do
+        if [ -f "$candidate" ]; then printf '%s\n' "$candidate"; return 0; fi
+    done
+    command -v canopy-host-deps 2>/dev/null || true
+}
+
+_host_deps="$(host_deps_checker)"
+if [ -n "$_host_deps" ]; then
+    _host_status=0
+    _host_report="$(sh "$_host_deps" --quiet 2>&1)" || _host_status=$?
+    if [ "$_host_status" -ne 0 ]; then
+        printf '%s\n' "$_host_report"
+        log_note "host dependencies incomplete: $(printf '%s\n' "$_host_report" | grep 'MISSING' | sed 's/^ *MISSING *//' | cut -d' ' -f1 | tr '\n' ' ')"
+    else
+        log_note "host dependencies complete"
+    fi
+fi
+
 # --------------------------------------------------------------- environment --
 # Exported here rather than in a profile snippet so every process started from
 # the session - applications, portals, the shell's own children - sees the same
 # desktop identity.
-export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-Canopy}"
-export XDG_SESSION_DESKTOP=canopy
-export DESKTOP_SESSION=canopy
+export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-$PRODUCT_LABEL}"
+export XDG_SESSION_DESKTOP="canopy$PRODUCT_SUFFIX"
+export DESKTOP_SESSION="canopy$PRODUCT_SUFFIX"
 export XDG_SESSION_TYPE=wayland
 
 # Toolkit backends. Explicit is better than "whatever the toolkit guesses".
@@ -208,27 +296,27 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "$XDG_RUNTIME_DIR" ]; then
 fi
 
 # The shell is spawned by the compositor through general.autostart, which is a
-# bare "canopy" resolved on PATH. A display manager hands us a minimal PATH that
+# bare binary name resolved on PATH. A display manager hands us a minimal PATH that
 # does not include ~/.local/bin, so a user install is invisible and the spawn
 # silently does nothing. Find it up front and fail with an actionable message
 # instead of leaving the user on a black screen.
-if ! command -v canopy >/dev/null 2>&1; then
+if ! command -v "$SHELL_BIN" >/dev/null 2>&1; then
     _shell_hint=""
-    for _c in "$HOME/.local/bin/canopy" /usr/local/bin/canopy /usr/bin/canopy; do
+    for _c in "$HOME/.local/bin/$SHELL_BIN" "/usr/local/bin/$SHELL_BIN" "/usr/bin/$SHELL_BIN"; do
         if [ -x "$_c" ]; then _shell_hint="$_c"; break; fi
     done
-    printf 'canopy-session: the canopy shell is not on PATH\n' >&2
+    printf 'canopy-session: the %s shell is not on PATH\n' "$SHELL_BIN" >&2
     if [ -n "$_shell_hint" ]; then
         printf '  found it at %s but not on PATH=%s\n' "$_shell_hint" "$PATH" >&2
-        printf '  the compositor autostarts "canopy" by name and would find nothing,\n' >&2
+        printf '  the compositor autostarts "%s" by name and would find nothing,\n' "$SHELL_BIN" >&2
         printf '  leaving a black screen with only the keybind cheatsheet\n' >&2
     else
         printf '  install it, then re-run this command\n' >&2
     fi
-    log_note "canopy shell missing from PATH=$PATH"
+    log_note "shell $SHELL_BIN missing from PATH=$PATH"
     exit 1
 fi
-log_note "shell=$(command -v canopy) - PATH=$PATH"
+log_note "shell=$(command -v "$SHELL_BIN") - PATH=$PATH"
 
 if ! command -v "$COMPOSITOR_BIN" >/dev/null 2>&1; then
     printf 'canopy-session: %s is not installed\n' "$COMPOSITOR_BIN" >&2
@@ -248,7 +336,10 @@ fi
 # session's shell is a real session, and killing it takes the user's desktop
 # down with it.
 if [ -z "$NESTED" ]; then
-    pkill -x canopy 2>/dev/null || true
+    pkill -x "$SHELL_BIN" 2>/dev/null || true
+    # A Canopy-Go install upgraded from a build before the rename still runs the
+    # old binary name; stop it too, or the new shell starts beside it.
+    [ "$SHELL_BIN" = "canopy-go" ] && { pkill -x canopy 2>/dev/null || true; }
     sleep 0.3
 fi
 
@@ -268,18 +359,47 @@ fi
 # /etc/xdg/canopy/config.toml. Nobody's config.toml means the shell would fall
 # back to its built-in palette and layout - i.e. it would not look like Canopy
 # at all. Seed the user copy once, then never touch it again.
+#
+# The directory is product-suffixed: Canopy-Go keeps its shell config in
+# ~/.config/canopy-go, so the two products can be installed side by side without
+# either one reading the other's settings.
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-if [ ! -f "$CONFIG_HOME/canopy/config.toml" ]; then
+SHELL_CONFIG_DIR="$CONFIG_HOME/canopy$PRODUCT_SUFFIX"
+
+# Both desktops used to keep their files in ~/.config/canopy, and both call one of
+# them settings.json - with different schemas. Canopy-Go therefore moves its own
+# files to ~/.config/canopy-go once, so the flagship's directory is left to the
+# flagship instead of each shell reading, and then rewriting, the other's settings.
+# Only files that are recognisably the Go shell's are moved: Shade's settings.json
+# has barConfigs and dockConfigs, the Go shell's has panelHeight and pinned.
+if [ "$PRODUCT" = "canopy-go" ] && [ -d "$CONFIG_HOME/canopy" ]; then
+    for _file in settings.json config.toml; do
+        _src="$CONFIG_HOME/canopy/$_file"
+        _dst="$SHELL_CONFIG_DIR/$_file"
+        [ -f "$_src" ] || continue
+        [ -e "$_dst" ] && continue
+        if [ "$_file" = "settings.json" ]; then
+            grep -q '"barConfigs"' "$_src" 2>/dev/null && continue
+            grep -q '"panelHeight"\|"trayIconSize"\|"wallpaperMode"' "$_src" 2>/dev/null || continue
+        fi
+        mkdir -p "$SHELL_CONFIG_DIR"
+        if mv "$_src" "$_dst" 2>/dev/null; then
+            printf 'canopy-session: moved %s to %s\n' "$_src" "$_dst"
+        fi
+    done
+fi
+
+if [ ! -f "$SHELL_CONFIG_DIR/config.toml" ]; then
     for candidate in \
-        /etc/xdg/canopy/config.toml \
-        /usr/local/share/canopy/config.toml \
-        /usr/share/canopy/config.toml
+        "/etc/xdg/canopy$PRODUCT_SUFFIX/config.toml" \
+        "/usr/local/share/canopy$PRODUCT_SUFFIX/config.toml" \
+        "/usr/share/canopy$PRODUCT_SUFFIX/config.toml"
     do
         if [ -f "$candidate" ]; then
-            mkdir -p "$CONFIG_HOME/canopy"
-            cp "$candidate" "$CONFIG_HOME/canopy/config.toml"
+            mkdir -p "$SHELL_CONFIG_DIR"
+            cp "$candidate" "$SHELL_CONFIG_DIR/config.toml"
             printf 'canopy-session: seeded %s from %s\n' \
-                "$CONFIG_HOME/canopy/config.toml" "$candidate"
+                "$SHELL_CONFIG_DIR/config.toml" "$candidate"
             break
         fi
     done
@@ -291,16 +411,33 @@ fi
 # CANOPY_SOCKET, which the shell's backend picks up. Seed the shipped config on
 # first use; never touch a file the user has edited.
 if [ "$COMPOSITOR" = "canopywc" ] || [ "$COMPOSITOR" = "umbriel" ]; then
-    # Its own directory: the shell merges every *.toml in ~/.config/canopy/ as
-    # shell configuration, so compositor settings must not live there.
-    WC_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/canopywc"
+    # The compositor config used to be one file for both products, so whichever
+    # desktop was installed second ran with the other one's keybinds. A file that
+    # starts the Go shell (`canopy msg ...`) belongs to Canopy-Go; move it there
+    # once, and leave a Shade file (`qs ipc call ...`) where the flagship expects
+    # it. The check is on the file's content, not on the running product, so both
+    # upgrade directions are repaired.
+    _shared_wc="${XDG_CONFIG_HOME:-$HOME/.config}/canopywc/config.toml"
+    _go_wc="${XDG_CONFIG_HOME:-$HOME/.config}/canopywc-go/config.toml"
+    if [ -f "$_shared_wc" ] && [ ! -e "$_go_wc" ] && grep -q 'canopy msg' "$_shared_wc" 2>/dev/null; then
+        mkdir -p "$(dirname "$_go_wc")"
+        if mv "$_shared_wc" "$_go_wc" 2>/dev/null; then
+            printf 'canopy-session: moved %s to %s\n' "$_shared_wc" "$_go_wc"
+        fi
+    fi
+
+    # Its own directory, product-suffixed for the same reason as the shell's:
+    # the compositor config carries the keybinds, and Canopy-Go's keybinds are
+    # not Canopy's (they start a different shell).
+    WC_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/canopywc$PRODUCT_SUFFIX"
     WC_CONFIG="$WC_DIR/config.toml"
     if [ ! -f "$WC_CONFIG" ]; then
         for candidate in \
             "$SCRIPT_DIR/../config/compositor.toml" \
-            "${XDG_DATA_HOME:-$HOME/.local/share}/canopy/compositor.toml" \
-            /usr/local/share/canopy/compositor.toml \
-            /usr/share/canopy/compositor.toml
+            "$SCRIPT_DIR/../share/canopy$PRODUCT_SUFFIX/compositor.toml" \
+            "${XDG_DATA_HOME:-$HOME/.local/share}/canopy$PRODUCT_SUFFIX/compositor.toml" \
+            "/usr/local/share/canopy$PRODUCT_SUFFIX/compositor.toml" \
+            "/usr/share/canopy$PRODUCT_SUFFIX/compositor.toml"
         do
             if [ -f "$candidate" ]; then
                 mkdir -p "$WC_DIR"
@@ -314,11 +451,11 @@ if [ "$COMPOSITOR" = "canopywc" ] || [ "$COMPOSITOR" = "umbriel" ]; then
     [ -f "$WC_CONFIG" ] || : > "$WC_CONFIG"
     if ! grep -q '^[[:space:]]*autostart[[:space:]]*=' "$WC_CONFIG" 2>/dev/null; then
         if grep -q '^\[general\]' "$WC_CONFIG" 2>/dev/null; then
-            sed -i '/^\[general\]/a autostart = ["canopy"]' "$WC_CONFIG"
+            sed -i "/^\[general\]/a autostart = [\"$SHELL_BIN\"]" "$WC_CONFIG"
         else
-            printf '\n[general]\nautostart = ["canopy"]\n' >> "$WC_CONFIG"
+            printf '\n[general]\nautostart = ["%s"]\n' "$SHELL_BIN" >> "$WC_CONFIG"
         fi
-        printf 'canopy-session: added the shell to autostart in %s\n' "$WC_CONFIG"
+        printf 'canopy-session: added %s to autostart in %s\n' "$SHELL_BIN" "$WC_CONFIG"
     fi
     log_note "starting compositor=$COMPOSITOR_BIN nested=${NESTED:-no} backend=${WLR_BACKENDS:-auto} wayland=${WAYLAND_DISPLAY:-unset} display=${DISPLAY:-unset}"
     exec "$COMPOSITOR_BIN"

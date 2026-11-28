@@ -1,0 +1,274 @@
+#!/bin/sh
+# build-shade.sh — package Canopy's flagship desktop (Shade) as one artifact.
+#
+#   sh scripts/build-shade.sh
+#   CANOPY_COMPOSITOR_BUILD=/path/to/build-compositor sh scripts/build-shade.sh
+#
+# What goes in, and why:
+#
+#   bin/canopywc          Mahogany — the compositor, shared with Canopy-Go
+#   bin/canopy-shade      the launcher (quickshell + the QML tree)
+#   bin/canopy-shade-session  the session a display manager runs: it starts
+#                         canopywc, which autostarts the shell
+#   share/canopy/shade/   the fork: quickshell/ + dux-qml-common/ + licence + notes
+#   share/wayland-sessions/canopy.desktop   the session a display manager lists
+#   lib/                  the libraries canopywc needs, with an $ORIGIN rpath
+#
+# Shade does not need Dux's Go daemon: the QML carries its own services and falls
+# back to synchronous theme generation when nothing is listening on the DMS socket.
+# That is why this payload is a QML tree rather than a second executable.
+set -eu
+
+PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+VERSION="$(tr -d ' \t\r\n' < "$PROJECT_DIR/VERSION" 2>/dev/null || echo dev)"
+SHADE="$PROJECT_DIR/products/canopy/shade"
+STAGE="$PROJECT_DIR/build-shade"
+DIST="$PROJECT_DIR/dist"
+COMPOSITOR="${CANOPY_COMPOSITOR_BIN:-${CANOPY_COMPOSITOR_BUILD:-$PROJECT_DIR/build-compositor}/canopywc}"
+OUT="$DIST/canopy-$VERSION.tar.gz"
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'build-shade: %s\n' "$*" >&2; exit 1; }
+
+[ -d "$SHADE/quickshell" ] || die "no vendored fork at $SHADE/quickshell"
+[ -d "$SHADE/quickshell/DCommon" ] || die "quickshell/DCommon is missing: the tree is not self-contained (see PINNED.md)"
+[ -x "$COMPOSITOR" ] || die "canopywc is not built: $COMPOSITOR"
+
+say ">> staging Canopy $VERSION (Shade)"
+rm -rf "$STAGE"
+mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/share/canopy/shade" \
+         "$STAGE/share/wayland-sessions" "$STAGE/share/doc/canopy"
+
+install -m755 "$COMPOSITOR" "${STAGE}/bin/canopywc"
+install -m755 "$SHADE/canopy-shade" "$STAGE/bin/canopy-shade"
+
+# The session entry must start a session, not just a shell. `canopy-shade` draws
+# the desktop but owns no compositor: a display manager that ran it directly gave
+# a shell with no `canopywc` behind it, no `CANOPY_SOCKET`, no seeded keybinds and
+# no `~/.config/canopy` — a bar whose widgets react to nothing. `canopy-session`
+# is the missing step: it establishes the runtime dir, seeds the compositor config
+# and starts canopywc, which autostarts the shell.
+#
+# Installed under a name of its own. `canopy-session` is the path the Canopy-Go
+# and root packages own, and whichever package wrote it last would otherwise decide
+# which shell this desktop's session starts; with a separate name both can be
+# installed and each entry runs its own desktop.
+install -m755 "$PROJECT_DIR/scripts/canopy-session" "$STAGE/bin/canopy-shade-session"
+
+# Which product this payload is. The session launcher reads it (and
+# `canopy-update` does too, in the payloads that carry it), so the same launcher
+# installed by both products still starts the right desktop.
+printf '%s\n' "canopy" > "$STAGE/share/canopy/PRODUCT"
+
+# The compositor's default configuration carries Canopy's keybinds. Without it a
+# fresh install has a panel and no way to open anything: the shell's actions are
+# reached through these chords.
+install -m644 "$SHADE/compositor.toml" "$STAGE/share/canopy/compositor.toml"
+
+# Adds shipped keybinds to a config that already exists, so a shortcut introduced in
+# a later release reaches people who installed before it did. It never rewrites a
+# bind that is already there.
+install -m755 "$PROJECT_DIR/scripts/merge-keybinds.py" "$STAGE/share/canopy/merge-keybinds.py"
+
+# What this package needs from the host, shipped with the payload rather than
+# declared in xpkg.json. xpkg's `deps` names other xpkg packages and aborts on a
+# name the repository does not carry, so distribution packages cannot go there;
+# its library scan covers linked ELF files only. The table and the checker travel
+# together so `canopy-shade --doctor`, `canopy-session` and the install hook all
+# read the same list.
+mkdir -p "$STAGE/share/canopy/host-deps"
+install -m644 "$PROJECT_DIR/scripts/lib-distro.sh" "$STAGE/share/canopy/host-deps/lib-distro.sh"
+install -m755 "$PROJECT_DIR/scripts/canopy-host-deps" "$STAGE/share/canopy/host-deps/canopy-host-deps"
+
+# The shell's backend, built here from the pinned DMS source. Shipping it is what
+# makes the payload self-contained: the launcher runs this binary and never looks
+# for a distribution `dms`.
+RUNTIME="$PROJECT_DIR/dist/bin/canopy-runtime"
+[ -x "$RUNTIME" ] || die "canopy-runtime is not built: run scripts/build-runtime.sh"
+install -m755 "$RUNTIME" "$STAGE/bin/canopy-runtime"
+
+# The fork, verbatim. The tree carries its own DCommon, so nothing here is fetched
+# from upstream at build time — what is in the repository is what ships.
+cp -a "$SHADE/quickshell" "$STAGE/share/canopy/shade/quickshell"
+for f in LICENSE VENDOR.md FORK_CHANGES.md PINNED.md VENDOR.sha256; do
+    [ -f "$SHADE/$f" ] && cp "$SHADE/$f" "$STAGE/share/canopy/shade/$f"
+done
+
+# The launcher looks for the tree next to itself when installed; the session entry
+# therefore only has to name the launcher.
+LAUNCHER="$STAGE/bin/canopy-shade"
+python3 - "$LAUNCHER" "$SHADE" <<'PY'
+import sys
+path, repo = sys.argv[1], sys.argv[2]
+src = open(path, encoding="utf-8").read()
+# Installed layout: bin/ next to share/canopy/shade/.
+src = src.replace('shell_dir="$here/quickshell"',
+                  'shell_dir="$here/../share/canopy/shade/quickshell"')
+open(path, "w", encoding="utf-8").write(src)
+PY
+
+cat > "$STAGE/share/wayland-sessions/canopy.desktop" <<'EOF'
+[Desktop Entry]
+Name=Canopy
+Comment=Canopy desktop — the Shade shell on the Mahogany compositor
+Exec=env CANOPY_PRODUCT=canopy /usr/local/bin/canopy-shade-session
+TryExec=canopy-shade-session
+Type=Application
+DesktopNames=Canopy
+EOF
+
+printf '%s\n' "canopy" > "$STAGE/PRODUCT"
+printf '%s\n' "$VERSION" > "$STAGE/VERSION"
+
+# The xpkg manifest and install hook. Written here, not copied in by hand after
+# the build: `xpkg-publish add build-shade` packs whatever is in this directory, and
+# a manual copy is how a published package ends up carrying the hook from three
+# releases ago - including the one that linked /usr/local/share/canopy into itself
+# instead of merging, which left an installed shell with no QML tree.
+install -m755 "$PROJECT_DIR/packaging/xpkg/post-install.sh" "$STAGE/post-install.sh"
+# deps is empty deliberately, and not because there are no dependencies: xpkg's
+# `deps` field names other xpkg packages, and a name the repository does not carry
+# aborts the install. The compositor, the shell, its runtime and its libraries are
+# all inside this payload; the rest - quickshell, the portals, PipeWire, the
+# screenshot tools - belongs to the distribution and is declared in
+# share/canopy/host-deps/ instead, where it can be checked and named per distro.
+cat > "$STAGE/xpkg.json" <<EOF
+{
+  "name": "canopy",
+  "version": "$VERSION",
+  "description": "Canopy — Mahogany (Umbriel fork), Shade (Canopy fork of DMS) and canopy-runtime, all built from pinned sources",
+  "deps": [],
+  "post_install": "post-install.sh"
+}
+EOF
+
+say ">> bundling canopywc libraries"
+ldd "$STAGE/bin/canopywc" 2>/dev/null | awk '/=>/ { print $3 }' | sort -u | while IFS= read -r lib; do
+    [ -f "$lib" ] || continue
+    case "$lib" in
+        # glibc and the loader: bundling them breaks NSS and dlopen.
+        */ld-linux*|*/libc.so*|*/libm.so*|*/libpthread.so*|*/librt.so*|*/libdl.so*|*/libresolv.so*|*/libutil.so*) continue ;;
+        # The graphics stack must match the kernel and GPU of the target machine.
+        */libEGL.so*|*/libGLESv2.so*|*/libGLX.so*|*/libGL.so*|*/libwayland-egl.so*|*/libgbm.so*|*/libdrm.so*|*/libvulkan.so*|*/libnvidia*|*/libgallium*|*/libMesa*) continue ;;
+    esac
+    cp -Ln "$lib" "$STAGE/lib/$(basename "$lib")"
+done
+BUNDLED="$(find "$STAGE/lib" -maxdepth 1 -type f | wc -l | tr -d ' ')"
+say "   $BUNDLED libraries"
+
+# $ORIGIN/../lib so the compositor finds its bundle wherever it is extracted.
+if command -v patchelf >/dev/null 2>&1; then
+    patchelf --set-rpath '$ORIGIN/../lib' "$STAGE/bin/canopywc"
+    for lib in "$STAGE"/lib/*; do
+        patchelf --set-rpath '$ORIGIN' "$lib" 2>/dev/null || true
+    done
+else
+    say "   warning: patchelf not found; the bundled libraries will not find each other"
+fi
+
+mkdir -p "$DIST"
+OUT="$DIST/canopy-$VERSION.run"
+
+say ">> packing the installer"
+cat > "$OUT" <<'HEADER'
+#!/bin/sh
+# =====================================================================
+#  Canopy - the Xytro Labs desktop environment
+#
+#  One file containing the whole desktop: Mahogany (canopywc) and the
+#  Shade shell (Quickshell + QML).
+#
+#    sh canopy-*.run           install for the current user
+#    sudo sh canopy-*.run      install system-wide, register the session
+# =====================================================================
+set -eu
+
+payload_line=$(awk '/^__CANOPY_PAYLOAD_BELOW__$/ { print NR + 1; exit 0; }' "$0")
+work="${TMPDIR:-/tmp}/canopy-install-$$"
+mkdir -p "$work"
+trap 'rm -rf "$work"' EXIT INT TERM
+tail -n +"$payload_line" "$0" | tar -xzf - -C "$work"
+
+say() { printf '%s\n' "$*"; }
+
+if [ "$(id -u)" -eq 0 ]; then
+    root=/usr/local/share/canopy/shade-runtime
+    bindir=/usr/local/bin
+    sessiondir=/usr/local/share/wayland-sessions
+else
+    root="$HOME/.local/share/canopy/shade-runtime"
+    bindir="$HOME/.local/bin"
+    sessiondir="${XDG_DATA_HOME:-$HOME/.local/share}/wayland-sessions"
+fi
+
+say ">> installing to $root"
+mkdir -p "$bindir" "$sessiondir"
+rm -rf "$root"
+mkdir -p "$(dirname "$root")"
+cp -a "$work" "$root"
+
+# Symlinks, not copies: the compositor finds its bundled libraries through
+# $ORIGIN/../lib, which resolves through proc/self/exe to the real directory.
+for exe in canopywc canopy-shade canopy-runtime canopy-shade-session; do
+    [ -x "$root/bin/$exe" ] || continue
+    ln -sfn "$root/bin/$exe" "$bindir/$exe"
+done
+
+# Keybind defaults. canopywc reads ~/.config/canopywc/config.toml, and an
+# install with no binds is a desktop you cannot drive: seed the shipped file
+# once, and never replace a config that already exists.
+#
+# "Never replace" is not the same as "never touch": a release that adds a shortcut
+# has to reach the installs that came before it, or the key is shipped and nobody
+# has it. The merge adds only chords the existing file has never mentioned and
+# leaves every bind the user has, including ones they re-pointed, exactly as it is.
+confdir="${XDG_CONFIG_HOME:-$HOME/.config}/canopywc"
+mkdir -p "$confdir"
+if [ ! -f "$confdir/config.toml" ] && [ -f "$root/share/canopy/compositor.toml" ]; then
+    install -m644 "$root/share/canopy/compositor.toml" "$confdir/config.toml"
+    say "   keybinds  -> $confdir/config.toml"
+elif [ -f "$confdir/config.toml" ] && [ -f "$root/share/canopy/compositor.toml" ]; then
+    if [ -x "$root/share/canopy/merge-keybinds.py" ] && command -v python3 >/dev/null 2>&1; then
+        python3 "$root/share/canopy/merge-keybinds.py" \
+            "$root/share/canopy/compositor.toml" "$confdir/config.toml" || true
+    fi
+fi
+
+install -m644 "$root/share/wayland-sessions/canopy.desktop" "$sessiondir/canopy.desktop"
+if [ "$(id -u)" -eq 0 ]; then
+    sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=canopy $bindir/canopy-shade-session|; s|^TryExec=.*|TryExec=canopy-shade-session|" \
+        "$sessiondir/canopy.desktop"
+else
+    sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=canopy $bindir/canopy-shade-session|; s|^TryExec=.*|TryExec=canopy-shade-session|" \
+        "$sessiondir/canopy.desktop"
+fi
+
+say ""
+say ">> Canopy $(cat "$root/VERSION" 2>/dev/null || echo installed) is installed."
+say "   Start it with:  canopy-shade-session"
+say "   Session entry:  $sessiondir/canopy.desktop"
+if [ "$(id -u)" -ne 0 ]; then
+    say ""
+    say "   A user install does not appear at the login screen (display managers"
+    say "   read the system session directories). For that:"
+    say "     sudo sh $0"
+fi
+exit 0
+__CANOPY_PAYLOAD_BELOW__
+HEADER
+
+# The DMS QML tree ships timestamps years in the future (2027–2029), which makes
+# tar warn on every extraction and makes two builds of the same tree differ.
+# Pin every mtime to SOURCE_DATE_EPOCH before packing: the payload is content,
+# not history.
+stamp="${SOURCE_DATE_EPOCH:-0}"
+find "$STAGE" -exec touch -h -d "@$stamp" {} + 2>/dev/null || true
+
+tar -czf - -C "$STAGE" --exclude='./xpkg.json' --exclude='./post-install.sh' . >> "$OUT"
+chmod +x "$OUT"
+
+say "built: $OUT ($(du -h "$OUT" | cut -f1))"
+say ""
+say "install:"
+say "  sh $OUT              # this user"
+say "  sudo sh $OUT         # system-wide, with a login-screen entry"

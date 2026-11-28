@@ -1,7 +1,7 @@
 # Canopy
 
-The **Xytro Labs** desktop environment for Linux: a native Wayland shell on
-**Labwc**, built on the Noctalia v5 foundation.
+The **Xytro Labs** desktop environment for Linux: one compositor, two shells, one
+installer per product.
 
 > **Powerful when needed. Simple by default.**
 > _Mac functionality with Windows simplicity._
@@ -14,11 +14,29 @@ Canopy is a desktop environment, not a bar you bolt onto someone else's session.
 One process owns the desktop surfaces; the compositor owns the windows; the
 installer owns the session.
 
+It ships as two products over the same foundation. They are alternatives — a
+machine installs one, and the login screen lists them separately — not add-ons.
+
+| | Canopy | Canopy-Go |
+| --- | --- | --- |
+| Compositor | **Mahogany** — a fork of Umbriel (wlroots, in-tree scene graph) | **Mahogany-Go** — a fork of LabWC |
+| Shell | **Shade** — a fork of DMS (Quickshell + QML) | **Shade-Go** — a fork of Noctalia |
+| Source | [`products/canopy/`](products/canopy/) | [`products/canopy-go/`](products/canopy-go/) |
+| Ships as | `canopy-<version>.run`, xpkg `canopy` | `canopy-go-<version>.run`, xpkg `canopy-go` |
+| Session entry | `canopy.desktop` | `canopy-go.desktop` |
+| Weight | The full desktop | The lighter one |
+
+Everything else is shared and lives at the repository root: the session script, the
+greeter, the effects gallery, the theming pipeline and the packaging. Build,
+package and release commands for both products are in
+[`PRODUCTS.md`](PRODUCTS.md); the decision behind the split is in
+[`docs/SHELL_REBASE.md`](docs/SHELL_REBASE.md).
+
 | Layer | Component |
 |---|---|
-| Compositor | Labwc (stacking, movable, resizable windows) |
-| Shell | `canopy` — panel, tray, dock, launcher, quick settings, notifications, OSD, lock screen, wallpaper |
-| Session | `canopy-session` + `wayland-sessions/canopy.desktop` |
+| Compositor | **Canopy:** Mahogany (`canopywc`), a fork of Umbriel. **Canopy-Go:** Mahogany-Go, a fork of LabWC. |
+| Shell | **Canopy:** Shade, a fork of DMS on Quickshell + QML. **Canopy-Go:** Shade-Go, a fork of Noctalia. |
+| Session | `canopy-session` + `wayland-sessions/<product>.desktop` (`canopy.desktop`, `canopy-go.desktop`) |
 | Portals | `xdg-desktop-portal-{gtk,wlr}` with Canopy's preferred-backend config |
 | Toolkit theming | GTK 3/4, Qt 6 (palette, fonts, icons, cursor) |
 | Default apps | `mimeapps.list` baseline |
@@ -79,11 +97,18 @@ materials, spacing, type, voice, and the surfaces that still need work — is
 ### From a release
 
 ```sh
-curl -fsSLO https://github.com/xytrolabs/canopy/releases/latest/download/canopy-2026.11.04.run
-curl -fsSLO https://github.com/xytrolabs/canopy/releases/latest/download/SHA256SUMS
+curl -fsSLO https://xytro.site/canopy/releases/latest
+curl -fsSLO https://xytro.site/canopy/releases/$(cat latest)
+curl -fsSLO https://xytro.site/canopy/releases/SHA256SUMS
 sha256sum -c SHA256SUMS
 sh canopy-*.run          # user install
 sudo sh canopy-*.run     # system install + Wayland session entry
+```
+
+Or, on XytroOS, from the package repository:
+
+```sh
+xpkg install canopy
 ```
 
 Log out and pick **Canopy** in the display manager, or start it from a TTY:
@@ -92,12 +117,13 @@ Log out and pick **Canopy** in the display manager, or start it from a TTY:
 canopy-session
 ```
 
-Canopy runs on labwc. MangoWC is available as a separate beta session for
-testing, side by side — it never replaces the default one:
+Canopy runs on its own compositor, `canopywc` (the Mahogany fork of Umbriel).
+MangoWC is available as a separate beta session for testing, side by side — it
+never replaces the default one:
 
 ```sh
 sudo sh scripts/install.sh --with-mangowc
-canopy-session --compositor mangowc    # back with: canopy-session --compositor labwc
+canopy-session --compositor mangowc    # back with: canopy-session --compositor canopywc
 ```
 
 See [docs/COMPOSITORS.md](docs/COMPOSITORS.md) for what differs (decorations,
@@ -112,6 +138,13 @@ just configure release
 just build release
 sudo sh scripts/install.sh
 ```
+
+`quickshell` is the one runtime piece the payload cannot carry: `qs` has to match
+with the host's Qt, so the package links to it instead of vendoring it. The packages
+ship the list of everything else they expect from the distribution, and
+`canopy-shade --doctor`, `canopy-session` and the install hook report what is
+missing. See [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) for the list, how it is
+checked, and why it is not xpkg's `deps` field.
 
 ## Working on it
 
