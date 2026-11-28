@@ -842,6 +842,14 @@ namespace mahogany {
     wl_signal_add(&m_shortcutsInhibitManager->events.new_inhibitor, &m_newShortcutsInhibitor);
 
     wlr_screencopy_manager_v1_create(m_display);
+    // zwlr_export_dmabuf_v1 is what game-streaming servers capture with when they are
+    // told to use a Wayland compositor. Screencopy alone is not enough: a client that
+    // cannot bind the export manager logs "Missing Wayland wire for wlr-export-dmabuf",
+    // then reports that every encoder failed, and the user is told to check that the
+    // GPU and monitor are connected - for a protocol that was simply never advertised.
+    // wlroots owns the implementation; this only registers it, and clients that do not
+    // ask for it are unaffected.
+    wlr_export_dmabuf_manager_v1_create(m_display);
     wlr_ext_output_image_capture_source_manager_v1_create(m_display, 1);
     wlr_ext_image_copy_capture_manager_v1* imageCopyManager =
         wlr_ext_image_copy_capture_manager_v1_create(m_display, 1);
