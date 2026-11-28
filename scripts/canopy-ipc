@@ -55,4 +55,21 @@ if ! command -v qs >/dev/null 2>&1; then
     exit 1
 fi
 
+# Quickshell's IPC socket lives under XDG_RUNTIME_DIR. The compositor's spawn
+# whitelist used to drop that variable, so a keybind-spawned `qs ipc` could not
+# find the socket and answered "Function required to send message." - every shell
+# shortcut looked dead while the shell was healthy. The compositor now passes it
+# through, but this derives it anyway: a helper that only works when its caller is
+# well-behaved is a helper that fails exactly when someone needs it.
+if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+    if [ -d "/run/user/$(id -u)" ]; then
+        XDG_RUNTIME_DIR="/run/user/$(id -u)"
+        export XDG_RUNTIME_DIR
+    else
+        echo "canopy-ipc: XDG_RUNTIME_DIR is unset and /run/user/$(id -u) does not exist" >&2
+        echo "            quickshell's IPC socket lives there; without it no message can be sent" >&2
+        exit 1
+    fi
+fi
+
 exec qs -p "$shell_dir" ipc "$@"
