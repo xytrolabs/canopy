@@ -99,9 +99,19 @@ DEAD_ACTIONS = (
     "|| dms ",
 )
 
+# Chords whose action was reassigned on purpose by a later release: the old action is
+# matched verbatim, so a bind the user pointed somewhere themselves is still safe.
+#
+#   Mod  revealed the dock. Super on its own is the launcher key on every other
+#        desktop, and a key that reveals a surface which is either already open or
+#        empty is indistinguishable from a dead key.
+SUPERSEDED_ACTIONS = {
+    "Mod": "spawn qs ipc call dock reveal",
+}
+
 
 def repair_shipped_dead(user: list[str], section: tuple[str, int, int], shipped: list[str]) -> list[str]:
-    """Replace binds that still carry a known-dead action with today's action."""
+    """Replace binds that still carry a retired action with the action shipped today."""
     shipped_by_chord = {chord: entry for chord, entry in shipped_entries(shipped)}
     _, start, end = section
     repaired: list[str] = []
@@ -109,13 +119,16 @@ def repair_shipped_dead(user: list[str], section: tuple[str, int, int], shipped:
         chord = entry_chord(user[index])
         if chord is None or chord not in shipped_by_chord:
             continue
-        if not any(marker in user[index] for marker in DEAD_ACTIONS):
+        line = user[index]
+        retired = any(marker in line for marker in DEAD_ACTIONS)
+        superseded = SUPERSEDED_ACTIONS.get(chord)
+        if not retired and not (superseded is not None and superseded in line):
             continue
         replacement = next(
-            (line for line in shipped_by_chord[chord] if entry_chord(line) == chord),
+            (entry for entry in shipped_by_chord[chord] if entry_chord(entry) == chord),
             None,
         )
-        if replacement is None or replacement.strip() == user[index].strip():
+        if replacement is None or replacement.strip() == line.strip():
             continue
         user[index] = replacement
         repaired.append(chord)

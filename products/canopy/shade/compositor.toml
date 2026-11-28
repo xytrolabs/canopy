@@ -187,7 +187,10 @@ badge = "#7C5CFCFF"
 # handled by canopywc itself.
 
 # Shell
-"Mod" = { action = "spawn qs ipc call dock reveal", repeat = false }
+# Super on its own is the launcher key. It used to reveal the dock, which is a
+# surface most people never see and reads as a key that does nothing when it is
+# already revealed. The dock keeps its own chords below.
+"Mod" = { action = "spawn qs ipc call launcher toggle", repeat = false }
 "Mod+S" = { action = "spawn qs ipc call dock reveal", repeat = false }
 # These two used to send `island open`, which only answers when the bar layout has
 # an island: the island surface - and therefore its IPC target - exists only when a
