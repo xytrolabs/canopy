@@ -54,6 +54,10 @@ install -m755 "$SHADE/canopy-shade" "$STAGE/bin/canopy-shade"
 # which shell this desktop's session starts; with a separate name both can be
 # installed and each entry runs its own desktop.
 install -m755 "$PROJECT_DIR/scripts/canopy-session" "$STAGE/bin/canopy-shade-session"
+# The IPC helper the keybinds call by name. `qs ipc call …` cannot reach a shell
+# started with an absolute path - Quickshell only resolves instances it found under
+# <xdg config>/quickshell/<name> - so every shell keybind goes through this.
+install -m755 "$PROJECT_DIR/scripts/canopy-ipc" "$STAGE/bin/canopy-ipc"
 
 # Which product this payload is. The session launcher reads it (and
 # `canopy-update` does too, in the payloads that carry it), so the same launcher
@@ -209,7 +213,8 @@ cp -a "$work" "$root"
 
 # Symlinks, not copies: the compositor finds its bundled libraries through
 # $ORIGIN/../lib, which resolves through proc/self/exe to the real directory.
-for exe in canopywc canopy-shade canopy-runtime canopy-shade-session; do
+# canopy-ipc is in this list because the compositor's keybinds spawn it by name.
+for exe in canopywc canopy-shade canopy-runtime canopy-shade-session canopy-ipc; do
     [ -x "$root/bin/$exe" ] || continue
     ln -sfn "$root/bin/$exe" "$bindir/$exe"
 done
