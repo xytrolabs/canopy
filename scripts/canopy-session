@@ -76,6 +76,24 @@ export CANOPY_PRODUCT_SUFFIX="$PRODUCT_SUFFIX"
 PATH="$HOME/.local/bin:${PATH:-/usr/local/bin:/usr/bin:/bin}"
 export PATH
 
+# ... unless this script is running from inside a payload, in which case that
+# payload's own binaries come first.
+#
+# Without this, the two ways of installing Canopy silently fight: a payload carries
+# its compositor, its shell and its runtime together, but ~/.local/bin still holds
+# the *older* user install, so `canopywc`'s `autostart = ["canopy-shade"]` and every
+# `command -v` in this script resolve to the previous version. The observable
+# result is a desktop that mixes two releases - a shell from one, a runtime from
+# another - which looks exactly like a product regression: services report
+# "backend unavailable", artwork is the older release's, and nothing in the log
+# says why. Prefer the tree this script came from; it is the one being started.
+if [ -f "$SCRIPT_DIR/../PRODUCT" ] && [ -f "$SCRIPT_DIR/../VERSION" ]; then
+    case ":$PATH:" in
+        *":$SCRIPT_DIR:"*) ;;
+        *) PATH="$SCRIPT_DIR:$PATH"; export PATH ;;
+    esac
+fi
+
 log_note() {
     _log_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
     mkdir -p "$_log_dir" 2>/dev/null || return 0
@@ -449,6 +467,51 @@ if [ "$COMPOSITOR" = "canopywc" ] || [ "$COMPOSITOR" = "umbriel" ]; then
     fi
     mkdir -p "$WC_DIR"
     [ -f "$WC_CONFIG" ] || : > "$WC_CONFIG"
+
+    # Where this payload keeps the compositor defaults it ships. One resolver, used by
+    # the seeding above and the keybind merge below, so both mean the same file.
+    shipped_wc_config() {
+        for _candidate in \
+            "$SCRIPT_DIR/../config/compositor.toml" \
+            "$SCRIPT_DIR/../share/canopy$PRODUCT_SUFFIX/compositor.toml" \
+            "${XDG_DATA_HOME:-$HOME/.local/share}/canopy$PRODUCT_SUFFIX/compositor.toml" \
+            "/usr/local/share/canopy$PRODUCT_SUFFIX/compositor.toml" \
+            "/usr/share/canopy$PRODUCT_SUFFIX/compositor.toml"
+        do
+            if [ -f "$_candidate" ]; then printf '%s\n' "$_candidate"; return 0; fi
+        done
+        return 0
+    }
+
+    # A release that adds a shortcut has to reach the installs that came before it.
+    #
+    # The .run installer merges the shipped keybinds into an existing config; an xpkg
+    # install runs no such step, so a machine that installed early keeps its old
+    # [keybinds] table for good and every chord added since exists only in the
+    # changelog. From the outside that is indistinguishable from broken keybinds.
+    # The session is the one place both install routes pass through.
+    #
+    # Merging only adds chords the file does not mention - an edit the user made is
+    # never overwritten - and it is best effort: a session that refuses to start
+    # because python3 is absent would be a worse bug than a missing shortcut.
+    _shipped_wc="$(shipped_wc_config)"
+    for _mk in \
+        "$SCRIPT_DIR/../share/canopy$PRODUCT_SUFFIX/merge-keybinds.py" \
+        "$SCRIPT_DIR/../share/canopy/merge-keybinds.py" \
+        "/usr/local/share/canopy$PRODUCT_SUFFIX/merge-keybinds.py" \
+        "/usr/local/share/canopy/merge-keybinds.py"
+    do
+        [ -f "$_mk" ] || continue
+        [ -n "$_shipped_wc" ] || break
+        if command -v python3 >/dev/null 2>&1; then
+            if python3 "$_mk" "$_shipped_wc" "$WC_CONFIG" >/dev/null 2>&1; then
+                log_note "keybinds merged from $_shipped_wc"
+            else
+                log_note "keybind merge skipped: merge-keybinds.py failed"
+            fi
+        fi
+        break
+    done
     if ! grep -q '^[[:space:]]*autostart[[:space:]]*=' "$WC_CONFIG" 2>/dev/null; then
         if grep -q '^\[general\]' "$WC_CONFIG" 2>/dev/null; then
             sed -i "/^\[general\]/a autostart = [\"$SHELL_BIN\"]" "$WC_CONFIG"

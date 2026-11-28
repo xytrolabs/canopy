@@ -188,6 +188,14 @@ mkdir -p "$STAGE/share/$DATA_NAME/host-deps"
 install -m644 "$PROJECT_DIR/scripts/lib-distro.sh" "$STAGE/share/$DATA_NAME/host-deps/lib-distro.sh"
 install -m755 "$PROJECT_DIR/scripts/canopy-host-deps" "$STAGE/share/$DATA_NAME/host-deps/canopy-host-deps"
 
+# The keybind merge. The .run installer runs it after copying a config; an xpkg
+# install has no such step, so the session runs it instead and this is what it
+# needs to find. Without it a package install keeps the [keybinds] table it was
+# first given and never learns about a shortcut added afterwards.
+if [ -f "$PROJECT_DIR/scripts/merge-keybinds.py" ]; then
+    install -m755 "$PROJECT_DIR/scripts/merge-keybinds.py" "$STAGE/share/$DATA_NAME/merge-keybinds.py"
+fi
+
 # deps stays empty, deliberately. It is not "this package has no dependencies": it
 # is that xpkg's `deps` field can only name other xpkg packages - install_one()
 # aborts with "needs 'x', which the repository does not carry" - so distribution

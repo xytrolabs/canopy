@@ -1,0 +1,310 @@
+# ==============================================================================
+#  canopywc — Canopy's compositor
+#
+#  Installed to ~/.config/canopywc/config.toml on first session start. Most
+#  changes apply as soon as the file is saved; `canopywc config validate`
+#  checks edits without restarting.
+#
+#  It lives in its own directory because the shell merges every *.toml under
+#  ~/.config/canopy/ as shell configuration.
+#
+#  This is a traditional desktop: windows are placed by the user and stack over
+#  each other. The tiling layouts (scrolling, dwindle, master) are still built
+#  in and can be switched per workspace.
+#
+#  Reference: compositor/docs/user/ in the Canopy source tree.
+# ==============================================================================
+
+# ── Session ──────────────────────────────────────────────────────────────────
+[general]
+# One shell per compositor, started when the compositor is ready. This payload's
+# shell is canopy-shade; the Go product's config autostarts canopy-go.
+autostart = ["canopy-shade"]
+xwayland = true
+
+# ── Layout ───────────────────────────────────────────────────────────────────
+# Stacking is the default: windows float, focus follows the pointer's click,
+# and edge/corner drop zones snap them to halves and quarters.
+[layout]
+mode = "stacking"
+gap = 8
+
+# ── Appearance ───────────────────────────────────────────────────────────────
+[appearance]
+# Fluent corner scale, the same numbers the shell's tokens use: 8 for windows
+# and cards, 12 for flyouts, 16 for full surfaces.
+corner_radius = 8
+border_width = 1
+outer_border_width = 0
+# Ask clients for server-side decorations, so every window gets one Canopy
+# title bar instead of a mix of headerbars and GTK/Adwaita chrome.
+prefer_no_csd = true
+opaque_fullscreen = true
+drag_opacity = 0.9
+
+# Mica, not a milk blur: keep the colours behind the glass, lift them slightly
+# and add a hint of grain so a translucent surface never looks like flat grey.
+#
+# Off by default, deliberately. Blur is the most expensive thing this compositor
+# can do: three passes over every translucent surface, each with its own render
+# target, paid for on every frame. A default install should cost as little as a
+# compositor can while still looking like Canopy, so effects stay opt-in — set
+# enabled = true here (or from Settings) and the mica look comes back. Same rule
+# as [shell.performance] effectsEnabled in the shell config: lean by default,
+# one switch away from rich.
+#
+# With blur off, a translucent bar is transparency without depth. That is fine;
+# raise [bar.*] background_opacity if it reads muddy over a busy wallpaper.
+[appearance.blur]
+enabled = false
+optimized = true
+passes = 3
+radius = 8
+noise = 0.03
+brightness = 1.02
+contrast = 1.0
+saturation = 1.15
+
+# A soft drop shadow, light enough to read as depth rather than as a border.
+# Off by default for the same reason as blur: a 40 px soft shadow is a large
+# offscreen blur per window every time it moves or repaints.
+[appearance.shadow]
+enabled = false
+softness = 40
+offset_x = 0
+offset_y = 8
+
+# The Canopy title bar: one flat strip, traffic lights on the left the way macOS
+# puts them, drawn by the compositor so no application can render a different
+# one. The buttons are macOS circles with Windows hover behaviour.
+[appearance.title_bar]
+mode = "on"
+# 28 px is the macOS caption height, and the traffic lights scale to 42% of it
+# (12 px dots, 8 px apart) rather than half the bar.
+height = 28
+font = "Inter 10"
+button_position = "left"
+buttons = ["maximize", "minimize", "close"]
+button_corner_radius = 100
+button_glyph = "hover"
+button_background = true
+
+# ── Effects ──────────────────────────────────────────────────────────────────
+# GLSL that runs on the windows themselves. This is Canopy's own compositor
+# drawing its own scene, so an effect here is not an approximation of a blur
+# request sent to somebody else's server: it is the pixels.
+#
+# Nothing is enabled below. An effect shader runs per frame, so it costs frames,
+# and a desktop that ships decoration switched on is not the lean default Canopy
+# aims for. Turn one on and check `canopywc effects` to see whether it compiled.
+#
+# Kinds and the function each must define:
+#   animation   vec4 animation(vec2 uv)   window open/close, workspace switches
+#   border      vec4 border(vec2 uv)      the ring around a window
+#   window      vec4 window(vec2 uv)      the window's own surface
+#   screen      vec4 screen(vec2 uv)      the whole output
+#   cursor      vec4 cursor(vec2 uv)      the cursor, optionally within `radius`
+#
+# The compositor supplies main(), precision, the uniforms and canopy_sample(uv),
+# which is the untouched pixel. Available to your code: canopy_progress,
+# canopy_clamped_progress, canopy_direction, canopy_time, canopy_expand,
+# canopy_palette_count/canopy_palette_at(i), canopy_border_distance(uv) and (for
+# animation) canopy_sample_incoming(uv).
+#
+# Ready-made examples ship alongside this file; each directory has a shader.glsl
+# and an effect.toml you can copy in verbatim. On this install:
+#
+#   ~/.local/share/canopy/effects/{animation,border,cursor,screen,window}/
+#
+# Include one, then select it:
+#
+#   [include]
+#   files = ["effects/border/pulse/effect.toml"]
+#
+#   [effects]
+#   border = "pulse"        # or "off"; also settable per window:
+#   # [[window_rule]]
+#   # border_effect = "pulse"
+#
+# [effects]
+# max_fps = 0          # 0-240; 0 follows the refresh rate. Caps effect cost.
+# in_capture = false   # keep effects in screen recordings/screenshares
+# border_unfocused = false
+# border = ""          # preset name, or "off"
+# window = ""
+# screen = ""
+# screen_cast = ""     # replaces `screen` while an output is being captured
+# cursor = ""
+
+# ── Colours ──────────────────────────────────────────────────────────────────
+# The Canopy palette, identical to the shell's `theme.builtin = "Canopy"`.
+[colors]
+background = "#14131CFF"
+text_primary = "#F2F0F7FF"
+text_muted = "#A6A2B8FF"
+accent_primary = "#7C5CFCFF"
+accent_secondary = "#56CCF2FF"
+warning = "#F2C14EFF"
+error = "#FF5F57FF"
+insert_hint = "#7C5CFC80"
+backdrop = "#0B0A11FF"
+shadow = "#00000080"
+
+[colors.border]
+# A focused window is outlined in Canopy's accent: the one part of the frame that
+# is unmistakably ours. A neutral hairline made every window look like stock
+# Windows.
+focused = "#7C5CFCFF"
+unfocused = "#2C2939FF"
+outer = "#14131CFF"
+
+[colors.title_bar]
+background = "#1E1C29FF"
+background_unfocused = "#14131CFF"
+text = "#F2F0F7FF"
+text_unfocused = "#A6A2B8FF"
+close = "#FF5F57FF"
+close_glyph = "#14131CFF"
+close_glyph_hover = "#14131CFF"
+maximize = "#56CCF2FF"
+maximize_glyph = "#14131CFF"
+maximize_glyph_hover = "#14131CFF"
+minimize = "#F2C14EFF"
+minimize_glyph = "#14131CFF"
+minimize_glyph_hover = "#14131CFF"
+
+[colors.overview]
+background_tint = "#0B0A1130"
+workspace_background = "#00000044"
+badge = "#7C5CFCFF"
+
+# ── Keybinds ─────────────────────────────────────────────────────────────────
+# The same set the labwc session ships, so muscle memory carries over between
+# the two sessions. Mod is Super on a native session.
+[keybinds]
+# Canopy shell actions go through Quickshell's IPC, which is what the Shade shell
+# answers; compositor actions (focus, move, workspaces, overview, cheatsheet) are
+# handled by canopywc itself.
+
+# Shell
+"Mod" = { action = "spawn qs ipc call dock reveal", repeat = false }
+"Mod+S" = { action = "spawn qs ipc call dock reveal", repeat = false }
+# These two used to send `island open`, which only answers when the bar layout has
+# an island: the island surface - and therefore its IPC target - exists only when a
+# bar config hosts the island widget. The default Canopy bar does not, so the chords
+# were shipped dead. They call the surfaces the default layout does have. On a
+# machine with an island bar, `qs ipc call island open <activity>` is still there.
+"Mod+A" = { action = "spawn qs ipc call control-center open", repeat = false }
+"Mod+N" = { action = "spawn qs ipc call notifications open", repeat = false }
+"Mod+V" = { action = "spawn qs ipc call clipboard toggle", repeat = false }
+"Mod+I" = { action = "spawn canopy-runtime settings open", repeat = false }
+"Mod+L" = { action = "spawn qs ipc call lock lock", repeat = false }
+"Mod+O" = { action = "overview-toggle", repeat = false }
+"Mod+K" = { action = "cheatsheet-toggle", repeat = false }
+
+# Applications
+"Mod+Return" = { action = "spawn sh -c 'xdg-terminal-exec 2>/dev/null || alacritty 2>/dev/null || kitty 2>/dev/null || foot'", repeat = false }
+"Mod+E" = { action = "spawn xdg-open .", repeat = false }
+"Mod+R" = { action = "spawn qs ipc call dock reveal", repeat = false }
+"Alt+F4" = { action = "window-close", repeat = false }
+
+# Windows
+"Mod+Left" = "window-focus-left"
+"Mod+Right" = "window-focus-right"
+"Mod+Up" = "window-focus-up"
+"Mod+Down" = "window-focus-down"
+"Mod+Shift+Left" = "window-move-left"
+"Mod+Shift+Right" = "window-move-right"
+"Mod+Shift+Up" = "window-move-up"
+"Mod+Shift+Down" = "window-move-down"
+"Mod+Page_Up" = { action = "window-toggle-maximize-to-edges", repeat = false }
+"Mod+Page_Down" = { action = "window-minimize", repeat = false }
+"Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
+"Mod+T" = { action = "window-toggle-floating", repeat = false }
+"Mod+P" = "window-move-to-output-next"
+"Alt+Tab" = "window-focus-next"
+"Alt+Shift+Tab" = "window-focus-previous"
+
+# Workspaces: switching, and sending the focused window along.
+"Mod+1" = "workspace-switch 1"
+"Mod+2" = "workspace-switch 2"
+"Mod+3" = "workspace-switch 3"
+"Mod+4" = "workspace-switch 4"
+"Mod+Shift+1" = "window-move-to-workspace 1"
+"Mod+Shift+2" = "window-move-to-workspace 2"
+"Mod+Shift+3" = "window-move-to-workspace 3"
+"Mod+Shift+4" = "window-move-to-workspace 4"
+
+# Session
+"Mod+Escape" = { action = "session-quit", repeat = false }
+
+# Media and brightness, routed through the shell so its OSDs show. Allowed while
+# the screen is locked, because the lock screen shows them too. Held keys repeat,
+# which is what makes a volume ramp feel like a volume ramp.
+"XF86AudioRaiseVolume" = { action = "spawn qs ipc call audio increment 5", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn qs ipc call audio decrement 5", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn qs ipc call audio mute", allow_when_locked = true }
+"XF86AudioPlay" = { action = "spawn qs ipc call mpris playPause", allow_when_locked = true }
+"XF86AudioPause" = { action = "spawn qs ipc call mpris playPause", allow_when_locked = true }
+"XF86AudioNext" = { action = "spawn qs ipc call mpris next", allow_when_locked = true }
+"XF86AudioPrev" = { action = "spawn qs ipc call mpris previous", allow_when_locked = true }
+"XF86MonBrightnessUp" = { action = "spawn qs ipc call brightness increment 5", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn qs ipc call brightness decrement 5", allow_when_locked = true }
+"XF86KbdBrightnessUp" = { action = "spawn qs ipc call kbd-backlight up", allow_when_locked = true }
+"XF86KbdBrightnessDown" = { action = "spawn qs ipc call kbd-backlight down", allow_when_locked = true }
+
+# Window switching. Alt+Tab walks focus in layout order; Mod+Tab opens Canopy's
+# switcher, which steps through the window list and focuses each as it goes.
+"Mod+Tab" = { action = "spawn qs ipc call window-switcher next", repeat = false }
+"Mod+Shift+Tab" = { action = "spawn qs ipc call window-switcher previous", repeat = false }
+
+# Screenshots. The capture backend decides the region: Print marks an area (the
+# shell's own capture when it is up, grim+slurp when it is not), and the shifted
+# chord takes the whole screen without asking.
+"Print" = { action = "spawn canopy-screenshot area", allow_when_locked = true, repeat = false }
+"Shift+Print" = { action = "spawn canopy-screenshot screen", allow_when_locked = true, repeat = false }
+"Mod+Shift+S" = { action = "spawn canopy-screenshot area", repeat = false }
+
+# Laptop hardware keys that wlroots forwards but nothing was bound to.
+"XF86AudioMicMute" = { action = "spawn qs ipc call audio micmute", allow_when_locked = true, repeat = false }
+
+# Toggles people reach for daily. The shell owns the state; these just ask it.
+"Mod+Shift+N" = { action = "spawn qs ipc call dnd toggle", repeat = false }
+"Mod+Shift+L" = { action = "spawn qs ipc call night toggle", repeat = false }
+"Mod+Shift+C" = { action = "spawn qs ipc call session toggleCaffeine", repeat = false }
+"Mod+Shift+D" = { action = "spawn qs ipc call theme toggle", repeat = false }
+
+# Leave the machine: lock, then suspend once the lock screen is up.
+"Mod+Control+L" = { action = "spawn sh -c 'qs ipc call lock lock; sleep 1; qs ipc call session suspend'", repeat = false }
+
+# ── Rules ────────────────────────────────────────────────────────────────────
+# Canopy's own windows: settings is a dialog, the annotator floats over the
+# window it is drawing on.
+[[window_rule]]
+match.app_id = "^dev\\.canopy\\.(Canopy|Noctalia)$"
+default_floating = true
+default_floating_size_px = { width = 1020, height = 900 }
+
+[[window_rule]]
+match.app_id = "^dev\\.canopy\\.Canopy\\.Annotator$"
+default_floating = true
+default_floating_size_px = { width = 800, height = 600 }
+
+# Picture-in-picture parks itself in a corner instead of joining the stack.
+[[window_rule]]
+match.title = "^(Picture-in-Picture|Picture in picture)$"
+default_floating = true
+default_maximize = false
+default_position = { x = 20, y = 20, anchor = "bottom_right" }
+
+# The shell's surfaces blur the live content behind them; the bar and desktop
+# widgets sit on the wallpaper and keep the cheaper cached blur.
+[[layer_rule]]
+match.namespace = "^canopy-(bar-[^\"]+|notification|dock|panel|attached-panel|osd|desktop-widget-[^\"]*)$"
+blur = true
+blur_ignore_alpha = 0.5
+blur_popups = true
+
+[[layer_rule]]
+match.namespace = "^canopy-(notification|dock|panel|attached-panel|osd)$"
+blur_optimized = false
