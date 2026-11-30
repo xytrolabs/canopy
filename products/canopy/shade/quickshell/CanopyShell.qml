@@ -711,16 +711,21 @@ Item {
             PopoutService.settingsModalLoader = settingsModalLoader;
         }
 
-        // onLoaded, not onActiveChanged. Every other loader in this file uses
-        // onLoaded, and the difference is the whole bug: `active = true` flips the
-        // property before the component has been instantiated, so onActiveChanged
-        // fires with `item` still null and the registration is skipped. The window
-        // then loads with nobody holding a reference to it, and the next click finds
-        // `settingsModal` null and starts over - which is why the desktop menu's
-        // buttons looked dead while the shell was perfectly healthy.
-        onLoaded: {
-            PopoutService.settingsModal = item;
-            PopoutService._onSettingsModalLoaded();
+        // `active = true` flips before the component has been instantiated, so
+        // onActiveChanged fires with `item` still null and the registration is
+        // skipped. The window then loads with nobody holding a reference to it, and
+        // the next click finds `settingsModal` null and starts over - which is why
+        // the desktop menu's buttons looked dead while the shell was healthy.
+        //
+        // Watch `item` itself: it is the only signal that fires when there is
+        // something to register. There is no `loaded` signal to hook - assigning to
+        // one is a QML error ("Cannot assign to non-existent property") that leaves
+        // this handler dead, which is indistinguishable from the original bug.
+        onItemChanged: {
+            if (item) {
+                PopoutService.settingsModal = item;
+                PopoutService._onSettingsModalLoaded();
+            }
         }
 
         onActiveChanged: {
