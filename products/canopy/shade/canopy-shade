@@ -103,18 +103,67 @@ doctor() {
     fi
     printf '          %s files in the shell tree\n' "$(find "$shell_dir" -type f 2>/dev/null | wc -l | tr -d ' ')"
 
+    qs_usable=0
     if command -v qs >/dev/null 2>&1; then
         qs_version="$(qs --version 2>/dev/null | head -n 1)"
         good "quickshell: ${qs_version:-version unknown}"
-        case "$qs_version" in
-            *Quickshell\ 0.[012].*)
-                printf '          Shade needs quickshell 0.3 or newer; an older build\n'
-                printf '          loads the bar but its windows and widgets stay inert\n'
-                fail=1
+        # Read the first major.minor pair out of the version line instead of
+        # matching the printed string. `qs --version` reads "Quickshell 0.3.2
+        # (revision ...)" here, but the spelling and the trailing fields differ
+        # between builds, and a pattern that misses them reports an install as
+        # fine when it is the reason nothing responds.
+        qs_num="$(printf '%s\n' "$qs_version" | sed -n 's/[^0-9]*\([0-9][0-9]*\)\.\([0-9][0-9]*\).*/\1 \2/p' | head -n 1)"
+        qs_major="${qs_num% *}"
+        qs_minor="${qs_num#* }"
+        case "$qs_major$qs_minor" in
+            "" | *[!0-9]*)
+                printf '          could not read a version number from it\n'
+                ;;
+            *)
+                qs_usable=1
+                if [ "$qs_major" -eq 0 ] && [ "$qs_minor" -lt 3 ]; then
+                    printf '          Shade needs quickshell 0.3 or newer; an older build\n'
+                    printf '          loads the bar but its windows and widgets stay inert\n'
+                    fail=1
+                    qs_usable=0
+                fi
                 ;;
         esac
     else
         bad "quickshell (qs) is not on PATH — Shade cannot draw without it"
+    fi
+
+    # Is the shell up, and is it whole? A shell that stopped building part-way - a
+    # second Component.onCompleted on the root did exactly that once - still draws
+    # the bar, and every widget on it is inert. Nothing outside the instance
+    # notices: the process runs, the tree is complete, the version is right. The
+    # one visible sign is how many IPC targets it exposes, so ask it. A whole
+    # Canopy shell has fifty-odd; a truncated one has single digits.
+    if [ "$qs_usable" -eq 1 ]; then
+        # `|| true` belongs inside the substitution: written outside, a non-zero
+        # exit would re-run the assignment as empty and throw away the very
+        # message ("No running instances for ...") that says what is going on.
+        ipc_listing="$(qs -p "$shell_dir" ipc show 2>&1 || true)"
+        case "$ipc_listing" in
+            "")
+                printf '  %-7s %s\n' "note" "could not ask the shell for its IPC targets"
+                ;;
+            *"No running instances"*)
+                printf '  %-7s %s\n' "note" "no Canopy shell is running; start a session to check it live"
+                ;;
+            *)
+                ipc_targets="$(printf '%s\n' "$ipc_listing" | grep -c '^target ' || true)"
+                if [ "${ipc_targets:-0}" -ge 20 ]; then
+                    good "shell instance: $ipc_targets IPC targets"
+                else
+                    line "BROKEN" "shell instance: only ${ipc_targets:-0} of the expected fifty-plus IPC targets"
+                    printf '          it started and then stopped building part-way, so the\n'
+                    printf '          widgets are drawn but react to nothing. QML errors are\n'
+                    printf '          in %s/canopy-session.log\n' "$cache_home"
+                    fail=1
+                fi
+                ;;
+        esac
     fi
 
     # Everything else the desktop reaches for outside its own payload: the
