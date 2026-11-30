@@ -255,6 +255,24 @@ doctor() {
         printf '  %-7s %s\n' "note" "no $settings yet; defaults are used until something is changed"
     fi
 
+    # What the shell itself said the last time it started. It keeps this because
+    # nothing else captures it, and a shell that stopped building part-way leaves a
+    # drawn bar with widgets that react to nothing - the failure the counts above
+    # detect only while a session is up. One QML error is enough to cause it.
+    shell_log="$cache_home/canopy/shade.log"
+    if [ -f "$shell_log" ]; then
+        qml_errors="$(grep -cE 'non-existent property|is not a type|TypeError|ReferenceError|SyntaxError' "$shell_log" 2>/dev/null || true)"
+        if [ "${qml_errors:-0}" -gt 0 ]; then
+            line "BROKEN" "shell log: $qml_errors QML error(s) in $shell_log"
+            grep -E 'non-existent property|is not a type|TypeError|ReferenceError|SyntaxError' "$shell_log" 2>/dev/null | head -3 | sed 's/^/          /'
+            fail=1
+        else
+            good "shell log: no QML errors in $shell_log"
+        fi
+    else
+        printf '  %-7s %s\n' "note" "no $shell_log yet; it is written when the shell starts"
+    fi
+
     compositor_conf="$conf/canopywc/config.toml"
     if [ -f "$compositor_conf" ]; then
         good "compositor config: $compositor_conf"
@@ -275,6 +293,13 @@ case "${1:-}" in
 -d | --doctor | --check)
     doctor
     exit $?
+    ;;
+--path | --print-path)
+    # Where this install keeps its QML tree. The session launcher needs to name
+    # the tree to ask the running instance how it is doing, and the tree moves
+    # between the checkout, a user install and a system install.
+    printf '%s\n' "$shell_dir"
+    exit 0
     ;;
 esac
 

@@ -711,13 +711,16 @@ Item {
             PopoutService.settingsModalLoader = settingsModalLoader;
         }
 
-        // onLoaded, not onActiveChanged: `active = true` flips before the component
-        // exists, so onActiveChanged fires with `item` null and the registration is
-        // skipped. Same fix as CanopyShell.qml - this file is not the live root, but
-        // a root switch must not bring the bug back.
-        onLoaded: {
-            PopoutService.settingsModal = item;
-            PopoutService._onSettingsModalLoaded();
+        // `active = true` flips before the component exists, so onActiveChanged
+        // fires with `item` null and the registration is skipped. Watch `item`
+        // itself. Same fix as CanopyShell.qml - this file is not the live root, but
+        // a root switch must not bring the bug back, and LazyLoader has no `loaded`
+        // signal to hook.
+        onItemChanged: {
+            if (item) {
+                PopoutService.settingsModal = item;
+                PopoutService._onSettingsModalLoaded();
+            }
         }
 
         onActiveChanged: {

@@ -98,6 +98,16 @@ for f in LICENSE VENDOR.md FORK_CHANGES.md PINNED.md VENDOR.sha256; do
     [ -f "$SHADE/$f" ] && cp "$SHADE/$f" "$STAGE/share/canopy/shade/$f"
 done
 
+# A QML error while a child is being created does not fail one widget, it stops the
+# rest of the file from being built: the bar is drawn and every widget on it is
+# inert, with nothing logged anywhere. Two of those have shipped already, so the
+# staged tree is linted here and a build that would do it again stops instead of
+# packaging. Missing qmllint is a warning: not every machine has qt6-tools.
+if ! sh "$PROJECT_DIR/scripts/check-shell-qml.sh" "$STAGE/share/canopy/shade/quickshell"; then
+    printf 'build-shade: refusing to package a shell that cannot build itself\n' >&2
+    exit 1
+fi
+
 # The launcher looks for the tree next to itself when installed; the session entry
 # therefore only has to name the launcher.
 LAUNCHER="$STAGE/bin/canopy-shade"

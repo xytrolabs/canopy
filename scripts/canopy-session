@@ -389,6 +389,41 @@ if [ "$_newest_bin" != "$_shell_bin" ]; then
 fi
 log_note "shell=$_shell_bin version=${_shell_version:-unknown} - PATH=$PATH"
 
+# Did the shell actually come up whole? Nothing else can answer that. The
+# compositor starts the shell by name and cannot see inside it, the shell's own
+# stderr goes to a place a display manager throws away, and a shell that stops
+# building part-way - one QML error while a child is created is enough, and so is
+# a quickshell that crashes on load against a mismatched Qt - still draws a bar.
+# Every widget on it is then inert, and the desktop looks broken in a way nothing
+# reports.
+#
+# The instance publishes its IPC targets as soon as it is up: a whole Canopy shell
+# publishes fifty-odd. Wait for them in the background, since the compositor takes
+# over this process, and say what happened in the log and on the console.
+if [ -z "$NESTED" ] && command -v qs >/dev/null 2>&1; then
+    _shell_tree="$("$_shell_bin" --path 2>/dev/null || true)"
+    if [ -n "$_shell_tree" ]; then
+        log_note "watching $_shell_tree for a complete shell"
+        (
+            _waited=0
+            _targets=0
+            while [ "$_waited" -lt 15 ]; do
+                sleep 2
+                _waited=$((_waited + 1))
+                _targets="$(qs -p "$_shell_tree" ipc show 2>/dev/null | grep -c '^target ' || true)"
+                if [ "${_targets:-0}" -ge 20 ]; then
+                    log_note "shell up: $_targets IPC targets"
+                    exit 0
+                fi
+            done
+            log_note "shell incomplete: ${_targets:-0} of the fifty-odd IPC targets answered; see ${XDG_CACHE_HOME:-$HOME/.cache}/canopy/shade.log"
+            printf 'canopy-session: the shell came up incomplete (%s of about 50 IPC targets).\n' "${_targets:-0}" >&2
+            printf 'canopy-session: the bar is drawn but its widgets will not respond.\n' >&2
+            printf 'canopy-session: what the shell reported is in %s/canopy/shade.log\n' "${XDG_CACHE_HOME:-$HOME/.cache}" >&2
+        ) &
+    fi
+fi
+
 if ! command -v "$COMPOSITOR_BIN" >/dev/null 2>&1; then
     printf 'canopy-session: %s is not installed\n' "$COMPOSITOR_BIN" >&2
     case "$COMPOSITOR" in
