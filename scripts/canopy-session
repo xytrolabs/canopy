@@ -334,20 +334,60 @@ if ! command -v "$SHELL_BIN" >/dev/null 2>&1; then
     log_note "shell $SHELL_BIN missing from PATH=$PATH"
     exit 1
 fi
-log_note "shell=$(command -v "$SHELL_BIN") - PATH=$PATH"
-# Which build is starting, not just which file. Two installs on one machine is
-# ordinary, and the one that wins is whichever is first on PATH - so a stale copy
-# keeps running every bug that was fixed after it, and the log that would have
-# shown it recorded only the path.
+# Which build is starting, not just which file, and which one should start.
+# Two installs on one machine is ordinary - a system install and a user install -
+# and PATH decides between them, which means the system copy usually wins even
+# when the user has since upgraded it. The result is silent: the desktop runs a
+# build that predates every fix made after it, and that build's own --doctor
+# reports a clean machine. Compare the VERSION kept beside each payload and put
+# the newest at the front of PATH; the compositor autostarts the shell by bare
+# name, so PATH is what decides which one it spawns.
+shell_version_of() {
+    _d="$(dirname "$1")"
+    for _f in "$_d/../VERSION" "$_d/../../VERSION" \
+              "$_d/../share/canopy/shade-runtime/VERSION" \
+              "$_d/../share/canopy-go/shade-runtime/VERSION"
+    do
+        if [ -f "$_f" ]; then head -n 1 "$_f"; return 0; fi
+    done
+    return 0
+}
+
+# Succeeds when $1 is a newer version than $2. Dotted dates, compare numerically.
+version_newer() {
+    awk -v a="$1" -v b="$2" 'BEGIN {
+        na = split(a, x, "."); nb = split(b, y, ".")
+        for (i = 1; i <= na || i <= nb; i++) {
+            p = (i <= na) ? x[i] + 0 : 0
+            q = (i <= nb) ? y[i] + 0 : 0
+            if (p > q) exit 0
+            if (p < q) exit 1
+        }
+        exit 1
+    }'
+}
+
 _shell_bin="$(command -v "$SHELL_BIN")"
-_shell_version=""
-for _v in "$(dirname "$_shell_bin")/../VERSION" \
-           "$(dirname "$(dirname "$_shell_bin")")/VERSION" \
-           "$(dirname "$_shell_bin")/../share/canopy/shade-runtime/VERSION"
-do
-    if [ -f "$_v" ]; then _shell_version="$(head -n 1 "$_v")"; break; fi
+_shell_version="$(shell_version_of "$_shell_bin")"
+_newest_bin="$_shell_bin"
+_newest_version="$_shell_version"
+for _cand in "$HOME/.local/bin/$SHELL_BIN" "/usr/local/bin/$SHELL_BIN" "/usr/bin/$SHELL_BIN"; do
+    [ -x "$_cand" ] || continue
+    _cand_version="$(shell_version_of "$_cand")"
+    [ -n "$_cand_version" ] || continue
+    if [ -z "$_newest_version" ] || version_newer "$_cand_version" "$_newest_version"; then
+        _newest_bin="$_cand"
+        _newest_version="$_cand_version"
+    fi
 done
-log_note "shell version=${_shell_version:-unknown}"
+if [ "$_newest_bin" != "$_shell_bin" ]; then
+    PATH="$(dirname "$_newest_bin"):$PATH"
+    export PATH
+    log_note "shell $_shell_bin is ${_shell_version:-unknown} but $_newest_bin is $_newest_version; starting the newer one"
+    _shell_bin="$_newest_bin"
+    _shell_version="$_newest_version"
+fi
+log_note "shell=$_shell_bin version=${_shell_version:-unknown} - PATH=$PATH"
 
 if ! command -v "$COMPOSITOR_BIN" >/dev/null 2>&1; then
     printf 'canopy-session: %s is not installed\n' "$COMPOSITOR_BIN" >&2
