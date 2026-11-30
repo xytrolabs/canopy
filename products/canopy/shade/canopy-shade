@@ -197,6 +197,26 @@ doctor() {
         bad "canopywc is not on PATH — the shell draws, but no window is managed"
     fi
 
+    # Which compositor is drawing this, and is it Canopy's? On a desktop that is
+    # not canopywc the bar still appears - layer surfaces exist everywhere - and
+    # then almost nothing on it works: popouts open in the wrong place or not at
+    # all, the tray is empty, the runtime answers nobody. Every other check here
+    # passes, so the one thing worth naming is the session the shell is inside.
+    wc_running=0
+    if ps -A 2>/dev/null | grep -q '[c]anopywc'; then
+        wc_running=1
+    fi
+    if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+        line "note" "no WAYLAND_DISPLAY here; this check needs to run inside the session"
+    elif [ "$wc_running" -eq 1 ]; then
+        good "session: canopywc is running on $WAYLAND_DISPLAY"
+    else
+        line "note" "session: $WAYLAND_DISPLAY, and canopywc is not running"
+        printf '          the bar is being drawn by another compositor. Canopy Shade\n'
+        printf '          expects its own: log out and pick Canopy at the login screen\n'
+        printf '          rather than starting the shell inside an existing desktop.\n'
+    fi
+
     for dir in "$conf/canopy" "$state_home/canopy" "$cache_home/canopy"; do
         if [ -d "$dir" ]; then good "directory: $dir"; else bad "directory: $dir"; fi
     done
