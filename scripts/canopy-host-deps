@@ -124,8 +124,44 @@ while IFS='|' read -r level cmd p_arch p_fedora p_debian p_suse why; do
     add_json "$cmd" "$level" "$pkg" "$why"
 done < "$rows"
 
-pkgs_trimmed="$(printf '%s' "$pkgs" | sed 's/^ *//')"
+# quickshell is the one runtime piece this payload cannot carry: it is a large Qt
+# program that has to be built against the host's own Qt, so "installed" is not the
+# same as "works". Two failures follow from that, and neither is visible in any file
+# to be checked - a package older than the Qt it now runs against, which crashes
+# part-way and leaves a bar whose widgets are inert, and a package older than the
+# API the shell uses. Ask quickshell itself: pointed at a config that does not exist
+# it prints both facts and exits, without needing a display.
+if command -v qs >/dev/null 2>&1; then
+    qs_probe="$(qs -p "${TMPDIR:-/tmp}/canopy-host-deps-no-such-config" 2>&1 | head -n 3 || true)"
+    qs_pkg="$(canopy_host_pkg_for "$family" required quickshell quickshell quickshell quickshell)"
+    case "$qs_probe" in
+        *"built against Qt"*)
+            missing_required=$((missing_required + 1))
+            report="${report}  REBUILD   qs  ($qs_pkg) - quickshell was built against a different Qt than this system has, so it crashes or stops loading the shell part-way, which leaves a desktop whose widgets do not respond
+"
+            add_pkg "$qs_pkg"
+            add_json "qs-qt" "required" "$qs_pkg" "quickshell was built against a different Qt than this system has; rebuild it against the installed Qt"
+            ;;
+    esac
+    qs_version_line="$(qs --version 2>/dev/null | head -n 1)"
+    qs_num="$(printf '%s\n' "$qs_version_line" | sed -n 's/[^0-9]*\([0-9][0-9]*\)\.\([0-9][0-9]*\).*/\1 \2/p' | head -n 1)"
+    qs_major="${qs_num% *}"
+    qs_minor="${qs_num#* }"
+    case "$qs_major$qs_minor" in
+        "" | *[!0-9]*) ;;
+        *)
+            if [ "$qs_major" -eq 0 ] && [ "$qs_minor" -lt 3 ]; then
+                missing_required=$((missing_required + 1))
+                report="${report}  TOO OLD   qs  ($qs_pkg) - Shade needs quickshell 0.3 or newer; an older build loads the bar but its windows and widgets stay inert
+"
+                add_pkg "$qs_pkg"
+                add_json "qs-version" "required" "$qs_pkg" "Shade needs quickshell 0.3 or newer"
+            fi
+            ;;
+    esac
+fi
 
+pkgs_trimmed="$(printf '%s' "$pkgs" | sed 's/^ *//')"
 if [ "$MODE" = "json" ]; then
     printf '{"family":"%s","distro":"%s","present":%s,"missing_required":%s,"missing_recommended":%s,"packages":"%s","missing":[%s]}\n' \
         "$family" "$distro" "$present" "$missing_required" "$missing_recommended" \

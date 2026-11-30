@@ -116,4 +116,19 @@ if command -v fc-cache >/dev/null 2>&1; then
     fc-cache -f /usr/local/share/fonts/canopy >/dev/null 2>&1 || true
 fi
 
+# What this machine still needs from its own repositories, and whether the quickshell
+# it has can run the shell at all. xpkg resolves shared libraries but cannot see a
+# program that is spawned rather than linked, and it cannot see a quickshell that was
+# built against a different Qt than the system now has - which loads part of the
+# shell and stops, leaving a bar whose widgets do nothing. Asking here means the
+# packaging tool's own output names it, instead of the user finding it later.
+for checker in /usr/local/share/canopy/host-deps/canopy-host-deps \
+               /usr/share/canopy/host-deps/canopy-host-deps
+do
+    if [ -f "$checker" ]; then
+        sh "$checker" || true
+        break
+    fi
+done
+
 exit 0
