@@ -185,8 +185,8 @@ doctor() {
                 else
                     line "BROKEN" "shell instance: only ${ipc_targets:-0} of the expected fifty-plus IPC targets"
                     printf '          it started and then stopped building part-way, so the\n'
-                    printf '          widgets are drawn but react to nothing. QML errors are\n'
-                    printf '          in %s/canopy-session.log\n' "$cache_home"
+                    printf '          widgets are drawn but react to nothing. The shell keeps\n'
+                    printf '          its own errors in %s/canopy/shade.log\n' "$cache_home"
                     fail=1
                 fi
                 ;;
@@ -321,6 +321,26 @@ command -v qs >/dev/null 2>&1 || {
     echo "              then: canopy-shade --doctor   (checks the rest of the install)" >&2
     exit 1
 }
+
+# Keep the shell's own diagnostics. qs prints QML errors on stderr, and nothing
+# else captures them: the compositor starts the shell by bare name, a display
+# manager login sends the session's output nowhere, and journald never sees it.
+# A shell that draws its bar and then ignores every click usually says why in one
+# line - and that line has been thrown away, which turns a five-minute diagnosis
+# into guesswork. Rotated once per start so the file stays about the last run.
+if [ -z "${CANOPY_SHELL_LOG:-}" ] && [ -z "${CANOPY_SHELL_NO_LOG:-}" ]; then
+    _log_dir="$cache_home/canopy"
+    if mkdir -p "$_log_dir" 2>/dev/null; then
+        CANOPY_SHELL_LOG="$_log_dir/shade.log"
+        export CANOPY_SHELL_LOG
+        if [ -f "$CANOPY_SHELL_LOG" ]; then
+            mv -f "$CANOPY_SHELL_LOG" "$CANOPY_SHELL_LOG.1" 2>/dev/null || true
+        fi
+        if : >>"$CANOPY_SHELL_LOG" 2>/dev/null; then
+            exec 2>>"$CANOPY_SHELL_LOG"
+        fi
+    fi
+fi
 
 if [ -x "$runtime" ]; then
     exec "$runtime" run -c "$shell_dir" "$@"
