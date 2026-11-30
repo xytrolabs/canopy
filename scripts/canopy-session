@@ -335,6 +335,19 @@ if ! command -v "$SHELL_BIN" >/dev/null 2>&1; then
     exit 1
 fi
 log_note "shell=$(command -v "$SHELL_BIN") - PATH=$PATH"
+# Which build is starting, not just which file. Two installs on one machine is
+# ordinary, and the one that wins is whichever is first on PATH - so a stale copy
+# keeps running every bug that was fixed after it, and the log that would have
+# shown it recorded only the path.
+_shell_bin="$(command -v "$SHELL_BIN")"
+_shell_version=""
+for _v in "$(dirname "$_shell_bin")/../VERSION" \
+           "$(dirname "$(dirname "$_shell_bin")")/VERSION" \
+           "$(dirname "$_shell_bin")/../share/canopy/shade-runtime/VERSION"
+do
+    if [ -f "$_v" ]; then _shell_version="$(head -n 1 "$_v")"; break; fi
+done
+log_note "shell version=${_shell_version:-unknown}"
 
 if ! command -v "$COMPOSITOR_BIN" >/dev/null 2>&1; then
     printf 'canopy-session: %s is not installed\n' "$COMPOSITOR_BIN" >&2

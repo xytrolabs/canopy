@@ -45,14 +45,22 @@ die() { printf 'canopy-update: %s\n' "$*" >&2; exit 1; }
 # Where is this install? A user install keeps VERSION next to the shell; a
 # system install keeps it in /usr/local/share/canopy.
 shell_dir() {
+    # Payload roots first, and only then the config directories. A VERSION file
+    # sitting in ~/.config/canopy is a leftover from an older layout: it is never
+    # rewritten by an upgrade, so trusting it makes the updater believe this
+    # machine has not been updated since that file was written, and report the
+    # wrong "installed" version forever.
     for d in \
+        /usr/local/share/canopy/shade-runtime \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/canopy/shade-runtime" \
+        "$HOME/.local/share/canopy/shade-runtime" \
+        /usr/local/share/canopy \
         "${XDG_CONFIG_HOME:-$HOME/.config}/canopy" \
         "$HOME/.config/canopy" \
         "${XDG_CONFIG_HOME:-$HOME/.config}/noctalia" \
         "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/canopy" \
         "$HOME/.config/noctalia" \
-        "$HOME/.config/quickshell/canopy" \
-        /usr/local/share/canopy
+        "$HOME/.config/quickshell/canopy"
     do
         [ -f "$d/VERSION" ] && { printf '%s\n' "$d"; return; }
     done
@@ -127,16 +135,66 @@ if [ "$SOURCE" = "github" ]; then
 elif [ -n "$BASE_URL" ]; then
     # An explicit mirror is what the tests use; honour it first.
     resolve_site "$BASE_URL" "mirror" || true
-else
-    resolve_github || resolve_site "$SITE_URL" || true
 fi
 
-# Dotted dates compare correctly as strings (YYYY.MM.DD, zero padded); anything
-# else needs the newest to simply differ.
+# Compare two dotted numeric versions: prints "newer", "same" or "older" for the
+# first one against the second. Releases are dated (2026.11.28.6), and the only
+# safe question is which of the two is newer - "the strings differ" would offer
+# an older build as an update and downgrade the machine.
+version_cmp() {
+    awk -v a="$1" -v b="$2" 'BEGIN {
+        na = split(a, x, "."); nb = split(b, y, ".")
+        for (i = 1; i <= na || i <= nb; i++) {
+            p = (i <= na) ? x[i] + 0 : 0
+            q = (i <= nb) ? y[i] + 0 : 0
+            if (p > q) { print "newer"; exit }
+            if (p < q) { print "older"; exit }
+        }
+        print "same"
+    }'
+}
+
+# A source only offers an update if its release is newer than what is installed.
+offers_update() {
+    [ -n "$1" ] || return 1
+    [ -z "$INSTALLED" ] && return 0
+    [ "$(version_cmp "$1" "$INSTALLED")" = "newer" ]
+}
+
+if [ "$SOURCE" = "github" ]; then
+    resolve_github || true
+elif [ -n "$BASE_URL" ]; then
+    # An explicit mirror is what the tests use; honour it first.
+    resolve_site "$BASE_URL" "mirror" || true
+else
+    # Ask both sources and keep the newer release. GitHub's newest tag lags this
+    # project's own site, so taking whichever answers first either misses the
+    # current release or installs an older build over a newer one.
+    resolve_github || true
+    _gh_latest="$LATEST"
+    _gh_base="$REL_BASE"
+    _gh_sha="$GH_SHA256"
+    _gh_source="$REL_SOURCE"
+    LATEST=""
+    REL_BASE=""
+    REL_SOURCE=""
+    if resolve_site "$SITE_URL"; then
+        if [ -z "$_gh_latest" ] || [ "$(version_cmp "$LATEST" "$_gh_latest")" = "older" ]; then
+            LATEST="$_gh_latest"
+            REL_BASE="$_gh_base"
+            GH_SHA256="$_gh_sha"
+            REL_SOURCE="$_gh_source"
+        fi
+    else
+        LATEST="$_gh_latest"
+        REL_BASE="$_gh_base"
+        GH_SHA256="$_gh_sha"
+        REL_SOURCE="$_gh_source"
+    fi
+fi
+
 update_available() {
-    [ -z "$LATEST" ] && { echo "no"; return; }
-    [ -z "$INSTALLED" ] && { echo "yes"; return; }
-    if [ "$LATEST" = "$INSTALLED" ]; then echo "no"; else echo "yes"; fi
+    if offers_update "$LATEST"; then echo "yes"; else echo "no"; fi
 }
 
 AVAILABLE="$(update_available)"

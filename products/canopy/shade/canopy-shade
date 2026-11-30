@@ -89,6 +89,33 @@ doctor() {
 
     printf 'Canopy Shade — install check\n\n'
 
+    # Which build is this, and is there a different one beside it? Two copies is
+    # the ordinary end state of trying the .run bundle and the repository, and the
+    # session runs whichever comes first on PATH - not the newest. A stale copy
+    # pins every fix that came after it, and its own `--doctor` reports a clean
+    # machine, so the version has to be part of the report.
+    my_root="$(cd "$here/.." && pwd)"
+    my_version=""
+    for candidate in "$my_root/VERSION" "$here/../VERSION" "$here/../../VERSION" "$here/../../../VERSION"; do
+        if [ -f "$candidate" ]; then
+            my_version="$(head -n 1 "$candidate")"
+            break
+        fi
+    done
+    good "version: ${my_version:-unknown} ($my_root)"
+
+    for other in /usr/local/share/canopy/shade-runtime "$data_home/canopy/shade-runtime"; do
+        if [ ! -f "$other/VERSION" ]; then continue; fi
+        if [ "$(cd "$other" && pwd)" = "$my_root" ]; then continue; fi
+        other_version="$(head -n 1 "$other/VERSION")"
+        if [ "$other_version" != "$my_version" ]; then
+            line "note" "another install: $other ($other_version)"
+            printf '          two copies are on this machine and the session uses\n'
+            printf '          whichever comes first on PATH. Upgrade or remove the\n'
+            printf '          other one; a stale copy keeps every bug fixed after it.\n'
+        fi
+    done
+
     if [ -f "$shell_dir/shell.qml" ]; then
         good "shell tree: $shell_dir"
     else
