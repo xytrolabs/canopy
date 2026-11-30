@@ -216,11 +216,15 @@ FocusScope {
                     isInOverflow: false
                 }) : item), dock.config.order)
 
-    // One section per entry: pinned, running, minimized, or a plain widget (the
-    // launcher and anything else that is not an application).
+    // One section per entry: pinned, or everything else (a running app, or a plain
+    // widget such as the launcher).
+    //
+    // Minimized windows deliberately get no section of their own: a minimized entry
+    // is already drawn greyed out, and giving it a third surface split the dock into
+    // pinned / running / greyed for no gain - the island said nothing the icon did
+    // not already say.
     readonly property var stripSections: {
         const entries = dock.stripModel;
-        const apps = dock.stripAppSource ? (dock.stripAppSource.items ?? []) : [];
         const sections = [];
         for (let i = 0; i < entries.length; i++) {
             const entry = entries[i];
@@ -228,17 +232,13 @@ FocusScope {
                 sections.push("widget");
                 continue;
             }
-            const app = apps[entry.appIndex];
-            if (!app) {
-                sections.push("running");
-                continue;
-            }
-            const toplevels = app.toplevels ?? [];
-            const minimized = toplevels.length > 0 && toplevels.every(t => t.minimized === true);
-            if (app.isPinned)
+            // Ask the entry the model built, not a second lookup into the provider's
+            // list by index: the index is only meaningful inside the model, and a
+            // lookup that drifts is how a pinned app ended up classified as running
+            // as well, drawing it in two islands at once.
+            const app = entry.appData;
+            if (app && app.isPinned)
                 sections.push("pinned");
-            else if (minimized)
-                sections.push("minimized");
             else
                 sections.push("running");
         }
