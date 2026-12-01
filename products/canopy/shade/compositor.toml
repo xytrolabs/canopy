@@ -45,20 +45,15 @@ drag_opacity = 0.9
 # Mica, not a milk blur: keep the colours behind the glass, lift them slightly
 # and add a hint of grain so a translucent surface never looks like flat grey.
 #
-# Off by default, deliberately. Blur is the most expensive thing this compositor
-# can do: three passes over every translucent surface, each with its own render
-# target, paid for on every frame. A default install should cost as little as a
-# compositor can while still looking like Canopy, so effects stay opt-in — set
-# enabled = true here (or from Settings) and the mica look comes back. Same rule
-# as [shell.performance] effectsEnabled in the shell config: lean by default,
-# one switch away from rich.
-#
-# With blur off, a translucent bar is transparency without depth. That is fine;
-# raise [bar.*] background_opacity if it reads muddy over a busy wallpaper.
+# Two passes rather than three: the third costs another full-size render target per
+# translucent surface for a difference you cannot see through a 8 px radius. The
+# compositor's own chrome - title bars, overview, dialogs - is what this blurs;
+# client-side blur needs ext-background-effect-v1, which Mahogany does not speak
+# yet, so the shell's own popouts stay flat for now.
 [appearance.blur]
-enabled = false
+enabled = true
 optimized = true
-passes = 3
+passes = 2
 radius = 8
 noise = 0.03
 brightness = 1.02
@@ -92,6 +87,29 @@ buttons = ["maximize", "minimize", "close"]
 button_corner_radius = 100
 button_glyph = "hover"
 button_background = true
+
+# Motion. Every window gets one: it is what makes a desktop feel like it responded
+# rather than like the screen changed. The curves are springs, which derive their own
+# length - a per-event duration_ms is ignored by them (the compositor says so rather
+# than silently dropping it), so the knobs here are style and, for windows, scale.
+#
+# Styles: windows_in popin|zoom|slide|fade|none, windows_out fade|slide|popin|zoom,
+# workspaces slide|reveal. Set enabled = false under any table to switch that one
+# event off; set it under [animation] to switch all of them off.
+[animation]
+enabled = true
+
+[animation.windows_in]
+style = "popin"
+# 0.94, not the default 0.5: half-size is a zoom, and a window is not a photo.
+scale = 0.94
+
+[animation.windows_out]
+style = "popin"
+scale = 0.94
+
+[animation.workspaces]
+style = "slide"
 
 # ── Effects ──────────────────────────────────────────────────────────────────
 # GLSL that runs on the windows themselves. This is Canopy's own compositor
@@ -163,7 +181,8 @@ unfocused = "#2C2939FF"
 outer = "#14131CFF"
 
 [colors.title_bar]
-background = "#1E1C29FF"
+# Translucent, so the blur behind it is visible: a fully opaque bar is a flat strip.
+background = "#1E1C29D9"
 background_unfocused = "#14131CFF"
 text = "#F2F0F7FF"
 text_unfocused = "#A6A2B8FF"
