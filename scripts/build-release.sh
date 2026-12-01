@@ -84,6 +84,8 @@ cp "$BUILD_DIR/canopy" "$STAGE/bin/$BIN_NAME"
 # which shell to start.
 install -m755 "$PROJECT_DIR/scripts/canopy-session" "$STAGE/bin/canopy-go-session"
 install -m755 "$PROJECT_DIR/scripts/canopy-autostart" "$STAGE/bin/canopy-autostart"
+mkdir -p "$STAGE/share"
+install -m755 "$PROJECT_DIR/scripts/upgrade-appearance.py" "$STAGE/share/upgrade-appearance.py"
 if [ -x "$COMPOSITOR_BUILD/canopywc" ]; then
     say ">> including canopywc"
     mkdir -p "$STAGE/compositor"

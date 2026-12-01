@@ -59,6 +59,10 @@ namespace mahogany {
     // Invisible resize bands stay outside the window's animation capture bounds.
     wlr_scene_tree* m_gripTree = nullptr;
     wlr_scene_rect* m_background = nullptr;
+    // One device pixel along the bottom edge of the title bar. Without it the bar's
+    // fill and the window's own content meet directly, and on a light client the
+    // bar stops reading as a bar at all.
+    wlr_scene_rect* m_separator = nullptr;
     wlr_scene_blur* m_blur = nullptr;
     SurfaceBlurOptions m_blurOptions;
     bool m_blurLive = false;

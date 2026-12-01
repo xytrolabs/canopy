@@ -276,6 +276,17 @@ doctor() {
     compositor_conf="$conf/canopywc/config.toml"
     if [ -f "$compositor_conf" ]; then
         good "compositor config: $compositor_conf"
+        # Decorations are the one part of the look a user cannot see the reason for:
+        # shadows and blur are switches in this file, and a config seeded by an older
+        # release keeps whatever that release shipped. Say what is on, so "the windows
+        # look flat" is answered by one line instead of a hunt.
+        shadow_on="$(awk '/^\[appearance\.shadow\]/{f=1;next} /^\[/{f=0} f && /^[[:space:]]*enabled[[:space:]]*=/{gsub(/[[:space:]]/,"");split($0,a,"=");print a[2];exit}' "$compositor_conf" 2>/dev/null)"
+        if [ "$shadow_on" = "true" ]; then
+            good "decorations: drop shadows on"
+        elif [ "$shadow_on" = "false" ]; then
+            printf '  %-7s %s\n' "note" "decorations: drop shadows off in $compositor_conf"
+            printf '          set [appearance.shadow] enabled = true for depth under windows\n'
+        fi
     else
         printf '  %-7s %s\n' "note" "no $compositor_conf; canopywc falls back to /etc/xdg/canopy"
     fi

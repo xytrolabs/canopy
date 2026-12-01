@@ -624,6 +624,25 @@ if [ "$COMPOSITOR" = "canopywc" ] || [ "$COMPOSITOR" = "umbriel" ]; then
         fi
         break
     done
+    # A decoration default this project improves later has to reach the installs that
+    # came before it. Same shape as the keybind merge: only touch a value that is still
+    # exactly what the previous release shipped, so an opinion the user expressed is
+    # kept. See upgrade-appearance.py for the rule.
+    for _ua in \
+        "$SCRIPT_DIR/upgrade-appearance.py" \
+        "$SCRIPT_DIR/../share/canopy$PRODUCT_SUFFIX/upgrade-appearance.py" \
+        "$SCRIPT_DIR/../share/canopy/upgrade-appearance.py" \
+        "/usr/local/share/canopy/upgrade-appearance.py"
+    do
+        [ -f "$_ua" ] || continue
+        [ -n "$_shipped_wc" ] || break
+        if command -v python3 >/dev/null 2>&1; then
+            if python3 "$_ua" "$_shipped_wc" "$WC_CONFIG" >/dev/null 2>&1; then
+                log_note "appearance defaults checked against $_shipped_wc"
+            fi
+        fi
+        break
+    done
     if ! grep -q '^[[:space:]]*autostart[[:space:]]*=' "$WC_CONFIG" 2>/dev/null; then
         if grep -q '^\[general\]' "$WC_CONFIG" 2>/dev/null; then
             sed -i "/^\[general\]/a autostart = [\"$SHELL_BIN\"]" "$WC_CONFIG"

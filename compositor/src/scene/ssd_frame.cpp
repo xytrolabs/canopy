@@ -25,6 +25,9 @@ namespace mahogany {
     }
     const float clear[4]{};
     m_background = wlr_scene_rect_create(m_tree, 1, 1, clear);
+    m_separator = wlr_scene_rect_create(m_tree, 1, 1, clear);
+    if (m_separator != nullptr)
+      m_separator->accepts_input = false;
     m_close = wlr_scene_rect_create(m_tree, 1, 1, clear);
     m_maximize = wlr_scene_rect_create(m_tree, 1, 1, clear);
     m_minimize = wlr_scene_rect_create(m_tree, 1, 1, clear);
@@ -214,6 +217,14 @@ namespace mahogany {
     const auto& background = m_focused ? colors.background : colors.backgroundUnfocused;
     premultiplied(color, background, m_alpha);
     wlr_scene_rect_set_color(m_background, color);
+    if (m_separator != nullptr) {
+      // The focused border colour, barely there: enough to separate the bar from the
+      // content, not enough to read as a second border.
+      auto separator = m_focused ? config().colors.border.focused : config().colors.border.unfocused;
+      separator[3] *= 0.55F;
+      premultiplied(color, separator, m_alpha);
+      wlr_scene_rect_set_color(m_separator, color);
+    }
     const float contrast =
         background[0] * 0.2126F + background[1] * 0.7152F + background[2] * 0.0722F < 0.5F ? 1.0F : 0.0F;
     const auto button = [&](wlr_scene_rect* rect, const std::array<float, 4>& base,
@@ -292,6 +303,12 @@ namespace mahogany {
       return;
     }
     place(m_background, {0, -h, g.contentWidth, h});
+    if (m_separator != nullptr) {
+      // The last row of the bar, in device pixels: at fractional scale a logical pixel
+      // would be rounded away on some outputs and doubled on others.
+      place(m_separator, {0, -1, g.contentWidth, 1});
+      m_separator->accepts_input = false;
+    }
     const int radius = nestedRadius(g.cornerRadius, g.borderInset);
     wlr_scene_rect_set_corner_radii(m_background, corner_radii_new(zoomed(radius), zoomed(radius), 0, 0));
     const auto& style = config().appearance.titleBar;
