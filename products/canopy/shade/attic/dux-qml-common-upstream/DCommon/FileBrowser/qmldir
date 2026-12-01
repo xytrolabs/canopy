@@ -1,0 +1,50 @@
+module qs.DCommon.FileBrowser
+ControlSegment 1.0 ControlSegment.qml
+DirectoryModel 1.0 DirectoryModel.qml
+DirectoryPool 1.0 DirectoryPool.qml
+singleton FileBrowserMetrics 1.0 FileBrowserMetrics.qml
+FileBrowserModal 1.0 FileBrowserModal.qml
+singleton FileBrowserSettings 1.0 FileBrowserSettings.qml
+FileBrowserSidebar 1.0 FileBrowserSidebar.qml
+FileBrowserView 1.0 FileBrowserView.qml
+FileColumnHeader 1.0 FileColumnHeader.qml
+singleton FileColumns 1.0 FileColumns.qml
+FileColumnsView 1.0 FileColumnsView.qml
+singleton FileDragHover 1.0 FileDragHover.qml
+FileDropArea 1.0 FileDropArea.qml
+singleton FileFormat 1.0 FileFormat.qml
+FileGridView 1.0 FileGridView.qml
+FileIcon 1.0 FileIcon.qml
+FileItemSurface 1.0 FileItemSurface.qml
+FileItemVisual 1.0 FileItemVisual.qml
+FileListView 1.0 FileListView.qml
+FileMenu 1.0 FileMenu.qml
+FileMenuDivider 1.0 FileMenuDivider.qml
+FileMenuItem 1.0 FileMenuItem.qml
+singleton FilePaths 1.0 FilePaths.qml
+FilePicker 1.0 FilePicker.qml
+FilePlaceRow 1.0 FilePlaceRow.qml
+FilePlaceSection 1.0 FilePlaceSection.qml
+FilePreviewDrawer 1.0 FilePreviewDrawer.qml
+FilePreviewImage 1.0 FilePreviewImage.qml
+FilePreviewPane 1.0 FilePreviewPane.qml
+FilePreviewSize 1.0 FilePreviewSize.qml
+FilePreviewText 1.0 FilePreviewText.qml
+FileRow 1.0 FileRow.qml
+FileSortButton 1.0 FileSortButton.qml
+FileTile 1.0 FileTile.qml
+FileViewBackground 1.0 FileViewBackground.qml
+FileViewBody 1.0 FileViewBody.qml
+InlineRename 1.0 InlineRename.qml
+LoadingSkeleton 1.0 LoadingSkeleton.qml
+NavButtonPair 1.0 NavButtonPair.qml
+NavigationHistory 1.0 NavigationHistory.qml
+PathBar 1.0 PathBar.qml
+PathPill 1.0 PathPill.qml
+PathSuggestions 1.0 PathSuggestions.qml
+RubberBand 1.0 RubberBand.qml
+SearchModel 1.0 SearchModel.qml
+SelectionFooter 1.0 SelectionFooter.qml
+SelectionModel 1.0 SelectionModel.qml
+ThumbnailRequests 1.0 ThumbnailRequests.qml
+ViewAutoScroll 1.0 ViewAutoScroll.qml

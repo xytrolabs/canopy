@@ -8,8 +8,8 @@
 #
 #   bin/canopywc          Mahogany — the compositor, shared with Canopy-Go
 #   bin/canopy-shade      the launcher (quickshell + the QML tree)
-#   bin/canopy-shade-session  the session a display manager runs: it starts
-#                         canopywc, which autostarts the shell
+#   bin/canopy-session    the session a display manager runs: it starts canopywc,
+#                         which autostarts the shell
 #   share/canopy/shade/   the fork: quickshell/ + dux-qml-common/ + licence + notes
 #   share/wayland-sessions/canopy.desktop   the session a display manager lists
 #   lib/                  the libraries canopywc needs, with an $ORIGIN rpath
@@ -49,11 +49,13 @@ install -m755 "$SHADE/canopy-shade" "$STAGE/bin/canopy-shade"
 # is the missing step: it establishes the runtime dir, seeds the compositor config
 # and starts canopywc, which autostarts the shell.
 #
-# Installed under a name of its own. `canopy-session` is the path the Canopy-Go
-# and root packages own, and whichever package wrote it last would otherwise decide
-# which shell this desktop's session starts; with a separate name both can be
-# installed and each entry runs its own desktop.
-install -m755 "$PROJECT_DIR/scripts/canopy-session" "$STAGE/bin/canopy-shade-session"
+# Named after the product, like every other binary here: canopy-session for this
+# desktop, canopy-go-session for Canopy-Go. One pattern, so "which binary starts
+# which desktop" needs no lookup. canopy-shade-session was the old name and stays
+# as an alias, because session entries and scripts written before the rename point
+# at it.
+install -m755 "$PROJECT_DIR/scripts/canopy-session" "$STAGE/bin/canopy-session"
+ln -sfn canopy-session "$STAGE/bin/canopy-shade-session"
 # The IPC helper the keybinds call by name. `qs ipc call …` cannot reach a shell
 # started with an absolute path - Quickshell only resolves instances it found under
 # <xdg config>/quickshell/<name> - so every shell keybind goes through this.
@@ -133,8 +135,8 @@ cat > "$STAGE/share/wayland-sessions/canopy.desktop" <<'EOF'
 [Desktop Entry]
 Name=Canopy
 Comment=Canopy desktop — the Shade shell on the Mahogany compositor
-Exec=env CANOPY_PRODUCT=canopy /usr/local/bin/canopy-shade-session
-TryExec=canopy-shade-session
+Exec=env CANOPY_PRODUCT=canopy /usr/local/bin/canopy-session
+TryExec=canopy-session
 Type=Application
 DesktopNames=Canopy
 EOF
@@ -232,10 +234,13 @@ cp -a "$work" "$root"
 # Symlinks, not copies: the compositor finds its bundled libraries through
 # $ORIGIN/../lib, which resolves through proc/self/exe to the real directory.
 # canopy-ipc is in this list because the compositor's keybinds spawn it by name.
-for exe in canopywc canopy-shade canopy-runtime canopy-shade-session canopy-ipc canopy-autostart; do
+for exe in canopywc canopy-shade canopy-runtime canopy-session canopy-ipc canopy-autostart; do
     [ -x "$root/bin/$exe" ] || continue
     ln -sfn "$root/bin/$exe" "$bindir/$exe"
 done
+# The name session entries used before the rename. A symlink rather than a copy: it
+# must run this build, not a stale one that happened to be written later.
+[ -x "$root/bin/canopy-session" ] && ln -sfn "$root/bin/canopy-session" "$bindir/canopy-shade-session"
 
 # The icon, where icon themes look for it. The old install put a bitmap in
 # hicolor/scalable/apps beside a stale SVG, and a scalable SVG wins over any bitmap -
@@ -269,13 +274,11 @@ elif [ -f "$confdir/config.toml" ] && [ -f "$root/share/canopy/compositor.toml" 
 fi
 
 install -m644 "$root/share/wayland-sessions/canopy.desktop" "$sessiondir/canopy.desktop"
-if [ "$(id -u)" -eq 0 ]; then
-    sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=canopy $bindir/canopy-shade-session|; s|^TryExec=.*|TryExec=canopy-shade-session|" \
-        "$sessiondir/canopy.desktop"
-else
-    sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=canopy $bindir/canopy-shade-session|; s|^TryExec=.*|TryExec=canopy-shade-session|" \
-        "$sessiondir/canopy.desktop"
-fi
+# Absolute Exec and TryExec: the display manager resolves a bare name against its own
+# PATH, where an older install can answer as well. The two branches used to differ and
+# then not, so there is one.
+sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=canopy $bindir/canopy-session|; s|^TryExec=.*|TryExec=canopy-session|" \
+    "$sessiondir/canopy.desktop"
 
 # What this machine still needs from its distribution, asked here rather than left
 # to be discovered later: the installer is the one moment the user is watching, and
@@ -289,7 +292,8 @@ if [ -f "$root/share/canopy/host-deps/canopy-host-deps" ]; then
 fi
 
 say ""
-say ">> Canopy $(cat "$root/VERSION" 2>/dev/null || echo installed) is installed."say "   Start it with:  canopy-shade-session"
+say ">> Canopy $(cat "$root/VERSION" 2>/dev/null || echo installed) is installed."
+say "   Start it with:  canopy-session"
 say "   Session entry:  $sessiondir/canopy.desktop"
 if [ "$(id -u)" -ne 0 ]; then
     say ""

@@ -40,6 +40,14 @@ The shell itself is started from `config/labwc/autostart`, and the wrapper skips
 its own startup command when that autostart file is present — starting both
 would produce two panels and two sets of tray icons.
 
+The launcher is named after the product, like every other binary in a payload:
+`canopy-session` for the flagship, `canopy-go-session` for Canopy-Go. Each
+session entry runs `env CANOPY_PRODUCT=<product> <product>-session`, so the two
+never collide in `/usr/local/bin` and "which binary starts which desktop" needs
+no lookup. `canopy-shade-session` was the flagship's old name; it is installed
+as a symlink to `canopy-session` so session entries written before the rename
+keep working.
+
 ## Packaging
 
 `meson install` (or `just install release`) installs:
@@ -50,7 +58,7 @@ bin/canopy-session
 bin/canopy-screenshot
 bin/canopy-update
 share/canopy/assets/...
-share/wayland-sessions/canopy.desktop
+share/wayland-sessions/<product>.desktop   (canopy.desktop | canopy-go.desktop)
 share/xdg-desktop-portal/canopy-portals.conf
 share/applications/dev.canopy.Canopy.desktop
 share/icons/hicolor/scalable/apps/canopy.svg

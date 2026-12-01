@@ -78,6 +78,12 @@ rm -rf "$STAGE"
 mkdir -p "$STAGE/bin" "$STAGE/assets" "$STAGE/config" "$STAGE/scripts" "$STAGE/share"
 
 cp "$BUILD_DIR/canopy" "$STAGE/bin/$BIN_NAME"
+# The session launcher, named after the product the same way every other binary in
+# this payload is: canopy-go-session here, canopy-session in the Shade payload. It is
+# the same script, and it reads CANOPY_PRODUCT (passed by the session entry) to choose
+# which shell to start.
+install -m755 "$PROJECT_DIR/scripts/canopy-session" "$STAGE/bin/canopy-go-session"
+install -m755 "$PROJECT_DIR/scripts/canopy-autostart" "$STAGE/bin/canopy-autostart"
 if [ -x "$COMPOSITOR_BUILD/canopywc" ]; then
     say ">> including canopywc"
     mkdir -p "$STAGE/compositor"
@@ -103,12 +109,12 @@ fi
 # Which product this payload is, for the installer and the xpkg builder.
 printf '%s\n' "$PRODUCT" > "$STAGE/PRODUCT"
 # The session entry names the product, so two installs are distinguishable in the
-# display manager even while they share one session launcher. The product is also
-# passed explicitly: both payloads install `canopy-session` at the same path, and
-# whichever package was installed last owns that path — without the variable the
-# entry would start the other desktop's shell.
+# display manager, and so are their binaries: canopy-session starts this desktop,
+# canopy-go-session starts Canopy-Go. One pattern for every name in the payload, so
+# "which binary starts which desktop" needs no lookup. The product is still passed
+# explicitly, because both scripts read it to choose their shell.
 sed -i "s/^Name=.*/Name=$SESSION_NAME/" "$STAGE/config/canopy-session.desktop"
-sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=$PRODUCT canopy-session|" "$STAGE/config/canopy-session.desktop"
+sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=$PRODUCT canopy-go-session|" "$STAGE/config/canopy-session.desktop"
 cp -a "$PROJECT_DIR"/scripts/. "$STAGE/scripts/"
 # The updater carries @@PRODUCT@@ instead of a hardcoded product: it ships inside
 # both payloads, and a Canopy-Go install that asks for the newest `canopy-*.run`
@@ -369,7 +375,7 @@ if [ "$(id -u)" -eq 0 ]; then
     echo
     echo ">> @@NAME@@ installed system-wide."
     echo "   Log out and pick \"@@NAME@@\" in your display manager,"
-    echo "   or start it from a TTY with:  canopy-session"
+    echo "   or start it from a TTY with:  canopy-go-session"
 else
     CANOPY_BUILD_DIR="$WORKDIR" sh "$WORKDIR/scripts/install.sh"
     echo
@@ -379,7 +385,7 @@ fi
 echo
 echo "## helpers"
 echo "  canopy-update check          # is there a newer release?"
-echo "  canopy-session               # start the desktop"
+echo "  canopy-go-session            # start the desktop"
 echo "  sh scripts/uninstall.sh      # remove it again"
 
 # Runtime dependencies come from the distribution's own package manager, so this

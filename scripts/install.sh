@@ -39,6 +39,13 @@ case "$PRODUCT" in
 esac
 # Session entry basename: canopy.desktop or canopy-go.desktop.
 SESSION_ID="$PRODUCT"
+# The program a display manager runs, named after the product exactly like every
+# other binary: canopy-session for this desktop, canopy-go-session for Canopy-Go.
+SESSION_BIN="$PRODUCT-session"
+# The name Shade's session entries used before the rename. Installed as an alias so a
+# session entry or script written earlier keeps starting the desktop it meant.
+LEGACY_SESSION_BIN=""
+[ "$PRODUCT" = "canopy" ] && LEGACY_SESSION_BIN="canopy-shade-session"
 
 # Everything the desktop keeps for itself - its data directory and the shipped
 # defaults inside it - carries the product in the name: Canopy-Go uses canopy-go.
@@ -298,15 +305,18 @@ install_compositor() {
 # ------------------------------------------------------- session + portals ---
 install_session() {
     if [ "$is_system" -eq 1 ]; then
-        run install -Dm755 "$PROJECT_DIR/scripts/canopy-session" /usr/local/bin/canopy-session
+        run install -Dm755 "$PROJECT_DIR/scripts/canopy-session" "/usr/local/bin/$SESSION_BIN"
+        if [ -n "$LEGACY_SESSION_BIN" ] && [ "$DRY_RUN" -eq 0 ]; then
+            ln -sfn "$SESSION_BIN" "/usr/local/bin/$LEGACY_SESSION_BIN"
+        fi
         run install -Dm755 "$PROJECT_DIR/scripts/canopy-autostart" /usr/local/bin/canopy-autostart
         run install -Dm644 "$PROJECT_DIR/config/canopy-session.desktop" \
             "/usr/local/share/wayland-sessions/$SESSION_ID.desktop"
         # Absolute Exec/TryExec: the display manager runs this entry with its own
         # PATH, and a bare name can resolve to a stale copy of the script.
         if [ "$DRY_RUN" -eq 0 ]; then
-            sed -i -e 's|^Exec=.*|Exec=/usr/local/bin/canopy-session|' \
-                   -e 's|^TryExec=.*|TryExec=/usr/local/bin/canopy-session|' \
+            sed -i -e "s|^Exec=.*|Exec=env CANOPY_PRODUCT=$PRODUCT /usr/local/bin/$SESSION_BIN|" \
+                   -e "s|^TryExec=.*|TryExec=/usr/local/bin/$SESSION_BIN|" \
                    "/usr/local/share/wayland-sessions/$SESSION_ID.desktop"
         fi
         # Second, beta session: the same shell on MangoWC. Installed alongside
@@ -383,7 +393,10 @@ install_session() {
         fi
     else
         run mkdir -p "$HOME/.local/bin" "$XDG_DATA_HOME/wayland-sessions"
-        run install -m755 "$PROJECT_DIR/scripts/canopy-session" "$HOME/.local/bin/canopy-session"
+        run install -m755 "$PROJECT_DIR/scripts/canopy-session" "$HOME/.local/bin/$SESSION_BIN"
+        if [ -n "$LEGACY_SESSION_BIN" ] && [ "$DRY_RUN" -eq 0 ]; then
+            ln -sfn "$SESSION_BIN" "$HOME/.local/bin/$LEGACY_SESSION_BIN"
+        fi
         run install -m755 "$PROJECT_DIR/scripts/canopy-autostart" "$HOME/.local/bin/canopy-autostart"
         # Absolute Exec: a display manager resolves a bare command name against its
         # own PATH, which puts /usr/local/bin first and can find an older system
@@ -391,18 +404,18 @@ install_session() {
         # copy only knows labwc, every login starts labwc no matter what the new
         # script defaults to.
         if [ "$DRY_RUN" -eq 0 ]; then
-            sed -e "s|^Exec=.*|Exec=$HOME/.local/bin/canopy-session|" \
-                -e "s|^TryExec=.*|TryExec=$HOME/.local/bin/canopy-session|" \
+            sed -e "s|^Exec=.*|Exec=env CANOPY_PRODUCT=$PRODUCT $HOME/.local/bin/$SESSION_BIN|" \
+                -e "s|^TryExec=.*|TryExec=$HOME/.local/bin/$SESSION_BIN|" \
                 "$PROJECT_DIR/config/canopy-session.desktop" \
                 > "$XDG_DATA_HOME/wayland-sessions/$SESSION_ID.desktop"
         fi
         # A system-wide install shadows this one; say so instead of letting the
         # next login quietly start the wrong compositor.
-        if [ -f /usr/local/bin/canopy-session ] && \
-           ! grep -q 'CANOPY_COMPOSITOR' /usr/local/bin/canopy-session 2>/dev/null; then
-            say "note: /usr/local/bin/canopy-session is an older system install and takes"
+        if [ -f "/usr/local/bin/$SESSION_BIN" ] && \
+           ! grep -q 'CANOPY_COMPOSITOR' "/usr/local/bin/$SESSION_BIN" 2>/dev/null; then
+            say "note: /usr/local/bin/$SESSION_BIN is an older system install and takes"
             say "      precedence over this one in a display manager's PATH. Replace it with:"
-            say "        sudo install -m755 '$PROJECT_DIR/scripts/canopy-session' /usr/local/bin/canopy-session"
+            say "        sudo install -m755 '$PROJECT_DIR/scripts/canopy-session' /usr/local/bin/$SESSION_BIN"
         fi
         if [ "$WITH_MANGOWC" -eq 1 ]; then
             run install -m644 "$PROJECT_DIR/config/canopy-session-mangowc.desktop" \
@@ -868,7 +881,9 @@ repair_icon_theme_index() {
 # ---------------------------------------------------------------- helpers ----
 install_helpers() {
     run mkdir -p "$HOME/.local/bin"
-    for helper in canopy-session canopy-screenshot canopy-update; do
+    # The session launcher is already installed under its product name by
+    # install_session; this loop is for the helpers that only exist per user.
+    for helper in canopy-screenshot canopy-autostart canopy-update; do
         [ -f "$PROJECT_DIR/scripts/$helper" ] || continue
         # canopy-update lives in /usr/local/bin for image installs; symlinking a
         # copy into ~/.local/bin is what lets the timer and the menu entry call
@@ -983,7 +998,7 @@ verify_install() {
         _check "shell binary" "/usr/local/bin/$SHELL_BIN"
         _check "runtime assets" /usr/local/share/$DATA_NAME/assets
         _check "session entry" "/usr/local/share/wayland-sessions/$SESSION_ID.desktop"
-        _check "session launcher" /usr/local/bin/canopy-session
+        _check "session launcher" "/usr/local/bin/$SESSION_BIN"
         _check "default config" /usr/local/share/$DATA_NAME/config.toml
         _check "desktop entry" /usr/local/share/applications/dev.canopy.Canopy.desktop
         _check "portal config" /usr/local/share/xdg-desktop-portal/canopy-portals.conf
@@ -998,7 +1013,7 @@ verify_install() {
     else
         _check "shell binary" "$HOME/.local/bin/canopy"
         _check "runtime assets" "$XDG_DATA_HOME/$DATA_NAME/assets"
-        _check "session launcher" "$HOME/.local/bin/canopy-session"
+        _check "session launcher" "$HOME/.local/bin/$SESSION_BIN"
         _check "user config" "$XDG_CONFIG_HOME/canopy/config.toml"
         _check "compositor binary" "$HOME/.local/bin/canopywc"
         _check "compositor config" "$XDG_DATA_HOME/$DATA_NAME/compositor.toml"
@@ -1074,11 +1089,11 @@ fi
 say ""
 if [ "$is_system" -eq 1 ]; then
     say "Canopy $VERSION installed system-wide."
-    say "Log out and choose \"Canopy\" in the display manager, or run: canopy-session"
+    say "Log out and choose \"Canopy\" in the display manager, or run: $SESSION_BIN"
 else
     say "Canopy $VERSION installed for $(id -un)."
-    say "Start it:  canopy-session"
-    say "Nested:    canopy-session --nested   (inside a running Wayland session)"
+    say "Start it:  $SESSION_BIN"
+    say "Nested:    $SESSION_BIN --nested   (inside a running Wayland session)"
     if [ -x /usr/local/bin/canopy ] && [ -x "$HOME/.local/bin/canopy" ] \
        && [ "/usr/local/bin/canopy" -nt "$HOME/.local/bin/canopy" ]; then
         say "note: /usr/local/bin/canopy shadows ~/.local/bin on PATH; run 'sudo sh scripts/install.sh' to refresh it"

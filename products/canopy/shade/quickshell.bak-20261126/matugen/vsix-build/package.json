@@ -1,0 +1,47 @@
+{
+  "name": "dms-theme",
+  "displayName": "Canopy - Canopy Modular Shell Theme",
+  "description": "Dynamic theme using matugen & dank16 terminal colors - auto-updated by Canopy Modular Shell",
+  "publisher": "CanopyLinux",
+  "version": "0.0.3",
+  "icon": "canopylogo.png",
+  "engines": {
+    "vscode": "^1.70.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "keywords": [
+    "dms",
+    "dux",
+    "material",
+    "matugen",
+    "duxlabs"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xytrolabs/canopy"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "label": "Dynamic Base16 Canopy",
+        "uiTheme": "vs-dark",
+        "path": "./themes/canopyshell-default.json",
+        "_watch": true
+      },
+      {
+        "label": "Dynamic Base16 Canopy (Dark)",
+        "uiTheme": "vs-dark",
+        "path": "./themes/canopyshell-dark.json",
+        "_watch": true
+      },
+      {
+        "label": "Dynamic Base16 Canopy (Light)",
+        "uiTheme": "vs",
+        "path": "./themes/canopyshell-light.json",
+        "_watch": true
+      }
+    ]
+  }
+}

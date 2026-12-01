@@ -1,0 +1,10 @@
+module qs.DCommon.Session
+CustomButtonKeyboard 1.0 CustomButtonKeyboard.qml
+ExpressiveKeyboardKey 1.0 ExpressiveKeyboardKey.qml
+Keyboard 1.0 Keyboard.qml
+KeyboardController 1.0 KeyboardController.qml
+LockActionButton 1.0 LockActionButton.qml
+singleton LockMetrics 1.0 LockMetrics.qml
+LockNotificationCard 1.0 LockNotificationCard.qml
+LockPowerMenu 1.0 LockPowerMenu.qml
+PowerMenuView 1.0 PowerMenuView.qml
