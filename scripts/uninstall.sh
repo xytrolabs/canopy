@@ -26,7 +26,7 @@ pkill -x canopy 2>/dev/null || true
 
 if [ "$(id -u)" -eq 0 ]; then
     say "removing the system install"
-    rm -f /usr/local/bin/canopy /usr/local/bin/canopy-session
+    rm -f /usr/local/bin/canopy /usr/local/bin/canopy-go /usr/local/bin/canopy-session
     rm -rf /usr/local/share/canopy
     rm -f /usr/local/share/wayland-sessions/canopy.desktop
     rm -f /usr/share/xdg-desktop-portal/canopy-portals.conf
@@ -43,7 +43,7 @@ if [ "$(id -u)" -eq 0 ]; then
 fi
 
 say "removing the user install"
-rm -f "$HOME/.local/bin/canopy" "$HOME/.local/bin/canopy-session" "$HOME/.local/bin/canopy-session"
+rm -f "$HOME/.local/bin/canopy" "$HOME/.local/bin/canopy-go" "$HOME/.local/bin/canopy-session" "$HOME/.local/bin/canopy-session"
 rm -f "$HOME/.local/bin/canopy-screenshot" "$HOME/.local/bin/canopy-update"
 rm -rf "$XDG_DATA_HOME/canopy"
 rm -f "$XDG_DATA_HOME/wayland-sessions/canopy.desktop"

@@ -389,6 +389,30 @@ if [ "$_newest_bin" != "$_shell_bin" ]; then
 fi
 log_note "shell=$_shell_bin version=${_shell_version:-unknown} - PATH=$PATH"
 
+# XDG autostart. Every application that offers "start at login" writes a .desktop
+# file into ~/.config/autostart and expects the desktop to run it; the compositor
+# only ever started its own `general.autostart` list, so those were written and
+# ignored. Started in the background here, because the compositor takes this
+# process over and the entries have to wait for there to be a session to draw in.
+start_autostart() {
+    [ -z "${CANOPY_NO_AUTOSTART:-}" ] || return 0
+    _autostart_bin=""
+    for _cand in "$SCRIPT_DIR/canopy-autostart" "$(dirname "$_shell_bin")/canopy-autostart" \
+                 /usr/local/bin/canopy-autostart "$HOME/.local/bin/canopy-autostart"
+    do
+        if [ -x "$_cand" ]; then _autostart_bin="$_cand"; break; fi
+    done
+    [ -n "$_autostart_bin" ] || return 0
+    # Where the shell's QML tree lives, so the launcher can wait for the instance to
+    # publish its IPC targets before starting anything. `--path` is the launcher's own
+    # answer, so nothing has to guess the layout here.
+    CANOPY_SHELL_PATH="$("$_shell_bin" --path 2>/dev/null || true)"
+    export CANOPY_SHELL_PATH
+    setsid sh "$_autostart_bin" --wait 25 >/dev/null 2>&1 &
+    log_note "autostart: started in the background ($_autostart_bin)"
+    return 0
+}
+
 # Did the shell actually come up whole? Nothing else can answer that. The
 # compositor starts the shell by name and cannot see inside it, the shell's own
 # stderr goes to a place a display manager throws away, and a shell that stops
@@ -609,6 +633,7 @@ if [ "$COMPOSITOR" = "canopywc" ] || [ "$COMPOSITOR" = "umbriel" ]; then
         printf 'canopy-session: added %s to autostart in %s\n' "$SHELL_BIN" "$WC_CONFIG"
     fi
     log_note "starting compositor=$COMPOSITOR_BIN nested=${NESTED:-no} backend=${WLR_BACKENDS:-auto} wayland=${WAYLAND_DISPLAY:-unset} display=${DISPLAY:-unset}"
+    start_autostart
     exec "$COMPOSITOR_BIN"
 fi
 
@@ -637,4 +662,5 @@ if [ ! -f "$MANGO_CONFIG" ]; then
     exit 1
 fi
 
+start_autostart
 exec "$COMPOSITOR_BIN"

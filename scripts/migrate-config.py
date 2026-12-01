@@ -22,6 +22,11 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python < 3.11: the safety check is skipped, not the migration.
+    tomllib = None  # type: ignore[assignment]
+
 # (section, key, old value, new value). Values are compared as written, without
 # surrounding whitespace, so `0.92` and `0.92 ` both match but `1.0` does not.
 MIGRATIONS: list[tuple[str, str, str, str]] = [
@@ -125,6 +130,22 @@ KEY_RE = re.compile(
     r"^(?P<indent>\s*)(?P<key>[A-Za-z0-9_]+)(?P<sep>\s*=\s*)(?P<value>.*?)(?P<rest>\s+(?:#.*)?)?$"
 )
 
+# A chord can be written bare (`Print`), single-quoted ('Shift+Print') or
+# double-quoted ("Mod+Print"). Matching only the double-quoted form is what once
+# appended a second copy of every chord to configs the shipped defaults had
+# written bare or single-quoted; TOML then rejected the file outright as a
+# duplicate key, and the compositor refused to start.
+KEYBIND_KEY_RE = re.compile(r"^\s*(?P<key>\"[^\"]*\"|'[^']*'|[A-Za-z0-9_-]+)\s*=")
+
+
+def keybind_chord(line: str) -> str | None:
+    """The chord a keybind line binds, regardless of how its key is quoted."""
+    match = KEYBIND_KEY_RE.match(line)
+    if match is None:
+        return None
+    key = match.group("key")
+    return key[1:-1] if key[0] in "\"'" else key
+
 
 def migrate_text(text: str, migrations=MIGRATIONS, keybinds=False) -> tuple[str, list[str]]:
     updated, applied = _rewrite_values(text, migrations)
@@ -158,24 +179,21 @@ def _add_missing_keybinds(text: str) -> tuple[str, list[str]]:
     if not KEYBIND_ADDITIONS:
         return text, applied
 
-    start, _ = _section_bounds(lines, "[keybinds]")
+    start, end = _section_bounds(lines, "[keybinds]")
     if start is None:
         return text, applied
 
-    missing = []
-    for chord, value in KEYBIND_ADDITIONS:
-        pattern = re.compile(r'^\s*"' + re.escape(chord) + r'"\s*=')
-        _, end = _section_bounds(lines, "[keybinds]")
-        if any(pattern.match(line) for line in lines[start + 1 : end]):
-            continue
-        missing.append((chord, value))
+    # Compare chords, not key spelling: the shipped defaults write some binds bare
+    # and some single-quoted, so a chord is present whether or not it is quoted the
+    # way this script would have written it.
+    existing = {keybind_chord(line) for line in lines[start + 1 : end]}
+    missing = [(chord, value) for chord, value in KEYBIND_ADDITIONS if chord not in existing]
 
     if not missing:
         return text, applied
 
     # Insert after the last setting in the table, before any trailing blanks or
     # comments, so the block stays with the rest of the binds.
-    start, end = _section_bounds(lines, "[keybinds]")
     insert_at = end
     for index in range(end - 1, start, -1):
         stripped = lines[index].strip()
@@ -297,6 +315,20 @@ def main(argv: list[str]) -> int:
         if not applied:
             print(f"migrate-config: {path} is up to date")
             continue
+
+        # The config is the difference between a working desktop and a black screen:
+        # a compositor that cannot parse it refuses to start. Never hand it a file this
+        # script has not proven parses, whatever a future migration gets wrong.
+        if tomllib is not None:
+            try:
+                tomllib.loads(updated)
+            except tomllib.TOMLDecodeError as error:
+                print(
+                    f"migrate-config: refusing to write {path}: the migrated config would not parse "
+                    f"({error}). The file is unchanged.",
+                    file=sys.stderr,
+                )
+                return 1
 
         print(f"migrate-config: {path}: {len(applied)} setting(s) updated")
         for line in applied:

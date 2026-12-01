@@ -247,6 +247,12 @@ FocusScope {
 
     // Contiguous runs in strip coordinates. A run with no geometry is skipped rather
     // than drawn at zero width, so an empty section simply is not there.
+    //
+    // The outer ends of the run are extended by the dock's own padding, and only the
+    // joins between two sections are pulled inwards. Trimming every edge by the same
+    // amount - which is what this did - drew the first and last icon hanging over the
+    // surface by half an item gap, which reads as the icons being slightly offset
+    // inside the dock.
     readonly property var stripSpans: {
         const rects = widgetStrip.slotRects ?? [];
         const sections = dock.stripSections;
@@ -266,6 +272,22 @@ FocusScope {
                                "end": rect.x + rect.width
                            });
         }
+        if (spans.length === 0)
+            return spans;
+        const pad = Math.max(0, dock.config.spacing);
+        // Half the item gap, capped: enough to separate two islands without eating
+        // the icons' own hover area.
+        const join = Math.min(Math.max(0, dock.config.itemSpacing ?? Theme.spacingS) / 2, 6);
+        for (let i = 0; i < spans.length; i++) {
+            if (i > 0)
+                spans[i].start += join;
+            if (i < spans.length - 1)
+                spans[i].end -= join;
+        }
+        // The strip sits `pad` inside the dock on every side, so the outer ends reach
+        // the dock's edge exactly.
+        spans[0].start -= pad;
+        spans[spans.length - 1].end += pad;
         return spans;
     }
 
@@ -929,27 +951,25 @@ FocusScope {
                 // -- Canopy section islands --------------------------------------
                 // One rounded surface per contiguous run of one section. Drawn
                 // before the strip so it sits behind the icons, sized from the same
-                // slot geometry the strip lays out (widgetStrip.slotRects), and inset
-                // by half the item spacing so two islands read as two surfaces
-                // without moving a single icon.
+                // slot geometry the strip lays out (widgetStrip.slotRects). The spans
+                // already carry their own insets: a join between two islands is
+                // pulled in by half an item gap, and the outer ends reach the dock's
+                // padding so the first and last icon sit on the surface.
                 Repeater {
                     model: dock.sectionIslands ? dock.stripSpans : []
 
                     Rectangle {
                         required property var modelData
-                        // Trim each island's edges *inwards*: the slots are already one
-                        // item spacing apart, so pulling in by half a section gap
-                        // leaves itemSpacing + 2 * trim between two islands without
-                        // moving a single icon. Expanding outwards instead made
-                        // neighbours overlap by the whole spacing.
-                        readonly property real trim: Math.min(Math.max(0, dock.config.spacing) / 2, 6)
-                        readonly property real spanLength: Math.max(4, modelData.end - modelData.start - trim * 2)
+                        // The span already carries the inset that separates two islands
+                        // and the extension that reaches the dock's edge (see
+                        // stripSpans), so nothing is trimmed here.
+                        readonly property real spanLength: Math.max(4, modelData.end - modelData.start)
 
                         // Full dock height, not the strip's: the strip is the icon
                         // lane inside the dock's padding, so sizing an island from it
                         // drew a shorter rectangle floating in the dock's space.
-                        x: dock.isVertical ? dockBackground.x : widgetStrip.x + modelData.start + trim
-                        y: dock.isVertical ? widgetStrip.y + modelData.start + trim : dockBackground.y
+                        x: dock.isVertical ? dockBackground.x : widgetStrip.x + modelData.start
+                        y: dock.isVertical ? widgetStrip.y + modelData.start : dockBackground.y
                         width: dock.isVertical ? dockBackground.width : spanLength
                         height: dock.isVertical ? spanLength : dockBackground.height
                         // Capped at half the *short* side, so the ends become true

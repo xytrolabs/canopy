@@ -80,6 +80,14 @@ install -m755 "$PROJECT_DIR/scripts/merge-keybinds.py" "$STAGE/share/canopy/merg
 # its library scan covers linked ELF files only. The table and the checker travel
 # together so `canopy-shade --doctor`, `canopy-session` and the install hook all
 # read the same list.
+# The launcher that runs applications which asked to start with the session. It is
+# a program the compositor never called: XDG autostart was simply not implemented,
+# so every entry in ~/.config/autostart was written and ignored.
+install -m755 "$PROJECT_DIR/scripts/canopy-autostart" "$STAGE/bin/canopy-autostart"
+mkdir -p "$STAGE/share/canopy/scripts"
+install -m755 "$PROJECT_DIR/scripts/install-icon.sh" "$STAGE/share/canopy/scripts/install-icon.sh"
+# The table and the checker travel together so `canopy-shade --doctor`,
+# `canopy-session` and the install hook all read the same list.
 mkdir -p "$STAGE/share/canopy/host-deps"
 install -m644 "$PROJECT_DIR/scripts/lib-distro.sh" "$STAGE/share/canopy/host-deps/lib-distro.sh"
 install -m755 "$PROJECT_DIR/scripts/canopy-host-deps" "$STAGE/share/canopy/host-deps/canopy-host-deps"
@@ -224,10 +232,21 @@ cp -a "$work" "$root"
 # Symlinks, not copies: the compositor finds its bundled libraries through
 # $ORIGIN/../lib, which resolves through proc/self/exe to the real directory.
 # canopy-ipc is in this list because the compositor's keybinds spawn it by name.
-for exe in canopywc canopy-shade canopy-runtime canopy-shade-session canopy-ipc; do
+for exe in canopywc canopy-shade canopy-runtime canopy-shade-session canopy-ipc canopy-autostart; do
     [ -x "$root/bin/$exe" ] || continue
     ln -sfn "$root/bin/$exe" "$bindir/$exe"
 done
+
+# The icon, where icon themes look for it. The old install put a bitmap in
+# hicolor/scalable/apps beside a stale SVG, and a scalable SVG wins over any bitmap -
+# so every desktop kept drawing the older icon no matter how new the PNG was.
+if [ -x "$root/share/canopy/scripts/install-icon.sh" ]; then
+    if [ "$(id -u)" -eq 0 ]; then
+        sh "$root/share/canopy/scripts/install-icon.sh" system || true
+    else
+        sh "$root/share/canopy/scripts/install-icon.sh" user || true
+    fi
+fi
 
 # Keybind defaults. canopywc reads ~/.config/canopywc/config.toml, and an
 # install with no binds is a desktop you cannot drive: seed the shipped file

@@ -1,0 +1,173 @@
+#!/bin/sh
+# canopy-autostart — start the applications that asked to start with the session.
+#
+#   canopy-autostart              # wait for the session, then start them
+#   canopy-autostart --dry-run    # list what would start, start nothing
+#   canopy-autostart --wait 5     # wait at most 5s for the shell to come up
+#
+# Every other desktop honours XDG autostart: an application that wants to start at
+# login drops a `.desktop` file in ~/.config/autostart (Steam, Discord, Nextcloud,
+# and the "start with the system" switches in half the settings dialogs all do
+# exactly this). Canopy's compositor only ever started `general.autostart` from its
+# own config, so all of those were written and then ignored - including the entries
+# the shell's own Autostart settings page writes into that directory, which made the
+# page look broken too.
+#
+# Started by the session launcher, in the background, once the compositor owns the
+# display. The session is the one place both install routes pass through.
+set -eu
+
+mode="start"
+wait_seconds=20
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) mode="dry-run" ;;
+        --wait) shift; [ $# -gt 0 ] && wait_seconds="$1" ;;
+        --wait=*) wait_seconds="${1#--wait=}" ;;
+        -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) ;;
+    esac
+    shift
+done
+case "$wait_seconds" in
+    ''|*[!0-9]*) wait_seconds=20 ;;
+esac
+
+cache="${XDG_CACHE_HOME:-$HOME/.cache}"
+log_file="$cache/canopy-autostart.log"
+mkdir -p "$cache" 2>/dev/null || true
+
+say() {
+    printf '%s\n' "$*" >&2
+    printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >>"$log_file" 2>/dev/null || true
+}
+
+# Wait for the shell, not for a timer: an application started before there is a
+# session to put its window in either fails outright or lands on the wrong output.
+# The shell publishing its IPC targets is the first moment the desktop can take a
+# window. Bounded, so a broken shell does not swallow autostart as well.
+wait_for_session() {
+    [ "$wait_seconds" -gt 0 ] || return 0
+    [ -n "${CANOPY_SHELL_PATH:-}" ] || return 0
+    command -v qs >/dev/null 2>&1 || return 0
+    waited=0
+    while [ "$waited" -lt "$wait_seconds" ]; do
+        targets="$(qs -p "$CANOPY_SHELL_PATH" ipc show 2>/dev/null | grep -c '^target ' || true)"
+        [ "${targets:-0}" -ge 20 ] && return 0
+        sleep 1
+        waited=$((waited + 1))
+    done
+    say "autostart: shell did not come up within ${wait_seconds}s; starting entries anyway"
+    return 0
+}
+
+# Field codes from the Desktop Entry spec. The file/URL ones take a value the launcher
+# would otherwise pass as a literal argument.
+strip_field_codes() {
+    printf '%s\n' "$1" | sed -e 's/%[fFuUdDnNickvm]//g' -e 's/%%/%/g'
+}
+
+desktop_value() {
+    # Last value wins, as the spec says for a repeated key.
+    printf '%s\n' "$2" | sed -n "s/^${1}[[:space:]]*=[[:space:]]*//p" | tail -n 1
+}
+
+# Answers the only three questions that matter: does it want to start, may it start
+# in this session, and what does it run. Prints "name<TAB>command<TAB>terminal"; a
+# `.desktop` that should not start prints nothing. It runs in a subshell, so it must
+# report everything on stdout - nothing it sets survives otherwise.
+parse_entry() {
+    file="$1"
+    body="$(awk '
+        /^\[/ { section = $0; next }
+        section == "[Desktop Entry]" { print }
+    ' "$file" 2>/dev/null)" || return 1
+    [ -n "$body" ] || return 1
+
+    [ "$(desktop_value Hidden "$body")" = "true" ] && return 1
+    [ "$(desktop_value X-GNOME-Autostart-enabled "$body")" = "false" ] && return 1
+
+    # The session advertises DesktopNames=Canopy; the spec matches case-sensitively.
+    only="$(desktop_value OnlyShowIn "$body")"
+    if [ -n "$only" ]; then
+        case ";$only;" in
+            *";Canopy;"*) ;;
+            *) return 1 ;;
+        esac
+    fi
+    not="$(desktop_value NotShowIn "$body")"
+    if [ -n "$not" ]; then
+        case ";$not;" in
+            *";Canopy;"*) return 1 ;;
+        esac
+    fi
+
+    exec_line="$(desktop_value Exec "$body")"
+    [ -n "$exec_line" ] || return 1
+    name="$(desktop_value Name "$body")"
+    [ -n "$name" ] || name="$(basename "$file" .desktop)"
+    terminal="$(desktop_value Terminal "$body")"
+    [ -n "$terminal" ] || terminal="false"
+    printf '%s\t%s\t%s\n' "$name" "$(strip_field_codes "$exec_line")" "$terminal"
+}
+
+dirs="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+for d in ${XDG_CONFIG_DIRS:-/etc/xdg}; do
+    dirs="$dirs $d/autostart"
+done
+
+if [ "$mode" != "dry-run" ]; then
+    wait_for_session
+fi
+
+# The user's own directory wins over the system ones, which is what the `seen` list
+# is for: the first file with a given name starts, later copies are ignored.
+seen=""
+count=0
+for dir in $dirs; do
+    [ -d "$dir" ] || continue
+    for file in "$dir"/*.desktop; do
+        [ -f "$file" ] || continue
+        base="$(basename "$file")"
+        case " $seen " in
+            *" $base "*) continue ;;
+        esac
+        seen="$seen $base"
+        entry="$(parse_entry "$file" || true)"
+        [ -n "$entry" ] || continue
+        name="$(printf '%s' "$entry" | cut -f1)"
+        cmd="$(printf '%s' "$entry" | cut -f2)"
+        terminal="$(printf '%s' "$entry" | cut -f3)"
+        [ -n "$cmd" ] || continue
+        if [ "$terminal" = "true" ]; then
+            if ! command -v xdg-terminal-exec >/dev/null 2>&1; then
+                [ "$mode" = "dry-run" ] || say "autostart: skipping $name (wants a terminal, and xdg-terminal-exec is not installed)"
+                continue
+            fi
+            cmd="xdg-terminal-exec $cmd"
+        fi
+        count=$((count + 1))
+        if [ "$mode" = "dry-run" ]; then
+            printf '%-28s %s\n' "$name" "$cmd"
+            continue
+        fi
+        # Detached, so one program that hangs on start cannot hold up the rest, and
+        # its own output does not land in the session's.
+        if command -v setsid >/dev/null 2>&1; then
+            setsid sh -c "exec $cmd" >/dev/null 2>&1 &
+        else
+            sh -c "exec $cmd" >/dev/null 2>&1 &
+        fi
+        say "autostart: started $name"
+    done
+done
+
+if [ "$mode" = "dry-run" ]; then
+    [ "$count" -gt 0 ] || printf 'nothing to start\n'
+    exit 0
+fi
+
+if [ "$count" -eq 0 ]; then
+    say "autostart: nothing configured in $dirs"
+fi
+exit 0

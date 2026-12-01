@@ -21,6 +21,35 @@ XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 BUILD_DIR="${CANOPY_BUILD_DIR:-$PROJECT_DIR/build-release}"
 VERSION="$(tr -d ' \t\r\n' < "$PROJECT_DIR/VERSION" 2>/dev/null || echo dev)"
+
+# Two products ship this desktop: Canopy (the Shade shell) and Canopy-Go (the
+# Shade-Go shell). A release payload records which one it is in ./PRODUCT; a
+# source checkout has no such file and is Canopy by definition. The marker picks
+# the session entry's file name, so the two can sit in a display manager side by
+# side instead of one silently overwriting the other's session.
+PRODUCT="$(tr -d ' \t\r\n' < "$PROJECT_DIR/PRODUCT" 2>/dev/null || true)"
+[ -n "$PRODUCT" ] || PRODUCT=canopy
+case "$PRODUCT" in
+    canopy|canopy-go) ;;
+    *)
+        printf 'error: %s/PRODUCT names an unknown product: %s\n' "$PROJECT_DIR" "$PRODUCT" >&2
+        printf '       expected "canopy" or "canopy-go"\n' >&2
+        exit 2
+        ;;
+esac
+# Session entry basename: canopy.desktop or canopy-go.desktop.
+SESSION_ID="$PRODUCT"
+
+# Everything the desktop keeps for itself - its data directory and the shipped
+# defaults inside it - carries the product in the name: Canopy-Go uses canopy-go.
+# Installing both products then never has one adopt the other's files, and the
+# per-user config follows the same rule (see canopy-session).
+PRODUCT_SUFFIX=""
+[ "$PRODUCT" = "canopy-go" ] && PRODUCT_SUFFIX="-go"
+DATA_NAME="canopy$PRODUCT_SUFFIX"
+# The shell binary's name follows the product too: `canopy` is the flagship's, so
+# Canopy-Go installs `canopy-go` and neither install overwrites the other's shell.
+SHELL_BIN="canopy$PRODUCT_SUFFIX"
 DRY_RUN=0
 REFRESH_CONFIG=0
 WITH_GREETER=0
@@ -35,6 +64,18 @@ for a in "$@"; do
 done
 
 say() { printf '%s\n' "$*"; }
+
+# Colour for the notes, defined even when empty. `set -u` makes an undefined
+# variable fatal, and ${Y} was used below without ever being defined: every user
+# install therefore ended with "line 379: Y: unbound variable" after copying
+# everything successfully, which reads like a broken install and exits 1.
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    B="$(printf '\033[1m')"; G="$(printf '\033[32m')"; Y="$(printf '\033[33m')"
+    R="$(printf '\033[31m')"; D="$(printf '\033[2m')"; N="$(printf '\033[0m')"
+else
+    B=""; G=""; Y=""; R=""; D=""; N=""
+fi
+
 run() {
     if [ "$DRY_RUN" -eq 1 ]; then
         printf '  would run: %s\n' "$*"
@@ -151,6 +192,7 @@ install_binary() {    # A release payload keeps the shell in bin/ so its $ORIGIN
     # bundled lib/; a source checkout or build directory has it at the root.
     _shell="$BUILD_DIR/canopy"
     [ -x "$_shell" ] || _shell="$BUILD_DIR/bin/canopy"
+    [ -x "$_shell" ] || _shell="$BUILD_DIR/bin/$SHELL_BIN"
     if [ "$is_system" -eq 1 ]; then
         if [ -x "$_shell" ]; then
             # A release payload carries a finished binary, not a meson build tree, so
@@ -169,17 +211,23 @@ install_binary() {    # A release payload keeps the shell in bin/ so its $ORIGIN
                 # right place for nothing, so it silently fell back to system libraries
                 # and a soname the distro no longer ships (libjxl.so.0.12) made the
                 # binary fail to start with "cannot open shared object file".
-                run mkdir -p /usr/local/bin /usr/local/share/canopy /usr/local/lib
-                run install -m755 "$_shell" /usr/local/bin/canopy
+                run mkdir -p /usr/local/bin /usr/local/share/$DATA_NAME /usr/local/lib
+                # Which desktop this is, at a name that does not depend on the
+                # answer: canopy-session reads it to pick -go paths.
+                run mkdir -p /usr/local/share/canopy
+                if [ "$DRY_RUN" -eq 0 ]; then
+                    printf '%s\n' "$PRODUCT" > /usr/local/share/canopy/PRODUCT
+                fi
+                run install -m755 "$_shell" /usr/local/bin/$SHELL_BIN
                 if [ -d "$BUILD_DIR/lib" ]; then
                     run cp -a "$BUILD_DIR/lib/." /usr/local/lib/
                 fi
-                run rm -rf /usr/local/share/canopy/assets
-                run cp -a "$PROJECT_DIR/assets/." /usr/local/share/canopy/assets/
-                seed_effects_gallery /usr/local/share/canopy/effects
+                run rm -rf /usr/local/share/$DATA_NAME/assets
+                run cp -a "$PROJECT_DIR/assets/." /usr/local/share/$DATA_NAME/assets/
+                seed_effects_gallery /usr/local/share/$DATA_NAME/effects
             fi
-        elif [ -x /usr/local/bin/canopy ]; then
-            say "using the already installed binary in /usr/local/bin"
+        elif [ -x "/usr/local/bin/$SHELL_BIN" ]; then
+            say "using the already installed binary in /usr/local/bin/$SHELL_BIN"
         else
             say "error: no build found; run 'just build release' first" >&2
             exit 1
@@ -189,7 +237,11 @@ install_binary() {    # A release payload keeps the shell in bin/ so its $ORIGIN
             say "error: no canopy binary found in $BUILD_DIR; run 'just build release' first" >&2
             exit 1
         }
-        run mkdir -p "$HOME/.local/bin" "$XDG_DATA_HOME/canopy" "$HOME/.local/lib"
+        run mkdir -p "$HOME/.local/bin" "$XDG_DATA_HOME/$DATA_NAME" "$HOME/.local/lib"
+        run mkdir -p "$XDG_DATA_HOME/canopy"
+        if [ "$DRY_RUN" -eq 0 ]; then
+            printf '%s\n' "$PRODUCT" > "$XDG_DATA_HOME/canopy/PRODUCT"
+        fi
         # The binary's RUNPATH is $ORIGIN/../lib, which for ~/.local/bin/canopy is
         # ~/.local/lib. The libraries must land exactly there: a canopy/ subdirectory
         # is not on the search path, so the loader would ignore the bundle entirely and
@@ -197,10 +249,10 @@ install_binary() {    # A release payload keeps the shell in bin/ so its $ORIGIN
         if [ -d "$BUILD_DIR/lib" ]; then
             run cp -a "$BUILD_DIR/lib/." "$HOME/.local/lib/"
         fi
-        run install -m755 "$_shell" "$HOME/.local/bin/canopy"
-        run rm -rf "$XDG_DATA_HOME/canopy/assets"
-        run cp -a "$PROJECT_DIR/assets" "$XDG_DATA_HOME/canopy/assets"
-        seed_effects_gallery "$XDG_DATA_HOME/canopy/effects"
+        run install -m755 "$_shell" "$HOME/.local/bin/$SHELL_BIN"
+        run rm -rf "$XDG_DATA_HOME/$DATA_NAME/assets"
+        run cp -a "$PROJECT_DIR/assets" "$XDG_DATA_HOME/$DATA_NAME/assets"
+        seed_effects_gallery "$XDG_DATA_HOME/$DATA_NAME/effects"
     fi
 }
 
@@ -225,12 +277,12 @@ install_compositor() {
     if [ "$is_system" -eq 1 ]; then
         run install -Dm755 "$_bin" /usr/local/bin/canopywc
         run install -Dm644 "$PROJECT_DIR/config/compositor.toml" \
-            /usr/local/share/canopy/compositor.toml
+            /usr/local/share/$DATA_NAME/compositor.toml
     else
-        run mkdir -p "$HOME/.local/bin" "$XDG_DATA_HOME/canopy"
+        run mkdir -p "$HOME/.local/bin" "$XDG_DATA_HOME/$DATA_NAME"
         run install -m755 "$_bin" "$HOME/.local/bin/canopywc"
         run install -m644 "$PROJECT_DIR/config/compositor.toml" \
-            "$XDG_DATA_HOME/canopy/compositor.toml"
+            "$XDG_DATA_HOME/$DATA_NAME/compositor.toml"
     fi
     say "installed canopywc (Canopy compositor)"
 
@@ -247,22 +299,23 @@ install_compositor() {
 install_session() {
     if [ "$is_system" -eq 1 ]; then
         run install -Dm755 "$PROJECT_DIR/scripts/canopy-session" /usr/local/bin/canopy-session
+        run install -Dm755 "$PROJECT_DIR/scripts/canopy-autostart" /usr/local/bin/canopy-autostart
         run install -Dm644 "$PROJECT_DIR/config/canopy-session.desktop" \
-            /usr/local/share/wayland-sessions/canopy.desktop
+            "/usr/local/share/wayland-sessions/$SESSION_ID.desktop"
         # Absolute Exec/TryExec: the display manager runs this entry with its own
         # PATH, and a bare name can resolve to a stale copy of the script.
         if [ "$DRY_RUN" -eq 0 ]; then
             sed -i -e 's|^Exec=.*|Exec=/usr/local/bin/canopy-session|' \
                    -e 's|^TryExec=.*|TryExec=/usr/local/bin/canopy-session|' \
-                   /usr/local/share/wayland-sessions/canopy.desktop
+                   "/usr/local/share/wayland-sessions/$SESSION_ID.desktop"
         fi
         # Second, beta session: the same shell on MangoWC. Installed alongside
         # the labwc entry, never instead of it.
         if [ "$WITH_MANGOWC" -eq 1 ]; then
             run install -Dm644 "$PROJECT_DIR/config/canopy-session-mangowc.desktop" \
-                /usr/local/share/wayland-sessions/canopy-mangowc.desktop
+                "/usr/local/share/wayland-sessions/$SESSION_ID-mangowc.desktop"
             run install -Dm644 "$PROJECT_DIR/config/mangowc/config.conf" \
-                /usr/local/share/canopy/mangowc/config.conf
+                /usr/local/share/$DATA_NAME/mangowc/config.conf
         fi
         if [ -d /usr/share/xdg-desktop-portal ]; then
             run install -Dm644 "$PROJECT_DIR/config/xdg-desktop-portal/canopy-portals.conf" \
@@ -286,14 +339,14 @@ install_session() {
         # The shell only reads config.toml from the user's config directory, so
         # a system install must ship the Canopy defaults somewhere a *new*
         # account can find them. canopy-session seeds the user copy from here
-        # on first login; /etc/xdg/canopy is the conventional place for it and
+        # on first login; /etc/xdg/$DATA_NAME is the conventional place for it and
         # is what image builders/greeters look at.
         if [ -f "$PROJECT_DIR/config/canopy/config.toml" ]; then
             run install -Dm644 "$PROJECT_DIR/config/canopy/config.toml" \
-                /usr/local/share/canopy/config.toml
-            if [ ! -f /etc/xdg/canopy/config.toml ]; then
+                /usr/local/share/$DATA_NAME/config.toml
+            if [ ! -f /etc/xdg/$DATA_NAME/config.toml ]; then
                 run install -Dm644 "$PROJECT_DIR/config/canopy/config.toml" \
-                    /etc/xdg/canopy/config.toml
+                    /etc/xdg/$DATA_NAME/config.toml
             fi
         fi
 
@@ -310,9 +363,15 @@ install_session() {
         [ -f "$PROJECT_DIR/assets/canopy-mark.svg" ] && \
             run install -Dm644 "$PROJECT_DIR/assets/canopy-mark.svg" \
                 /usr/local/share/icons/hicolor/scalable/apps/canopy-mark.svg
-        [ -f "$PROJECT_DIR/assets/canopy.png" ] && \
-            run install -Dm644 "$PROJECT_DIR/assets/canopy.png" \
-                /usr/local/share/icons/hicolor/scalable/apps/canopy.png
+        # The icon goes through one helper, shared with the packaged installers, which
+        # puts the bitmap in the sized directories and makes the scalable entry the
+        # same artwork. Installing a PNG into scalable/apps - which this used to do -
+        # leaves the desktop drawing whichever old SVG answers to the name.
+        if [ "$DRY_RUN" -eq 1 ]; then
+            say "   would install the Canopy icon into /usr/local/share/icons/hicolor"
+        else
+            sh "$PROJECT_DIR/scripts/install-icon.sh" system || true
+        fi
         if [ "$DRY_RUN" -eq 0 ] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
             gtk-update-icon-cache -q -t /usr/local/share/icons/hicolor 2>/dev/null || true
         fi
@@ -325,6 +384,7 @@ install_session() {
     else
         run mkdir -p "$HOME/.local/bin" "$XDG_DATA_HOME/wayland-sessions"
         run install -m755 "$PROJECT_DIR/scripts/canopy-session" "$HOME/.local/bin/canopy-session"
+        run install -m755 "$PROJECT_DIR/scripts/canopy-autostart" "$HOME/.local/bin/canopy-autostart"
         # Absolute Exec: a display manager resolves a bare command name against its
         # own PATH, which puts /usr/local/bin first and can find an older system
         # install of this script instead of the one we just wrote. When that old
@@ -334,7 +394,7 @@ install_session() {
             sed -e "s|^Exec=.*|Exec=$HOME/.local/bin/canopy-session|" \
                 -e "s|^TryExec=.*|TryExec=$HOME/.local/bin/canopy-session|" \
                 "$PROJECT_DIR/config/canopy-session.desktop" \
-                > "$XDG_DATA_HOME/wayland-sessions/canopy.desktop"
+                > "$XDG_DATA_HOME/wayland-sessions/$SESSION_ID.desktop"
         fi
         # A system-wide install shadows this one; say so instead of letting the
         # next login quietly start the wrong compositor.
@@ -346,7 +406,7 @@ install_session() {
         fi
         if [ "$WITH_MANGOWC" -eq 1 ]; then
             run install -m644 "$PROJECT_DIR/config/canopy-session-mangowc.desktop" \
-                "$XDG_DATA_HOME/wayland-sessions/canopy-mangowc.desktop"
+                "$XDG_DATA_HOME/wayland-sessions/$SESSION_ID-mangowc.desktop"
         fi
 
         # SDDM, GDM and LightDM read only the system session directories. A user
@@ -354,7 +414,7 @@ install_session() {
         # starts from a terminal. Say so here instead of at the next reboot.
         _dm_entry=""
         for _d in /usr/local/share/wayland-sessions /usr/share/wayland-sessions; do
-            [ -f "$_d/canopy.desktop" ] && _dm_entry="$_d/canopy.desktop"
+            [ -f "$_d/$SESSION_ID.desktop" ] && _dm_entry="$_d/$SESSION_ID.desktop"
         done
         if [ -z "$_dm_entry" ]; then
             say ""
@@ -363,8 +423,8 @@ install_session() {
             say "      screen. Install the session entry system-wide to get it there:"
             say "        sudo sh '$PROJECT_DIR/scripts/install.sh'"
             say "      or just the entry:"
-            say "        sudo install -Dm644 '$XDG_DATA_HOME/wayland-sessions/canopy.desktop' \\"
-            say "             /usr/local/share/wayland-sessions/canopy.desktop"
+            say "        sudo install -Dm644 '$XDG_DATA_HOME/wayland-sessions/$SESSION_ID.desktop' \\"
+            say "             /usr/local/share/wayland-sessions/$SESSION_ID.desktop"
         fi
     fi
 }
@@ -558,20 +618,17 @@ seed_assets() {
         run cp -f "$PROJECT_DIR/assets/canopy-mark.svg" \
             "$XDG_DATA_HOME/icons/hicolor/scalable/apps/canopy-mark.svg"
     fi
-    if [ -f "$PROJECT_DIR/assets/canopy.svg" ]; then
-        run mkdir -p "$XDG_DATA_HOME/icons/hicolor/scalable/apps"
-        run cp -f "$PROJECT_DIR/assets/canopy.svg" \
-            "$XDG_DATA_HOME/icons/hicolor/scalable/apps/canopy.svg"
-        if [ "$DRY_RUN" -eq 0 ] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
-            gtk-update-icon-cache -q -t "$XDG_DATA_HOME/icons/hicolor" 2>/dev/null || true
-        fi
+    # One helper for the main icon, shared with the package installers: the bitmap in
+    # the sized directories, and the scalable entry made from that same artwork. A
+    # stale canopy.svg wins over any bitmap a theme can choose, and copying the PNG
+    # into scalable/apps - which this used to do - is the other half of that bug.
+    if [ "$DRY_RUN" -eq 0 ]; then
+        run sh "$PROJECT_DIR/scripts/install-icon.sh" user || true
     fi
     # The launcher widget points at the PNG mark; the vector stays for the menu
     # entry and window icons.
-    if [ -f "$PROJECT_DIR/assets/canopy.png" ]; then
-        run mkdir -p "$XDG_DATA_HOME/icons/hicolor/scalable/apps"
-        run cp -f "$PROJECT_DIR/assets/canopy.png" \
-            "$XDG_DATA_HOME/icons/hicolor/scalable/apps/canopy.png"
+    if [ "$DRY_RUN" -eq 0 ] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        gtk-update-icon-cache -q -t "$XDG_DATA_HOME/icons/hicolor" 2>/dev/null || true
     fi
     # A system install also seeds the desktop-wide defaults used by accounts
     # that have never logged into Canopy before.
@@ -602,15 +659,15 @@ install_mangowc() {
     # network) - otherwise --with-mangowc looks like it did nothing.
     if [ "$is_system" -eq 1 ]; then
         run install -Dm644 "$PROJECT_DIR/config/canopy-session-mangowc.desktop" \
-            /usr/local/share/wayland-sessions/canopy-mangowc.desktop
+            "/usr/local/share/wayland-sessions/$SESSION_ID-mangowc.desktop"
         run install -Dm644 "$PROJECT_DIR/config/mangowc/config.conf" \
-            /usr/local/share/canopy/mangowc/config.conf
+            /usr/local/share/$DATA_NAME/mangowc/config.conf
     else
-        run mkdir -p "$XDG_DATA_HOME/wayland-sessions" "$XDG_DATA_HOME/canopy/mangowc"
+        run mkdir -p "$XDG_DATA_HOME/wayland-sessions" "$XDG_DATA_HOME/$DATA_NAME/mangowc"
         run install -m644 "$PROJECT_DIR/config/canopy-session-mangowc.desktop" \
-            "$XDG_DATA_HOME/wayland-sessions/canopy-mangowc.desktop"
+            "$XDG_DATA_HOME/wayland-sessions/$SESSION_ID-mangowc.desktop"
         run cp -f "$PROJECT_DIR/config/mangowc/config.conf" \
-            "$XDG_DATA_HOME/canopy/mangowc/config.conf"
+            "$XDG_DATA_HOME/$DATA_NAME/mangowc/config.conf"
     fi
 
     # The config MangoWC itself reads, seeded once and never overwritten.
@@ -692,8 +749,8 @@ install_greeter() {
         done
         run install -Dm755 "$PROJECT_DIR/greeter/scripts/canopy-greeter-session" \
             /usr/local/bin/canopy-greeter-session
-        run mkdir -p /usr/local/share/canopy-greeter
-        run cp -a "$PROJECT_DIR/greeter/assets" /usr/local/share/canopy-greeter/assets
+        run mkdir -p /usr/local/share/$DATA_NAME-greeter
+        run cp -a "$PROJECT_DIR/greeter/assets" /usr/local/share/$DATA_NAME-greeter/assets
 
         if [ -d /etc/greetd ]; then
             if [ -f /etc/greetd/config.toml ]; then
@@ -860,10 +917,10 @@ install_helpers() {
     fi
     # Helper copies of the distribution knowledge, so `deps.sh` still works
     # after the release payload has been extracted to a temporary directory.
-    run mkdir -p "$XDG_DATA_HOME/canopy/scripts"
+    run mkdir -p "$XDG_DATA_HOME/$DATA_NAME/scripts"
     for f in lib-distro.sh deps.sh build-release.sh uninstall.sh; do
         [ -f "$PROJECT_DIR/scripts/$f" ] || continue
-        run cp -f "$PROJECT_DIR/scripts/$f" "$XDG_DATA_HOME/canopy/scripts/$f"
+        run cp -f "$PROJECT_DIR/scripts/$f" "$XDG_DATA_HOME/$DATA_NAME/scripts/$f"
     done
 }
 
@@ -903,6 +960,15 @@ verify_install() {
             _fail=$((_fail + 1))
             return
         fi
+        # Never execute the compositor or the shell while somebody is using a
+        # session. `canopywc --version` is harmless on its own, but the same
+        # binary is what a session runs: a nested or seat-taking start from an
+        # installer has talked people's desktops out from under them. Presence
+        # plus a clean `ldd` is the whole check when a session is live.
+        if [ -n "${WAYLAND_DISPLAY:-}" ] || pgrep -x canopywc >/dev/null 2>&1; then
+            say "  ok    $_label present (not started: a session is live)"
+            return
+        fi
         if ! "$_bin" --version >/dev/null 2>&1 && ! "$_bin" -v >/dev/null 2>&1; then
             say "  BROKEN $_label - will not start"
             _fail=$((_fail + 1))
@@ -914,28 +980,28 @@ verify_install() {
     say ""
     say "verifying the install:"
     if [ "$is_system" -eq 1 ]; then
-        _check "shell binary" /usr/local/bin/canopy
-        _check "runtime assets" /usr/local/share/canopy/assets
-        _check "session entry" /usr/local/share/wayland-sessions/canopy.desktop
+        _check "shell binary" "/usr/local/bin/$SHELL_BIN"
+        _check "runtime assets" /usr/local/share/$DATA_NAME/assets
+        _check "session entry" "/usr/local/share/wayland-sessions/$SESSION_ID.desktop"
         _check "session launcher" /usr/local/bin/canopy-session
-        _check "default config" /usr/local/share/canopy/config.toml
+        _check "default config" /usr/local/share/$DATA_NAME/config.toml
         _check "desktop entry" /usr/local/share/applications/dev.canopy.Canopy.desktop
         _check "portal config" /usr/local/share/xdg-desktop-portal/canopy-portals.conf
         _check "window theme" /usr/share/themes/canopy
-        _check "icon font" /usr/local/share/canopy/assets/fonts/canopy-tabler.ttf
+        _check "icon font" /usr/local/share/$DATA_NAME/assets/fonts/canopy-tabler.ttf
         _check "wallpaper" /usr/local/share/backgrounds/canopy-wallpaper.png
         [ "$WITH_GREETER" -eq 1 ] && _check "greeter" /usr/local/bin/canopy-greeter-session
         if [ "$WITH_MANGOWC" -eq 1 ]; then
-            _check "mangowc session" /usr/local/share/wayland-sessions/canopy-mangowc.desktop
-            _check "mangowc config" /usr/local/share/canopy/mangowc/config.conf
+            _check "mangowc session" "/usr/local/share/wayland-sessions/$SESSION_ID-mangowc.desktop"
+            _check "mangowc config" /usr/local/share/$DATA_NAME/mangowc/config.conf
         fi
     else
         _check "shell binary" "$HOME/.local/bin/canopy"
-        _check "runtime assets" "$XDG_DATA_HOME/canopy/assets"
+        _check "runtime assets" "$XDG_DATA_HOME/$DATA_NAME/assets"
         _check "session launcher" "$HOME/.local/bin/canopy-session"
         _check "user config" "$XDG_CONFIG_HOME/canopy/config.toml"
         _check "compositor binary" "$HOME/.local/bin/canopywc"
-        _check "compositor config" "$XDG_DATA_HOME/canopy/compositor.toml"
+        _check "compositor config" "$XDG_DATA_HOME/$DATA_NAME/compositor.toml"
         _check "icon theme alias" "$XDG_DATA_HOME/icons/canopy/index.theme"
         _check "theme" "$XDG_DATA_HOME/themes/canopy"
         _check "fonts" "$XDG_DATA_HOME/fonts/canopy/SpaceGrotesk-Regular.ttf"
@@ -953,7 +1019,7 @@ verify_install() {
     # it: every display manager ignores $XDG_DATA_HOME/wayland-sessions.
     _dm_entry=""
     for _d in /usr/local/share/wayland-sessions /usr/share/wayland-sessions; do
-        [ -f "$_d/canopy.desktop" ] && _dm_entry="$_d/canopy.desktop"
+        [ -f "$_d/$SESSION_ID.desktop" ] && _dm_entry="$_d/$SESSION_ID.desktop"
     done
     if [ -n "$_dm_entry" ]; then
         say "  ok    display-manager session ($_dm_entry)"

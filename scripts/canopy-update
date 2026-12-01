@@ -14,6 +14,18 @@
 #   CANOPY_UPDATE_SOURCE=github|site
 set -eu
 
+# Which product this install is. A release payload records it in ./PRODUCT, and
+# build-release.sh stamps the same value into this script at packaging time (an
+# unmodified checkout still carries the literal @@PRODUCT@@). Without it, a
+# Canopy-Go install would ask for the newest `canopy-*.run` and replace Shade-Go
+# with the other shell.
+PRODUCT="${CANOPY_PRODUCT:-@@PRODUCT@@}"
+case "$PRODUCT" in canopy|canopy-go) ;; *) PRODUCT=canopy ;; esac
+case "$PRODUCT" in
+    canopy)    NAME="Canopy" ;;
+    canopy-go) NAME="Canopy-Go" ;;
+esac
+
 GH_REPO="${CANOPY_REPO:-xytrolabs/canopy}"
 BASE_URL="${CANOPY_BASE_URL:-}"
 SOURCE="${CANOPY_UPDATE_SOURCE:-auto}"
@@ -41,7 +53,7 @@ notify() {
     _title="$1"
     _body="$2"
     if command -v notify-send >/dev/null 2>&1; then
-        notify-send -a Canopy -i software-update-available "$_title" "$_body" 2>/dev/null && return 0
+        notify-send -a "$NAME" -i software-update-available "$_title" "$_body" 2>/dev/null && return 0
     fi
     if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v canopy >/dev/null 2>&1; then
         : # the shell has no send-notification IPC; logging is the fallback
@@ -96,7 +108,7 @@ resolve_mirror() {
     fetch "$_site/releases/latest" "$TMP/latest" 2>/dev/null || return 1
     _name="$(tr -d ' \t\r\n' < "$TMP/latest")"
     [ -n "$_name" ] || return 1
-    LATEST="$(printf '%s' "$_name" | sed 's/^canopy-//; s/\.run$//')"
+    LATEST="$(printf '%s' "$_name" | sed "s/^$PRODUCT-//; s/\.run$//")"
     REL_BASE="$_site/releases"
     return 0
 }
@@ -130,10 +142,10 @@ if [ "$MODE" = "check" ]; then
     fi
     if [ "$NOTIFY" -eq 1 ]; then
         if [ "$UPDATE" = yes ]; then
-            notify "Canopy ${LATEST} is available" \
+            notify "$NAME ${LATEST} is available" \
                 "Installed: ${INSTALLED:-unknown}. Run 'canopy-update apply' to install it."
         else
-            notify "Canopy is up to date" "Installed: ${INSTALLED:-unknown}"
+            notify "$NAME is up to date" "Installed: ${INSTALLED:-unknown}"
         fi
         exit 0
     fi
@@ -185,7 +197,7 @@ canopy_package_owner() {
 SELF_BIN="$(command -v canopy 2>/dev/null || true)"
 if [ -n "$SELF_BIN" ]; then
     if OWNER="$(canopy_package_owner "$SELF_BIN")"; then
-        say "Canopy is installed as the package '$OWNER'."
+        say "$NAME is installed as the package '$OWNER'."
         say ""
         say "  This copy belongs to your package manager, which owns its files and"
         say "  tracks its version. Installing the downloaded release over it would"
@@ -214,12 +226,12 @@ if [ -n "$SELF_BIN" ]; then
     fi
 fi
 if [ "$UPDATE" = no ]; then
-    say "Canopy $INSTALLED is already the latest release."
+    say "$NAME $INSTALLED is already the latest release."
     exit 0
 fi
 
 if [ "$ASSUME_YES" -eq 0 ]; then
-    printf 'Install Canopy %s (currently %s)? [y/N] ' "$LATEST" "${INSTALLED:-unknown}"
+    printf 'Install %s %s (currently %s)? [y/N] ' "$NAME" "$LATEST" "${INSTALLED:-unknown}"
     read -r answer
     case "$answer" in
         y|Y|yes|YES) ;;
@@ -227,7 +239,7 @@ if [ "$ASSUME_YES" -eq 0 ]; then
     esac
 fi
 
-RUN="canopy-$LATEST.run"
+RUN="$PRODUCT-$LATEST.run"
 fetch "$REL_BASE/$RUN" "$TMP/$RUN" || die "could not download $RUN"
 fetch "$REL_BASE/SHA256SUMS" "$TMP/SHA256SUMS" || die "could not download SHA256SUMS"
 
@@ -237,6 +249,6 @@ fetch "$REL_BASE/SHA256SUMS" "$TMP/SHA256SUMS" || die "could not download SHA256
     sha256sum -c expected.sha >/dev/null 2>&1 || die "checksum verification failed"
 )
 
-say "installing Canopy $LATEST..."
+say "installing $NAME $LATEST..."
 sh "$TMP/$RUN"
 say "done. Restart the shell to use it: pkill -x canopy; canopy -d"

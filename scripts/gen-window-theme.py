@@ -26,7 +26,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 # --------------------------------------------------------------------- tokens --
-# Kept in sync with src/theme/builtin_palettes.cpp ("Canopy").
+# Kept in sync with products/canopy-go/src/theme/builtin_palettes.cpp ("Canopy").
 SURFACE = "#16151F"
 SURFACE_VARIANT = "#201E2C"
 ON_SURFACE = "#F2F0F7"

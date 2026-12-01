@@ -13,6 +13,25 @@ shift 2>/dev/null || true
 
 screen_dir() { printf '%s\n' "${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"; }
 
+# Shade answers `qs ipc call capture …` and does the capture itself (a frozen
+# ScreencopyView on an overlay surface), so nothing external is needed. This is
+# tried first: it is Canopy's own stack, and the only path that returns region
+# selection without slurp.
+save_via_shade() {
+    _mode="region"
+    case "$MODE" in
+        screen|full|fullscreen) _mode="fullscreen" ;;
+        window) _mode="window" ;;
+        area|region|annotate) _mode="region" ;;
+    esac
+    _reply="$(qs ipc call capture "$_mode" 2>/dev/null)" || return 1
+    case "$_reply" in
+        *SCREENSHOT*) return 0 ;;
+    esac
+    return 1
+}
+
+# Shade-Go (Canopy-Go) takes the same request through its own CLI.
 save_via_shell() {
     _cmd="screenshot-region"
     case "$MODE" in
@@ -21,7 +40,7 @@ save_via_shell() {
         area|region) _cmd="screenshot-region" ;;
         annotate) _cmd="annotate" ;;
     esac
-    canopy msg "$_cmd" "$@"
+    "$_shell_bin" msg "$_cmd" "$@"
 }
 
 save_via_grim() {
@@ -41,7 +60,19 @@ save_via_grim() {
     printf '%s\n' "$_file"
 }
 
-if command -v canopy >/dev/null 2>&1 && canopy msg log-level-status >/dev/null 2>&1; then
+if save_via_shade; then
+    exit 0
+fi
+
+# Canopy-Go's shell, whichever name it is installed under.
+_shell_bin=""
+for _candidate in canopy-go canopy; do
+    if command -v "$_candidate" >/dev/null 2>&1 && "$_candidate" msg log-level-status >/dev/null 2>&1; then
+        _shell_bin="$_candidate"
+        break
+    fi
+done
+if [ -n "$_shell_bin" ]; then
     if save_via_shell "$@"; then
         exit 0
     fi
