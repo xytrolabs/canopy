@@ -274,8 +274,8 @@ badge = "#7C5CFCFF"
 "XF86AudioPause" = { action = "spawn canopy-ipc call mpris playPause", allow_when_locked = true }
 "XF86AudioNext" = { action = "spawn canopy-ipc call mpris next", allow_when_locked = true }
 "XF86AudioPrev" = { action = "spawn canopy-ipc call mpris previous", allow_when_locked = true }
-"XF86MonBrightnessUp" = { action = "spawn canopy-ipc call brightness increment 5", allow_when_locked = true }
-"XF86MonBrightnessDown" = { action = "spawn canopy-ipc call brightness decrement 5", allow_when_locked = true }
+"XF86MonBrightnessUp" = { action = "spawn canopy-ipc call brightness increment 5 ''", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn canopy-ipc call brightness decrement 5 ''", allow_when_locked = true }
 "XF86KbdBrightnessUp" = { action = "spawn canopy-ipc call kbd-backlight up", allow_when_locked = true }
 "XF86KbdBrightnessDown" = { action = "spawn canopy-ipc call kbd-backlight down", allow_when_locked = true }
 

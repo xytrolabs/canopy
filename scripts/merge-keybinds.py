@@ -118,6 +118,13 @@ SUPERSEDED_ACTIONS = {
 # `canopy-ipc call …`, which resolves the shell from its own install location.
 SUPERSEDED_MARKERS = (
     "qs ipc call ",
+    # The brightness chords passed one argument to a two-argument IPC function, and
+    # Quickshell refuses that with "Too few arguments provided" - so the key pressed,
+    # the compositor ran the command, and nothing happened. The shipped chord passes
+    # the empty device explicitly now. Matched on the old prefix so a chord the user
+    # pointed somewhere else is untouched.
+    "canopy-ipc call brightness increment 5\"",
+    "canopy-ipc call brightness decrement 5\"",
 )
 
 

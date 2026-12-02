@@ -613,6 +613,12 @@ Singleton {
     }
 
     IpcHandler {
+        // Both arguments are required, and that is a QML constraint rather than a
+        // choice: `function increment(step: string, device: string = "")` fails to
+        // compile - "Type annotations on default parameters are not supported" - which
+        // takes the whole service, and with it the brightness UI, out of the shell.
+        // The keybinds therefore pass an empty device, which the functions read as
+        // "every preferred display".
         function set(percentage: string, device: string): string {
             if (!root.brightnessAvailable)
                 return "Brightness control not available";
