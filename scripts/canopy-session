@@ -94,6 +94,17 @@ if [ -f "$SCRIPT_DIR/../PRODUCT" ] && [ -f "$SCRIPT_DIR/../VERSION" ]; then
     esac
 fi
 
+# The payload bundles the libraries canopywc needs, and the compositor finds them
+# through an $ORIGIN/../lib runpath. The bundled libraries themselves need the same
+# treatment to find each other, which the build does with patchelf - and patchelf is
+# not on every build machine, so a payload built without it carried 68 libraries
+# that could not resolve their own dependencies. LD_LIBRARY_PATH covers that case
+# without touching the binaries, and is harmless when the runpaths are already set.
+if [ -d "$SCRIPT_DIR/../lib" ]; then
+    LD_LIBRARY_PATH="$SCRIPT_DIR/../lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export LD_LIBRARY_PATH
+fi
+
 log_note() {
     _log_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
     mkdir -p "$_log_dir" 2>/dev/null || return 0

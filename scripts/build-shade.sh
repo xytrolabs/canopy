@@ -189,7 +189,9 @@ if command -v patchelf >/dev/null 2>&1; then
         patchelf --set-rpath '$ORIGIN' "$lib" 2>/dev/null || true
     done
 else
-    say "   warning: patchelf not found; the bundled libraries will not find each other"
+    # canopy-session exports LD_LIBRARY_PATH=<payload>/lib for exactly this case, so
+    # the payload still runs; the runpaths are simply not baked in.
+    say "   note: patchelf not found; canopy-session will resolve the bundle through LD_LIBRARY_PATH"
 fi
 
 mkdir -p "$DIST"

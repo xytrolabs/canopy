@@ -65,9 +65,16 @@ Singleton {
 
     function action(...words) {
         const binary = CompositorService.isUmbriel ? "canopywc" : "umbriel";
-        Proc.runCommand(null, [binary, "msg", ...words], (output, exitCode) => {
+        // CANOPY_SOCKET is shared: canopywc exports it for its own socket, but the
+        // runtime publishes a socket under the same name, so in a live session it
+        // points at the runtime. `canopywc msg` then talks to the wrong socket and
+        // every action - workspace switching, window focus, DPMS - fails with
+        // "malformed response". Hand the compositor's own socket to the child
+        // explicitly, which works whatever the installed binary prefers.
+        const command = socketPath !== "" ? ["env", "CANOPY_SOCKET=" + socketPath, binary, "msg", ...words] : [binary, "msg", ...words];
+        Proc.runCommand(null, command, (output, exitCode) => {
             if (exitCode !== 0)
-                log.warn(binary, "msg", words.join(" "), "exited with", exitCode);
+                log.warn(binary, "msg", words.join(" "), "exited with", exitCode, output);
         }, 0);
     }
 }

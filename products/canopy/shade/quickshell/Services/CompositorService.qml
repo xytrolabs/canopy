@@ -1967,8 +1967,18 @@ Singleton {
             });
             return;
         case "umbriel":
-            UmbrielService.action("workspace-switch", String(record.idx), "--output", record.output);
-            return;
+            {
+                // `record.idx` is the 1-based workspace index the compositor
+                // publishes. `--output` is only valid with a value: passing an
+                // empty one makes the action parser reject the whole command with
+                // "invalid arguments", which is why clicking a workspace pill did
+                // nothing at all.
+                const words = ["workspace-switch", String(record.idx)];
+                if (record.output)
+                    words.push("--output", record.output);
+                UmbrielService.action(...words);
+                return;
+            }
         }
     }
 

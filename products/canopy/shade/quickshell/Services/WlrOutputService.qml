@@ -85,14 +85,38 @@ Singleton {
         serial = state.serial || 0;
 
         if (outputs.length === 0) {
+            // The compositor publishes its heads asynchronously: a request made
+            // while it is still enumerating them answers with an empty list, and
+            // nothing asks again. That left the display page with no modes to
+            // choose from, so resolution and refresh rate could not be changed at
+            // all. Ask again a few times before accepting "no outputs".
             log.warn("Received empty outputs list");
+            retryEmptyState();
         } else {
+            emptyStateRetries = 0;
             log.debug("Updated with", outputs.length, "outputs, serial:", serial);
             outputs.forEach((output, index) => {
                 log.debug("Output", index, "-", output.name, "enabled:", output.enabled, "mode:", output.currentMode ? output.currentMode.width + "x" + output.currentMode.height + "@" + (output.currentMode.refresh / 1000) + "Hz" : "none");
             });
         }
         stateChanged();
+    }
+
+    property int emptyStateRetries: 0
+    readonly property int maxEmptyStateRetries: 10
+
+    function retryEmptyState() {
+        if (emptyStateRetries >= maxEmptyStateRetries)
+            return;
+        emptyStateRetries++;
+        emptyStateRetryTimer.interval = 200 * emptyStateRetries;
+        emptyStateRetryTimer.restart();
+    }
+
+    Timer {
+        id: emptyStateRetryTimer
+        repeat: false
+        onTriggered: root.requestState()
     }
 
     function getOutput(name) {

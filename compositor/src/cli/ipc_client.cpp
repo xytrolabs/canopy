@@ -21,13 +21,23 @@ namespace mahogany {
 
   namespace {
     std::string resolveSocketPath() {
-      if (const char* sock = std::getenv("CANOPY_SOCKET"); sock != nullptr && sock[0] != '\0') {
+      // CANOPY_SOCKET is shared: canopywc exports it for *its* socket, but the
+      // runtime's backend also publishes a socket under that name. In a real
+      // session CANOPY_SOCKET therefore points at the runtime, not the
+      // compositor, which made every `canopywc msg` fail with "malformed
+      // response" (workspace indicators, config reload, etc.). The compositor
+      // socket is forwarded as CANOPY_COMPOSITOR_SOCKET, so prefer it, then the
+      // derived path, and only fall back to CANOPY_SOCKET as a last resort.
+      if (const char* sock = std::getenv("CANOPY_COMPOSITOR_SOCKET"); sock != nullptr && sock[0] != '\0') {
         return sock;
       }
       const char* runtimeDir = std::getenv("XDG_RUNTIME_DIR");
       const char* waylandDisplay = std::getenv("WAYLAND_DISPLAY");
       if (runtimeDir != nullptr && runtimeDir[0] != '\0' && waylandDisplay != nullptr && waylandDisplay[0] != '\0') {
         return std::string(runtimeDir) + "/canopywc-" + waylandDisplay + ".sock";
+      }
+      if (const char* sock = std::getenv("CANOPY_SOCKET"); sock != nullptr && sock[0] != '\0') {
+        return sock;
       }
       return {};
     }
