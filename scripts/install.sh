@@ -27,7 +27,10 @@ VERSION="$(tr -d ' \t\r\n' < "$PROJECT_DIR/VERSION" 2>/dev/null || echo dev)"
 # source checkout has no such file and is Canopy by definition. The marker picks
 # the session entry's file name, so the two can sit in a display manager side by
 # side instead of one silently overwriting the other's session.
-PRODUCT="$(tr -d ' \t\r\n' < "$PROJECT_DIR/PRODUCT" 2>/dev/null || true)"
+PRODUCT=""
+if [ -f "$PROJECT_DIR/PRODUCT" ]; then
+    PRODUCT="$(tr -d ' \t\r\n' < "$PROJECT_DIR/PRODUCT")"
+fi
 [ -n "$PRODUCT" ] || PRODUCT=canopy
 case "$PRODUCT" in
     canopy|canopy-go) ;;
@@ -39,6 +42,11 @@ case "$PRODUCT" in
 esac
 # Session entry basename: canopy.desktop or canopy-go.desktop.
 SESSION_ID="$PRODUCT"
+# Exported so every helper this installer runs - deps.sh, canopy-host-deps,
+# canopy-session - answers "which desktop is this?" the same way, instead of each
+# one guessing from a path that may not exist yet.
+CANOPY_PRODUCT="$PRODUCT"
+export CANOPY_PRODUCT
 # The program a display manager runs, named after the product exactly like every
 # other binary: canopy-session for this desktop, canopy-go-session for Canopy-Go.
 SESSION_BIN="$PRODUCT-session"
@@ -102,7 +110,10 @@ ensure_dependencies() {
     [ "${CANOPY_SKIP_DEPS:-0}" = "1" ] && return 0
 
     _missing=""
-    for b in canopywc canopy; do
+    # The shell's name follows the product: canopy for Shade, canopy-go for
+    # Shade-Go. Checking for a hardcoded "canopy" made every Canopy-Go install
+    # report its own shell as missing and then try to install a package for it.
+    for b in canopywc "$SHELL_BIN"; do
         _bin="$(command -v "$b" 2>/dev/null || true)"
         if [ -z "$_bin" ]; then
             _missing="$_missing $b"
@@ -128,16 +139,45 @@ ensure_dependencies() {
         _missing="$_missing mesa"
     fi
 
+    # Shade runs on quickshell, which cannot be bundled (it is a Qt program that
+    # has to match the host's Qt). Shade-Go is a native binary and needs nothing
+    # of the sort, so asking for it there would be a dependency that does not
+    # exist - and on every distribution but Arch the package name does not exist
+    # either, which is what made the install fail outside Arch.
+    if [ "$PRODUCT" = "canopy" ] && ! command -v qs >/dev/null 2>&1; then
+        _missing="$_missing quickshell"
+    fi
+
     [ -n "$_missing" ] || return 0
 
     say "missing runtime pieces:$_missing"
     if [ "$DRY_RUN" -eq 1 ]; then
         say "would install:"
         canopy_install_hint runtime | sed 's/^/  /'
+        [ "$PRODUCT" = "canopy" ] && canopy_install_hint shade | sed 's/^/  /'
         return 0
     fi
 
+    # Only ask for names this distribution actually carries. `apt-get install -y`
+    # aborts the whole transaction on one unknown name and `dnf
+    # --skip-unavailable` silently drops it and reports success; both turn a
+    # missing package into a failed install. Filter, install what is left, and
+    # name what was skipped.
     _pkgs="$(canopy_pkgs runtime)"
+    _pkgs="$(canopy_pkgs_available "$_pkgs" | tr '\n' ' ')"
+    if [ "$PRODUCT" = "canopy" ]; then
+        _shade_pkgs="$(canopy_pkgs shade)"
+        _shade_pkgs="$(canopy_pkgs_available "$_shade_pkgs" | tr '\n' ' ')"
+        _pkgs="$_pkgs $_shade_pkgs"
+    fi
+    _pkgs="$(printf '%s' "$_pkgs" | tr -s ' ' | sed 's/^ *//; s/ *$//')"
+
+    if [ -z "$_pkgs" ]; then
+        say "no package names for this distribution; install these programs yourself:"
+        say "  $_missing"
+        return 0
+    fi
+
     if [ "$is_system" -eq 1 ]; then
         _sudo=""
     else
@@ -149,7 +189,7 @@ ensure_dependencies() {
     _rc=0
     case "$(canopy_family)" in
         arch)   $_sudo pacman -S --needed --noconfirm $_pkgs || _rc=$? ;;
-        fedora) $_sudo dnf install -y --skip-unavailable $_pkgs || _rc=$? ;;
+        fedora) $_sudo dnf install -y $_pkgs || _rc=$? ;;
         debian) $_sudo apt-get update || _rc=$?; [ "$_rc" -ne 0 ] || $_sudo apt-get install -y $_pkgs || _rc=$? ;;
         suse)   $_sudo zypper install -y $_pkgs || _rc=$? ;;
         *) say "unknown distribution - install these yourself: $_pkgs" >&2; return 0 ;;
@@ -197,9 +237,15 @@ seed_effects_gallery() {
 # ---------------------------------------------------------------- binary -----
 install_binary() {    # A release payload keeps the shell in bin/ so its $ORIGIN/../lib rpath finds the
     # bundled lib/; a source checkout or build directory has it at the root.
-    _shell="$BUILD_DIR/canopy"
-    [ -x "$_shell" ] || _shell="$BUILD_DIR/bin/canopy"
+    #
+    # The product's own name is tried first. A Canopy-Go payload carries
+    # bin/canopy-go and a root symlink of the same name, and nothing called
+    # "canopy" at all, so a lookup that started with the flagship's name found
+    # nothing and the install stopped with "no canopy binary found".
+    _shell="$BUILD_DIR/$SHELL_BIN"
     [ -x "$_shell" ] || _shell="$BUILD_DIR/bin/$SHELL_BIN"
+    [ -x "$_shell" ] || _shell="$BUILD_DIR/canopy"
+    [ -x "$_shell" ] || _shell="$BUILD_DIR/bin/canopy"
     if [ "$is_system" -eq 1 ]; then
         if [ -x "$_shell" ]; then
             # A release payload carries a finished binary, not a meson build tree, so
@@ -221,8 +267,14 @@ install_binary() {    # A release payload keeps the shell in bin/ so its $ORIGIN
                 run mkdir -p /usr/local/bin /usr/local/share/$DATA_NAME /usr/local/lib
                 # Which desktop this is, at a name that does not depend on the
                 # answer: canopy-session reads it to pick -go paths.
+                #
+                # Written twice on purpose. The product's own directory is the one
+                # that can never be wrong; the shared canopy/ path is what a bare
+                # `canopy-session` falls back to once the payload is gone, and it
+                # names whichever product was installed last.
                 run mkdir -p /usr/local/share/canopy
                 if [ "$DRY_RUN" -eq 0 ]; then
+                    printf '%s\n' "$PRODUCT" > /usr/local/share/$DATA_NAME/PRODUCT
                     printf '%s\n' "$PRODUCT" > /usr/local/share/canopy/PRODUCT
                 fi
                 run install -m755 "$_shell" /usr/local/bin/$SHELL_BIN
@@ -247,6 +299,9 @@ install_binary() {    # A release payload keeps the shell in bin/ so its $ORIGIN
         run mkdir -p "$HOME/.local/bin" "$XDG_DATA_HOME/$DATA_NAME" "$HOME/.local/lib"
         run mkdir -p "$XDG_DATA_HOME/canopy"
         if [ "$DRY_RUN" -eq 0 ]; then
+            # Both paths, for the same reason as the system install: the product's
+            # own directory is authoritative, the shared one is the fallback.
+            printf '%s\n' "$PRODUCT" > "$XDG_DATA_HOME/$DATA_NAME/PRODUCT"
             printf '%s\n' "$PRODUCT" > "$XDG_DATA_HOME/canopy/PRODUCT"
         fi
         # The binary's RUNPATH is $ORIGIN/../lib, which for ~/.local/bin/canopy is
@@ -932,8 +987,13 @@ install_helpers() {
     fi
     # Helper copies of the distribution knowledge, so `deps.sh` still works
     # after the release payload has been extracted to a temporary directory.
+    #
+    # canopy-host-deps is in this list because deps.sh runs it: without the copy,
+    # an installed `deps.sh plan` printed "No such file or directory" and then
+    # reported every host dependency as satisfied, because the checker that would
+    # have found them was the missing file.
     run mkdir -p "$XDG_DATA_HOME/$DATA_NAME/scripts"
-    for f in lib-distro.sh deps.sh build-release.sh uninstall.sh; do
+    for f in lib-distro.sh deps.sh canopy-host-deps build-release.sh uninstall.sh; do
         [ -f "$PROJECT_DIR/scripts/$f" ] || continue
         run cp -f "$PROJECT_DIR/scripts/$f" "$XDG_DATA_HOME/$DATA_NAME/scripts/$f"
     done
@@ -1011,7 +1071,7 @@ verify_install() {
             _check "mangowc config" /usr/local/share/$DATA_NAME/mangowc/config.conf
         fi
     else
-        _check "shell binary" "$HOME/.local/bin/canopy"
+        _check "shell binary" "$HOME/.local/bin/$SHELL_BIN"
         _check "runtime assets" "$XDG_DATA_HOME/$DATA_NAME/assets"
         _check "session launcher" "$HOME/.local/bin/$SESSION_BIN"
         _check "user config" "$XDG_CONFIG_HOME/canopy/config.toml"
@@ -1024,10 +1084,10 @@ verify_install() {
     # The two binaries the session actually executes.
     if [ "$is_system" -eq 1 ]; then
         _check_runs /usr/local/bin/canopywc "compositor"
-        _check_runs /usr/local/bin/canopy "shell"
+        _check_runs "/usr/local/bin/$SHELL_BIN" "shell"
     else
         _check_runs "$HOME/.local/bin/canopywc" "compositor"
-        _check_runs "$HOME/.local/bin/canopy" "shell"
+        _check_runs "$HOME/.local/bin/$SHELL_BIN" "shell"
     fi
 
     # The session entry the display manager reads. A user install cannot provide
@@ -1094,8 +1154,8 @@ else
     say "Canopy $VERSION installed for $(id -un)."
     say "Start it:  $SESSION_BIN"
     say "Nested:    $SESSION_BIN --nested   (inside a running Wayland session)"
-    if [ -x /usr/local/bin/canopy ] && [ -x "$HOME/.local/bin/canopy" ] \
-       && [ "/usr/local/bin/canopy" -nt "$HOME/.local/bin/canopy" ]; then
-        say "note: /usr/local/bin/canopy shadows ~/.local/bin on PATH; run 'sudo sh scripts/install.sh' to refresh it"
+    if [ -x "/usr/local/bin/$SHELL_BIN" ] && [ -x "$HOME/.local/bin/$SHELL_BIN" ] \
+       && [ "/usr/local/bin/$SHELL_BIN" -nt "$HOME/.local/bin/$SHELL_BIN" ]; then
+        say "note: /usr/local/bin/$SHELL_BIN shadows ~/.local/bin on PATH; run 'sudo sh scripts/install.sh' to refresh it"
     fi
 fi

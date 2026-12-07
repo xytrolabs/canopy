@@ -99,6 +99,45 @@ mkdir -p "$STAGE/share/canopy/host-deps"
 install -m644 "$PROJECT_DIR/scripts/lib-distro.sh" "$STAGE/share/canopy/host-deps/lib-distro.sh"
 install -m755 "$PROJECT_DIR/scripts/canopy-host-deps" "$STAGE/share/canopy/host-deps/canopy-host-deps"
 
+# ── Shared desktop payload ───────────────────────────────────────────────────
+# The same trees the Canopy-Go payload carries, staged here too. They were missing
+# from this payload entirely, which had three visible consequences:
+#
+#   * install-icon.sh looks for assets/canopy.png and exits 1 when it is absent, so
+#     a flagship install had no icon at all - the launcher, the dock and the window
+#     list all fell back to a generic placeholder.
+#   * no wallpapers, no bundled fonts, no .desktop entries: the desktop started
+#     with whatever the distribution happened to provide.
+#   * build-xpkg.sh reads this layout (assets/, config/, compositor/, scripts/) and
+#     refused to package the flagship, which is why the canopy xpkg sat at
+#     2026.11.28.6 while canopy-go moved on.
+#
+# Staging them here rather than teaching the packager to reach into the source tree
+# means the package is built from exactly what the .run installer installs.
+cp -a "$PROJECT_DIR"/assets/. "$STAGE/assets/"
+cp -a "$PROJECT_DIR"/config/. "$STAGE/config/"
+
+# The compositor also lives at compositor/canopywc, which is where the xpkg builder
+# and the Canopy-Go payload both expect it. bin/canopywc stays: the session launcher
+# and the keybinds resolve it from PATH.
+mkdir -p "$STAGE/compositor"
+install -m755 "$COMPOSITOR" "$STAGE/compositor/canopywc"
+
+# The scripts tree, for the same reason: the packager installs canopy-session,
+# canopy-screenshot and canopy-update from here.
+mkdir -p "$STAGE/scripts"
+for s in canopy-session canopy-screenshot canopy-update canopy-autostart canopy-ipc; do
+    [ -f "$PROJECT_DIR/scripts/$s" ] && install -m755 "$PROJECT_DIR/scripts/$s" "$STAGE/scripts/$s"
+done
+
+# The effect shader gallery. These are the one thing the shell can do that a shell
+# on someone else's compositor cannot, and they used to live only in the source
+# tree: no release carried them and no page mentioned them.
+if [ -d "$PROJECT_DIR/compositor/examples/effects" ]; then
+    mkdir -p "$STAGE/share/effects"
+    cp -a "$PROJECT_DIR"/compositor/examples/effects/. "$STAGE/share/effects/"
+fi
+
 # The shell's backend, built here from the pinned DMS source. Shipping it is what
 # makes the payload self-contained: the launcher runs this binary and never looks
 # for a distribution `dms`.
@@ -178,7 +217,16 @@ ldd "$STAGE/bin/canopywc" 2>/dev/null | awk '/=>/ { print $3 }' | sort -u | whil
         # glibc and the loader: bundling them breaks NSS and dlopen.
         */ld-linux*|*/libc.so*|*/libm.so*|*/libpthread.so*|*/librt.so*|*/libdl.so*|*/libresolv.so*|*/libutil.so*) continue ;;
         # The graphics stack must match the kernel and GPU of the target machine.
-        */libEGL.so*|*/libGLESv2.so*|*/libGLX.so*|*/libGL.so*|*/libwayland-egl.so*|*/libgbm.so*|*/libdrm.so*|*/libvulkan.so*|*/libnvidia*|*/libgallium*|*/libMesa*) continue ;;
+        #
+        # This list has to stay in step with build-release.sh's: it was missing
+        # libGLdispatch, libOpenGL, libglvnd, libGLESv1_CM, _drirc and libLLVM, so
+        # the flagship payload bundled the dispatcher and the xpkg builder refused
+        # it - correctly, because a bundled libglvnd loads a vendor driver built
+        # against a different ABI and the compositor then renders nothing.
+        */libEGL.so*|*/libGLESv2.so*|*/libGLESv1_CM.so*|*/libGLX.so*|*/libGL.so* \
+        |*/libGLdispatch.so*|*/libOpenGL.so*|*/libglvnd.so*|*/libwayland-egl.so* \
+        |*/libgbm.so*|*/libdrm.so*|*/libvulkan.so*|*/_drirc*|*/libnvidia* \
+        |*/libgallium*|*/libMesa*|*/libLLVM*) continue ;;
     esac
     cp -Ln "$lib" "$STAGE/lib/$(basename "$lib")"
 done

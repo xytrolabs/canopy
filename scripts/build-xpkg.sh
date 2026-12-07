@@ -1,15 +1,21 @@
 #!/bin/sh
 # build-xpkg.sh - package Canopy as a .xpkg for xpkg.xytro.site
 #
-#   sh scripts/build-xpkg.sh              # stage + pack into the local xpkg repo
-#   sh scripts/build-xpkg.sh --index      # ... and re-sign the index
-#   sh scripts/build-xpkg.sh --upload     # ... and push to the R2 bucket
+#   sh scripts/build-xpkg.sh                  # package whichever payload is built
+#   sh scripts/build-xpkg.sh --payload shade  # the flagship (Shade)
+#   sh scripts/build-xpkg.sh --payload go     # Canopy-Go (Shade-Go)
+#   sh scripts/build-xpkg.sh --index          # ... and re-sign the index
+#   sh scripts/build-xpkg.sh --upload         # ... and push to the R2 bucket
 #
-# The payload is the release payload (scripts/build-release.sh), which is the one
-# that carries its own libraries. That is the right choice here: xpkg installs
-# into /opt and is not tied to a distribution's package database, so the target
-# machine may have none of the libraries Canopy needs. The release build already
-# refuses to bundle the GPU driver stack, which is what makes that safe -- a
+# Two products, two payload layouts, one packager:
+#
+#   build-shade   build-shade.sh    Canopy:    bin/canopy-shade + bin/canopy-runtime
+#   dist/stage    build-release.sh  Canopy-Go: bin/canopy-go
+#
+# Both carry their own libraries, which is what makes them safe to install into
+# /opt: xpkg is not tied to a distribution's package database, so the target
+# machine may have none of the libraries Canopy needs. The release builds already
+# refuse to bundle the GPU driver stack, which is what makes that safe -- a
 # bundled libglvnd renders on the machine that built it and on nothing else.
 set -eu
 
@@ -19,20 +25,46 @@ PUBLISHER="${CANOPY_XPKG_PUBLISH:-/home/raf/Desktop/XytroLabs/tools/xytro-repo/x
 STAGE="$PROJECT_DIR/build-xpkg"
 DO_INDEX=0
 DO_UPLOAD=0
+PAYLOAD=""
 
-for arg in "$@"; do
-    case "$arg" in
+while [ $# -gt 0 ]; do
+    case "$1" in
         --index) DO_INDEX=1 ;;
         --upload) DO_INDEX=1; DO_UPLOAD=1 ;;
-        -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-        *) echo "unknown option: $arg" >&2; exit 2 ;;
+        --payload) shift; PAYLOAD="${1:-}" ;;
+        --payload=*) PAYLOAD="${1#--payload=}" ;;
+        -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        shade|canopy) PAYLOAD=shade ;;
+        go|canopy-go) PAYLOAD=go ;;
+        *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
+    shift
 done
 
 say() { printf '%s\n' "$*"; }
 
 VERSION="$(tr -d ' \t\r\n' < "$PROJECT_DIR/VERSION")"
-REL="$PROJECT_DIR/dist/stage"
+
+# Pick the payload. An explicit --payload wins; otherwise use whichever layout is
+# present, preferring the flagship, because that is the product the site's
+# `latest` points at.
+if [ -z "$PAYLOAD" ]; then
+    if [ -x "$PROJECT_DIR/build-shade/bin/canopy-shade" ]; then
+        PAYLOAD=shade
+    elif [ -x "$PROJECT_DIR/dist/stage/bin/canopy-go" ]; then
+        PAYLOAD=go
+    else
+        say "error: no payload found" >&2
+        say "       run scripts/build-shade.sh (flagship) or scripts/build-release.sh (Canopy-Go)" >&2
+        exit 1
+    fi
+fi
+
+case "$PAYLOAD" in
+    shade) REL="$PROJECT_DIR/build-shade" ;;
+    go) REL="$PROJECT_DIR/dist/stage" ;;
+    *) say "error: unknown payload '$PAYLOAD' (shade|go)" >&2; exit 2 ;;
+esac
 
 # The signing key and the R2 credentials live in the XytroLabs .env. Sourcing it
 # is how the key path reaches --key; the upload command reads the R2 values
@@ -51,12 +83,23 @@ for need in XPKG_SIGNING_KEY XPKG_PUBLIC_KEY; do
     [ -n "$val" ] || { say "error: $need is not set (expected in $XYTRO_ENV)" >&2; exit 1; }
 done
 
-[ -x "$REL/bin/canopy" ] || [ -x "$REL/bin/canopy-go" ] || {
-    say "error: no release payload at $REL" >&2
-    say "       run scripts/build-release.sh first" >&2
-    exit 1
-}
-[ -x "$REL/compositor/canopywc" ] || {
+# The flagship has no single shell binary: `canopy-shade` is a launcher that runs
+# `canopy-runtime`, which in turn starts Quickshell on the QML tree. Canopy-Go is
+# one executable. Both are "the shell" as far as the package is concerned.
+if [ "$PAYLOAD" = shade ]; then
+    [ -x "$REL/bin/canopy-shade" ] || {
+        say "error: no flagship payload at $REL" >&2
+        say "       run scripts/build-shade.sh first" >&2
+        exit 1
+    }
+else
+    [ -x "$REL/bin/canopy-go" ] || {
+        say "error: no Canopy-Go payload at $REL" >&2
+        say "       run scripts/build-release.sh first" >&2
+        exit 1
+    }
+fi
+[ -x "$REL/compositor/canopywc" ] || [ -x "$REL/bin/canopywc" ] || {
     say "error: the payload has no compositor; a desktop without one will not start" >&2
     exit 1
 }
@@ -96,8 +139,20 @@ mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/share/$DATA_NAME" \
          "$STAGE/etc/xdg/$DATA_NAME" "$STAGE/var/lib" "$STAGE/lib/systemd/user"
 
 # --- binaries -----------------------------------------------------------------
-install -m755 "$REL/bin/$BIN_NAME"      "$STAGE/bin/$BIN_NAME"
-install -m755 "$REL/compositor/canopywc" "$STAGE/bin/canopywc"
+if [ "$PAYLOAD" = shade ]; then
+    # The launcher and the runtime it starts, plus the IPC helper the keybinds call
+    # by name. All three are what "the shell" is on this product.
+    for b in canopy-shade canopy-runtime canopy-ipc; do
+        [ -x "$REL/bin/$b" ] && install -m755 "$REL/bin/$b" "$STAGE/bin/$b"
+    done
+else
+    install -m755 "$REL/bin/$BIN_NAME" "$STAGE/bin/$BIN_NAME"
+fi
+if [ -x "$REL/compositor/canopywc" ]; then
+    install -m755 "$REL/compositor/canopywc" "$STAGE/bin/canopywc"
+else
+    install -m755 "$REL/bin/canopywc" "$STAGE/bin/canopywc"
+fi
 for s in canopy-session canopy-screenshot canopy-update; do
     [ -f "$REL/scripts/$s" ] && install -m755 "$REL/scripts/$s" "$STAGE/bin/$s"
 done
@@ -135,6 +190,25 @@ if [ -d "$REL/share/effects" ]; then
     cp -a "$REL/share/effects" "$STAGE/share/$DATA_NAME/effects"
 fi
 
+# The flagship's shell is a QML tree, not a binary: without it the launcher starts
+# Quickshell on a directory that does not exist and the desktop is a black screen.
+# It ships verbatim, including the vendored DCommon, because the tree is
+# self-contained by design (see PINNED.md).
+if [ "$PAYLOAD" = shade ] && [ -d "$REL/share/canopy/shade" ]; then
+    mkdir -p "$STAGE/share/$DATA_NAME"
+    cp -a "$REL/share/canopy/shade" "$STAGE/share/$DATA_NAME/shade"
+fi
+
+# The helpers the session and the settings pages run by name. They live beside the
+# shell tree in the payload, and the session resolves them relative to itself.
+for f in merge-keybinds.py upgrade-appearance.py ensure-includes.py; do
+    [ -f "$REL/share/canopy/$f" ] && install -m755 "$REL/share/canopy/$f" "$STAGE/share/$DATA_NAME/$f"
+done
+if [ -d "$REL/share/canopy/scripts" ]; then
+    mkdir -p "$STAGE/share/$DATA_NAME/scripts"
+    cp -a "$REL/share/canopy/scripts/." "$STAGE/share/$DATA_NAME/scripts/"
+fi
+
 # Toolkit and desktop-integration trees. These have to sit at share/ top level
 # because the shell, fontconfig, the icon cache and the display manager all look
 # there, not under the package's own share directory.
@@ -168,7 +242,13 @@ done
 
 # --- configuration ------------------------------------------------------------
 install -m644 "$REL/config/canopy/config.toml" "$STAGE/etc/xdg/$DATA_NAME/config.toml"
-install -m644 "$REL/config/compositor.toml"    "$STAGE/etc/xdg/$DATA_NAME/compositor.toml"
+# The flagship ships its own compositor config beside the shell tree (it carries
+# the Shade keybinds); Canopy-Go's is in config/. Prefer whichever the payload has.
+if [ -f "$REL/share/canopy/compositor.toml" ]; then
+    install -m644 "$REL/share/canopy/compositor.toml" "$STAGE/etc/xdg/$DATA_NAME/compositor.toml"
+else
+    install -m644 "$REL/config/compositor.toml" "$STAGE/etc/xdg/$DATA_NAME/compositor.toml"
+fi
 [ -f "$REL/config/mimeapps.list" ] && install -m644 "$REL/config/mimeapps.list" \
     "$STAGE/etc/xdg/mimeapps.list"
 
@@ -187,6 +267,20 @@ install -m755 "$PROJECT_DIR/packaging/xpkg/post-install.sh" "$STAGE/post-install
 mkdir -p "$STAGE/share/$DATA_NAME/host-deps"
 install -m644 "$PROJECT_DIR/scripts/lib-distro.sh" "$STAGE/share/$DATA_NAME/host-deps/lib-distro.sh"
 install -m755 "$PROJECT_DIR/scripts/canopy-host-deps" "$STAGE/share/$DATA_NAME/host-deps/canopy-host-deps"
+
+# Which desktop this package is, at the path the installed scripts look at.
+#
+# Without it an installed package cannot answer "am I Canopy or Canopy-Go?", and
+# the answer decides whether quickshell is a required dependency (Shade needs it,
+# Shade-Go links nothing from Qt) and which shell binary the session starts. The
+# .run payloads carry the marker; the xpkg did not, so an installed Canopy-Go
+# reported itself as Canopy and asked for a package it does not use.
+#
+# Only the product's own directory gets one. /usr/local/share/canopy/PRODUCT is
+# shared, so writing it from both packages would make the two own the same file
+# and the last install would silently relabel the other. canopy_product() walks up
+# from the script that sourced it, which lands in share/<product>/ either way.
+printf '%s\n' "$PRODUCT" > "$STAGE/share/$DATA_NAME/PRODUCT"
 
 # The keybind merge. The .run installer runs it after copying a config; an xpkg
 # install has no such step, so the session runs it instead and this is what it

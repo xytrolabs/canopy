@@ -31,9 +31,23 @@ system) icons="/usr/local/share/icons" ;;
 esac
 
 png=""
-for candidate in "$here/assets/canopy.png" "$here/../assets/canopy.png" \
+# The script lives at three different depths depending on how it was shipped, so
+# the artwork is looked for at each of them rather than assuming one:
+#
+#   <checkout>/scripts/install-icon.sh            -> <checkout>/assets/
+#   <payload>/share/canopy/scripts/install-icon.sh -> <payload>/assets/
+#   <root>/share/canopy/scripts/install-icon.sh    -> <root>/assets/
+#
+# The payload case is the one that broke: `here` is share/canopy, the assets are at
+# the payload root two levels up, and every candidate pointed somewhere else - so a
+# release installed without an icon and printed "no assets/canopy.png found".
+for candidate in "$here/assets/canopy.png" \
+                 "$here/../assets/canopy.png" \
+                 "$here/../../assets/canopy.png" \
+                 "$here/../../../assets/canopy.png" \
                  "$here/../share/canopy/assets/canopy.png" \
-                 "/usr/local/share/canopy/assets/canopy.png"; do
+                 "/usr/local/share/canopy/assets/canopy.png" \
+                 "/usr/local/share/canopy-go/assets/canopy.png"; do
     if [ -f "$candidate" ]; then png="$candidate"; break; fi
 done
 [ -n "$png" ] || { printf 'canopy-icon: no assets/canopy.png found\n' >&2; exit 1; }

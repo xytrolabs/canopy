@@ -35,17 +35,27 @@ SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)"
 # the shell config directory, the compositor config directory, the cache - gets
 # "-go" appended for Canopy-Go, so installing one never adopts the other's files.
 #
-# The payload records which product it is in ./PRODUCT (written at build time);
-# an explicit CANOPY_PRODUCT wins, and anything else is Canopy.
+# Which desktop is this? Three signals, strongest first.
+#
+# 1. The name this script was invoked as. The payload installs it as
+#    canopy-session for Shade and canopy-go-session for Shade-Go, and the session
+#    entry a display manager runs names the product the same way. This is the only
+#    signal that describes what the user actually asked to start.
+# 2. The PRODUCT marker on disk, which describes what is installed.
+# 3. CANOPY_PRODUCT, which describes what is *running* - a Canopy session exports
+#    it, so a Canopy-Go session started from a terminal inside one inherited
+#    canopy and launched Shade instead of Shade-Go.
 product_of() {
-    if [ -n "${CANOPY_PRODUCT:-}" ]; then
-        printf '%s\n' "$CANOPY_PRODUCT"
-        return 0
-    fi
+    case "${0##*/}" in
+        canopy-go-session) printf 'canopy-go\n'; return 0 ;;
+        canopy-session|canopy-shade-session) printf 'canopy\n'; return 0 ;;
+    esac
     for marker in \
         "$SCRIPT_DIR/PRODUCT" \
         "$SCRIPT_DIR/../PRODUCT" \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/canopy-go/PRODUCT" \
         "${XDG_DATA_HOME:-$HOME/.local/share}/canopy/PRODUCT" \
+        /usr/local/share/canopy-go/PRODUCT \
         /usr/local/share/canopy/PRODUCT
     do
         if [ -f "$marker" ]; then
@@ -53,6 +63,10 @@ product_of() {
             return 0
         fi
     done
+    if [ -n "${CANOPY_PRODUCT:-}" ]; then
+        printf '%s\n' "$CANOPY_PRODUCT"
+        return 0
+    fi
     printf 'canopy\n'
 }
 

@@ -70,7 +70,91 @@ canopy_distro_name() {
     printf 'unknown\n'
 }
 
-# canopy_pkgs runtime | build
+# canopy_product -> canopy | canopy-go
+#
+# Two desktops ship from this tree and they do not need the same things: Shade
+# runs on quickshell, Shade-Go is a native binary with no Qt dependency at all.
+# Asking a Canopy-Go install for quickshell is a dependency that does not exist,
+# and on every distribution but Arch the package name does not exist either.
+#
+# The answer comes from the payload's own PRODUCT file, which both builders
+# write, so an installed machine answers the same way the build tree does.
+canopy_product() {
+    # The on-disk marker wins over the environment, deliberately.
+    #
+    # A running Canopy session exports CANOPY_PRODUCT=canopy, and a user who
+    # installs Canopy-Go from a terminal inside that session inherits it. Trusting
+    # the variable first made the Canopy-Go installer believe it was installing
+    # Shade: it looked for a `canopy` binary the payload does not carry, asked for
+    # quickshell, and failed. The payload's own PRODUCT file is the only thing that
+    # actually describes what is being installed.
+    #
+    # The walk starts at CANOPY_PRODUCT_DIR when the caller knows where it lives.
+    # That matters because `$0` is the *sourcing* script, not this file: a caller
+    # that does `. /path/to/lib-distro.sh` from somewhere unrelated would otherwise
+    # walk up from the wrong directory and find another product's marker.
+    _cpr_dir="${CANOPY_PRODUCT_DIR:-}"
+    if [ -z "$_cpr_dir" ]; then
+        _cpr_dir="$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd || printf '.')"
+    fi
+    # The same script lives at three depths:
+    #   <checkout>/scripts/lib-distro.sh              -> <checkout>/PRODUCT
+    #   <payload>/scripts/lib-distro.sh               -> <payload>/PRODUCT
+    #   <payload>/share/canopy/scripts/lib-distro.sh  -> <payload>/PRODUCT
+    # so a fixed number of ".." is wrong for at least one of them.
+    _cpr_i=0
+    while [ "$_cpr_i" -lt 5 ]; do
+        if [ -f "$_cpr_dir/PRODUCT" ]; then
+            _cpr_v="$(tr -d ' \t\r\n' < "$_cpr_dir/PRODUCT")"
+            [ -n "$_cpr_v" ] && { printf '%s\n' "$_cpr_v"; return; }
+        fi
+        _cpr_dir="$(dirname "$_cpr_dir")"
+        _cpr_i=$((_cpr_i + 1))
+    done
+    # An installed machine keeps the marker at a fixed path, because the payload
+    # it came from has been deleted by then. The product-specific directory is
+    # tried before the shared one: the shared path is written by whichever product
+    # was installed last, so it can name the other desktop.
+    for _cpr_f in \
+        /usr/local/share/canopy-go/PRODUCT \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/canopy-go/PRODUCT" \
+        "$HOME/.local/share/canopy-go/PRODUCT" \
+        /usr/local/share/canopy/PRODUCT \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/canopy/PRODUCT" \
+        "$HOME/.local/share/canopy/PRODUCT"
+    do
+        if [ -f "$_cpr_f" ]; then
+            _cpr_v="$(tr -d ' \t\r\n' < "$_cpr_f")"
+            [ -n "$_cpr_v" ] && { printf '%s\n' "$_cpr_v"; return; }
+        fi
+    done
+    # Nothing on disk: an explicit override, then the flagship.
+    if [ -n "${CANOPY_PRODUCT:-}" ]; then
+        printf '%s\n' "$CANOPY_PRODUCT"
+        return
+    fi
+    printf 'canopy\n'
+}
+
+# canopy_pkgs runtime | build | shade | mangowc
+#
+# The runtime list is deliberately SHORT. Every release payload bundles the
+# libraries its binaries link against (67 in the Shade payload, 133 in
+# Canopy-Go's), so naming wlroots, libxkbcommon, libinput, tomlplusplus,
+# sdbus-c++ or libical here only creates a way for the install to fail: the
+# distribution may not carry that exact name, and `apt-get install` aborts the
+# whole transaction when one name in the list is unknown. What is left is what
+# genuinely cannot be bundled:
+#
+#   * the GPU driver stack (mesa, libdrm, libgbm) - must match the running kernel
+#   * the seat daemon (libseat itself is bundled, the daemon is not)
+#   * the portals, which are D-Bus services rather than libraries
+#   * the programs the shell spawns by name (grim, nmcli, wl-copy, ...)
+#
+# `shade` is the extra the Shade shell needs on top of that: quickshell, the QML
+# engine it runs on. It is packaged on Arch and nowhere else, so on the other
+# families it is empty and the caller reports how to build it instead of asking
+# the package manager for a name that does not exist.
 canopy_pkgs() {
     _cp_family="$(canopy_family)"
     _cp_role="${1:-runtime}"
@@ -80,12 +164,12 @@ canopy_pkgs() {
         arch:runtime)
             # libseat is provided by seatd on Arch, not by a package called
             # "libseat": naming it directly breaks the install.
-            #
-            # quickshell is on the list because it is the one runtime piece the
-            # payload cannot carry: `qs` is a Qt binary that has to match the
-            # host's Qt, so the shell links to it instead of bundling it. Without
-            # it the bar loads and draws nothing.
-            printf '%s\n' "wlroots0.20 seatd libdrm libxkbcommon libinput mesa wayland wayland-protocols xorg-xwayland quickshell pipewire wireplumber networkmanager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk tomlplusplus sdbus-cpp libical" ;;
+            printf '%s\n' "seatd libdrm mesa xorg-xwayland pipewire wireplumber networkmanager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk" ;;
+        arch:shade)
+            # quickshell is the one runtime piece the payload cannot carry: `qs`
+            # is a Qt binary that has to match the host's Qt, so the shell links
+            # to it instead of bundling it. Without it the bar draws nothing.
+            printf '%s\n' "quickshell" ;;
         # Optional second session (beta). Install with: install.sh --with-mangowc
         arch:mangowc)
             printf '%s\n' "mangowm" ;;
@@ -94,7 +178,10 @@ canopy_pkgs() {
 
         # -------------------------------------------------------------- fedora
         fedora:runtime)
-            printf '%s\n' "wlroots seatd libdrm libxkbcommon libinput mesa-dri-drivers xorg-x11-server-Xwayland quickshell NetworkManager pipewire wireplumber bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr tomlplusplus sdbus-c++ libical" ;;
+            printf '%s\n' "seatd libdrm mesa-libgbm mesa-dri-drivers xorg-x11-server-Xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+        # Not packaged for Fedora; the caller prints the build-from-source hint.
+        fedora:shade)
+            printf '\n' ;;
         fedora:build)
             printf '%s\n' "meson gcc-c++ just git wayland-devel wayland-protocols-devel libEGL-devel mesa-libGLES-devel freetype-devel fontconfig-devel cairo-devel pango-devel harfbuzz-devel libxkbcommon-devel glib2-devel libsecret-devel libsodium-devel sdbus-cpp-devel pipewire-devel wireplumber-devel pam-devel polkit-devel libcurl-devel libwebp-devel libjxl-devel libsndfile-devel librsvg2-devel libqalculate-devel libxml2-devel md4c-devel tomlplusplus-devel libical-devel json-devel stb_image_resize2-devel stb_image_write-devel jemalloc-devel" ;;
         # MangoWC is not packaged for this family; build it from source.
@@ -103,24 +190,59 @@ canopy_pkgs() {
 
         # -------------------------------------------------------------- debian
         debian:runtime)
-            printf '%s\n' "seatd libseat1 libdrm2 libxkbcommon0 libinput10 libegl1 xwayland quickshell pipewire wireplumber network-manager bluez upower polkitd polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr libtomlplusplus3 libsdbus-c++2 libical3" ;;
+            printf '%s\n' "seatd libdrm2 libgbm1 libegl1 xwayland pipewire wireplumber network-manager bluez upower polkitd polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+        # Not packaged for Debian or Ubuntu; the caller prints the build hint.
+        debian:shade)
+            printf '\n' ;;
         debian:build)
             printf '%s\n' "build-essential meson ninja-build just git libwayland-dev wayland-protocols libegl-dev libgles-dev libfreetype-dev libfontconfig-dev libcairo2-dev libpango1.0-dev libharfbuzz-dev libxkbcommon-dev libglib2.0-dev libsecret-1-dev libsodium-dev libsdbus-c++-dev libpipewire-0.3-dev libwireplumber-0.5-dev libpam0g-dev libpolkit-agent-1-dev libpolkit-gobject-1-dev libcurl4-openssl-dev libwebp-dev libjxl-dev libsndfile1-dev librsvg2-dev libqalculate-dev libxml2-dev libmd4c-dev libtomlplusplus-dev libical-dev nlohmann-json3-dev libstb-dev libjemalloc-dev" ;;
+        debian:mangowc)
+            printf '\n' ;;
 
         # ---------------------------------------------------------------- suse
         suse:runtime)
-            printf '%s\n' "seatd libseat1 libdrm2 libxkbcommon0 libinput10 Mesa-libEGL1 xwayland quickshell pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr tomlplusplus sdbus-c++ libical3" ;;
+            printf '%s\n' "seatd libdrm2 libgbm1 Mesa-libEGL1 xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+        # Not packaged for openSUSE; the caller prints the build hint.
+        suse:shade)
+            printf '\n' ;;
         suse:build)
             printf '%s\n' "meson gcc-c++ just git wayland-devel wayland-protocols-devel Mesa-libEGL-devel Mesa-libGLESv2-devel freetype2-devel fontconfig-devel cairo-devel pango-devel harfbuzz-devel libxkbcommon-devel glib2-devel libsecret-devel libsodium-devel sdbus-cpp-devel pipewire-devel wireplumber-devel pam-devel polkit-devel libcurl-devel libwebp-devel libjxl-devel libsndfile-devel librsvg-devel libqalculate-devel libxml2-devel md4c-devel tomlplusplus-devel libical-devel nlohmann_json-devel stb-devel jemalloc-devel" ;;
         # MangoWC is not packaged for this family; build it from source.
         suse:mangowc)
             printf '\n' ;;
-        debian:mangowc)
-            printf '\n' ;;
 
         *)
             printf '\n' ;;
     esac
+}
+
+# canopy_pkgs_available LIST -> the subset this distribution actually carries.
+#
+# `apt-get install -y a b c` fails as a whole when any one name is unknown, and
+# `dnf install --skip-unavailable` silently drops the unknown ones and then
+# reports success. Both are wrong for an installer: the first refuses to install
+# anything, the second claims it did. Filter first, install what is left, and let
+# the caller say what was skipped.
+canopy_pkgs_available() {
+    _ca_family="$(canopy_family)"
+    for _ca_pkg in $1; do
+        case "$_ca_family" in
+            arch)
+                command -v pacman >/dev/null 2>&1 || { printf '%s\n' "$_ca_pkg"; continue; }
+                pacman -Si "$_ca_pkg" >/dev/null 2>&1 && printf '%s\n' "$_ca_pkg" ;;
+            fedora)
+                command -v dnf >/dev/null 2>&1 || { printf '%s\n' "$_ca_pkg"; continue; }
+                dnf -q info "$_ca_pkg" >/dev/null 2>&1 && printf '%s\n' "$_ca_pkg" ;;
+            debian)
+                command -v apt-cache >/dev/null 2>&1 || { printf '%s\n' "$_ca_pkg"; continue; }
+                apt-cache show "$_ca_pkg" >/dev/null 2>&1 && printf '%s\n' "$_ca_pkg" ;;
+            suse)
+                command -v zypper >/dev/null 2>&1 || { printf '%s\n' "$_ca_pkg"; continue; }
+                zypper -q info "$_ca_pkg" >/dev/null 2>&1 && printf '%s\n' "$_ca_pkg" ;;
+            *)
+                printf '%s\n' "$_ca_pkg" ;;
+        esac
+    done
 }
 
 # canopy_host_deps — what an *installed* package still needs from the host.
@@ -144,8 +266,15 @@ canopy_pkgs() {
 #   required     the desktop is not usable without it
 #   recommended  installed, everything works; missing, one feature is missing
 canopy_host_deps() {
+    # quickshell is only a dependency of Shade. Shade-Go is a native binary that
+    # links nothing from Qt, so listing `qs` as required there would report a
+    # healthy Canopy-Go install as broken and tell the user to install a package
+    # most distributions do not carry.
+    if [ "$(canopy_product)" = "canopy" ]; then
+        printf '%s\n' \
+            "required|qs|quickshell|quickshell|quickshell|quickshell|the QML engine the shell runs on; nothing is drawn without it"
+    fi
     printf '%s\n' \
-        "required|qs|quickshell|quickshell|quickshell|quickshell|the QML engine the shell runs on; nothing is drawn without it" \
         "required|dbus-daemon|dbus|dbus-daemon|dbus|dbus-1|the session bus every service the shell talks to lives on" \
         "recommended|Xwayland|xorg-xwayland|xorg-x11-server-Xwayland|xwayland|xwayland|X11 application support" \
         "recommended|grim|grim|grim|grim|grim|screenshots" \
@@ -197,12 +326,26 @@ canopy_install_cmd() {
 canopy_install_hint() {
     _ih_role="${1:-runtime}"
     _ih_pkgs="$(canopy_pkgs "$_ih_role")"
+    if [ -z "$_ih_pkgs" ]; then
+        case "$_ih_role" in
+            shade)
+                printf '# quickshell is not packaged for %s; build it from source:\n' "$(canopy_family)"
+                printf '#   https://github.com/quickshell-mirror/quickshell\n'
+                printf '# or use Canopy-Go, whose shell is a native binary with no Qt dependency\n' ;;
+            mangowc)
+                printf '# mangowc is not packaged for %s; build it from source:\n' "$(canopy_family)"
+                printf '#   https://github.com/mangowm/mango\n' ;;
+            *)
+                printf '# no package list for %s on %s\n' "$_ih_role" "$(canopy_family)" ;;
+        esac
+        return 0
+    fi
     case "$(canopy_family)" in
         arch) printf 'sudo pacman -S --needed %s\n' "$_ih_pkgs" ;;
         fedora) printf 'sudo dnf install %s\n' "$_ih_pkgs" ;;
         debian) printf 'sudo apt-get install %s\n' "$_ih_pkgs" ;;
         suse) printf 'sudo zypper install %s\n' "$_ih_pkgs" ;;
-        *) printf '# unknown distribution: install labwc and the portals manually\n' ;;
+        *) printf '# unknown distribution: install these yourself: %s\n' "$_ih_pkgs" ;;
     esac
 }
 

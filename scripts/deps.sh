@@ -22,7 +22,14 @@ esac
 
 FAMILY="$(canopy_family)"
 DISTRO="$(canopy_distro_name)"
+PRODUCT="$(canopy_product)"
 RUNTIME="$(canopy_pkgs runtime)"
+# Shade runs on quickshell; Shade-Go is a native binary and needs none of it.
+if [ "$PRODUCT" = "canopy" ]; then
+    _shade_extra="$(canopy_pkgs shade)"
+    [ -n "$_shade_extra" ] && RUNTIME="$RUNTIME $_shade_extra"
+fi
+RUNTIME="$(printf '%s' "$RUNTIME" | tr -s ' ' | sed 's/^ *//; s/ *$//')"
 
 check_bin() { command -v "$1" >/dev/null 2>&1; }
 
@@ -30,9 +37,17 @@ check_bin() { command -v "$1" >/dev/null 2>&1; }
 # distribution is declared once, in lib-distro.sh, and reported by
 # scripts/canopy-host-deps - the same script that ships inside the packages and
 # that `canopy-shade --doctor` runs. Re-listing it here is how the two lists drift.
+#
+# The shell's name follows the product: canopy-shade for Shade, canopy-go for
+# Shade-Go. Listing both made every install report the other desktop's shell as
+# missing, which reads like a broken install and is not.
+case "$PRODUCT" in
+    canopy-go) SHELL_BIN="canopy-go" ;;
+    *)         SHELL_BIN="canopy-shade" ;;
+esac
 MISSING_BIN=""
 PRESENT_BIN=""
-for b in canopywc canopy-shade canopy-go canopy-session; do
+for b in canopywc "$SHELL_BIN" canopy-session; do
     if check_bin "$b"; then PRESENT_BIN="$PRESENT_BIN $b"; else MISSING_BIN="$MISSING_BIN $b"; fi
     if check_bin "$b" && command -v ldd >/dev/null 2>&1; then
         _bin_path="$(command -v "$b")"
@@ -42,6 +57,8 @@ for b in canopywc canopy-shade canopy-go canopy-session; do
 done
 
 HOST_DEPS="$PROJECT_DIR/scripts/canopy-host-deps"
+# An installed copy keeps the checker beside itself, not in a scripts/ directory.
+[ -f "$HOST_DEPS" ] || HOST_DEPS="$PROJECT_DIR/canopy-host-deps"
 host_report() { sh "$HOST_DEPS" "$@"; }
 
 say() { printf '%s\n' "$*"; }
@@ -102,13 +119,24 @@ else
 fi
 
 set -x
+# Only names this distribution actually carries. `apt-get install -y` aborts the
+# whole transaction on one unknown name, and `dnf --skip-unavailable` drops it and
+# reports success; filtering first is the only way both behave.
+INSTALLABLE="$(canopy_pkgs_available "$RUNTIME" | tr '\n' ' ')"
+INSTALLABLE="$(printf '%s' "$INSTALLABLE" | tr -s ' ' | sed 's/^ *//; s/ *$//')"
+if [ -z "$INSTALLABLE" ]; then
+    set +x
+    say "no package names for $FAMILY; install these programs yourself:" >&2
+    say "  $RUNTIME" >&2
+    exit 1
+fi
 case "$FAMILY" in
-    arch) $SUDO pacman -S --needed --noconfirm $RUNTIME ;;
-    fedora) $SUDO dnf install -y --skip-unavailable $RUNTIME ;;
+    arch) $SUDO pacman -S --needed --noconfirm $INSTALLABLE ;;
+    fedora) $SUDO dnf install -y $INSTALLABLE ;;
     debian)
         $SUDO apt-get update
-        $SUDO apt-get install -y $RUNTIME ;;
-    suse) $SUDO zypper install -y $RUNTIME ;;
+        $SUDO apt-get install -y $INSTALLABLE ;;
+    suse) $SUDO zypper install -y $INSTALLABLE ;;
     *)
         set +x
         say "unknown distribution - install these yourself:" >&2

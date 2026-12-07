@@ -124,14 +124,17 @@ while IFS='|' read -r level cmd p_arch p_fedora p_debian p_suse why; do
     add_json "$cmd" "$level" "$pkg" "$why"
 done < "$rows"
 
-# quickshell is the one runtime piece this payload cannot carry: it is a large Qt
-# program that has to be built against the host's own Qt, so "installed" is not the
-# same as "works". Two failures follow from that, and neither is visible in any file
-# to be checked - a package older than the Qt it now runs against, which crashes
+# quickshell is the one runtime piece the Shade payload cannot carry: it is a large
+# Qt program that has to be built against the host's own Qt, so "installed" is not
+# the same as "works". Two failures follow from that, and neither is visible in any
+# file to be checked - a package older than the Qt it now runs against, which crashes
 # part-way and leaves a bar whose widgets are inert, and a package older than the
 # API the shell uses. Ask quickshell itself: pointed at a config that does not exist
 # it prints both facts and exits, without needing a display.
-if command -v qs >/dev/null 2>&1; then
+#
+# Canopy-Go's shell is a native binary that links nothing from Qt, so none of this
+# applies to it: probing there would report a healthy install as broken.
+if [ "$(canopy_product)" = "canopy" ] && command -v qs >/dev/null 2>&1; then
     qs_probe="$(qs -p "${TMPDIR:-/tmp}/canopy-host-deps-no-such-config" 2>&1 | head -n 3 || true)"
     qs_pkg="$(canopy_host_pkg_for "$family" required quickshell quickshell quickshell quickshell)"
     case "$qs_probe" in

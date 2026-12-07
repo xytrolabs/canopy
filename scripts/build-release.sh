@@ -352,8 +352,13 @@ fi
 # Fail loudly and specifically if the payload is malformed, rather than letting a
 # generic error from a deeper script appear after a successful checksum. Test for a
 # regular file, not merely something executable: a dangling symlink must not pass.
-if [ ! -f "$WORKDIR/canopy" ] || [ -L "$WORKDIR/canopy" ]; then
-    echo "error: this payload has no canopy binary; it is not a complete Canopy release." >&2
+#
+# The name is @@BIN@@, not "canopy": Canopy-Go stages bin/canopy-go, and a check
+# written against the flagship's name rejected every Canopy-Go payload as
+# "no canopy binary" even though the binary was right there. That is what made
+# 2026.11.28.x uninstallable.
+if [ ! -f "$WORKDIR/@@BIN@@" ] || [ -L "$WORKDIR/@@BIN@@" ]; then
+    echo "error: this payload has no @@BIN@@ binary; it is not a complete @@NAME@@ release." >&2
     exit 1
 fi
 
@@ -397,27 +402,31 @@ echo "  sh scripts/uninstall.sh      # remove it again"
 if [ "${CANOPY_SKIP_DEPS:-0}" != "1" ] && [ -x "$WORKDIR/scripts/deps.sh" ]; then
     echo ""
     echo ">> checking runtime dependencies"
-    # deps.sh plan always exits 0 (it is a report), so look at what it says rather than
-    # at the status. "missing      : nothing on this machine" is the satisfied case.
-    _deps_report="$(sh "$WORKDIR/scripts/deps.sh" plan 2>/dev/null || true)"
-    if printf '%s\n' "$_deps_report" | grep -q 'missing      : nothing on this machine'; then
-        echo "   all runtime pieces present"
-    else
-        echo "   some runtime pieces are missing."
-        _missing_list="$(printf '%s\n' "$_deps_report" | awk '/^missing      :/ { sub(/^[^:]*: */, ""); print }')"
-        [ -n "$_missing_list" ] && echo "   missing:$_missing_list"
-        if [ "$(id -u)" -eq 0 ] || command -v sudo >/dev/null 2>&1; then
-            printf '   install them now with the system package manager? [Y/n] '
-            read -r _answer </dev/tty 2>/dev/null || _answer=y
-            case "${_answer:-y}" in
-                [Nn]*) echo "   skipped: run 'sh scripts/deps.sh install' yourself." ;;
-                *)     sh "$WORKDIR/scripts/deps.sh" install || {
-                           echo "error: dependency install failed; fix the packages above and re-run." >&2
-                           exit 1
-                       } ;;
-            esac
+    # Ask the host-deps checker, which exits 10 when something genuinely blocks
+    # the desktop. This used to grep deps.sh's report for a line it never printed
+    # ("missing      : nothing on this machine"), so every install - including a
+    # complete one - announced missing pieces and then prompted for a package
+    # manager run. The exit status is the answer; the report is for the user.
+    if [ -x "$WORKDIR/scripts/canopy-host-deps" ]; then
+        _host_report="$(sh "$WORKDIR/scripts/canopy-host-deps" 2>/dev/null || true)"
+        if sh "$WORKDIR/scripts/canopy-host-deps" --required --quiet >/dev/null 2>&1; then
+            echo "   all required runtime pieces present"
         else
-            echo "   install them with: sh scripts/deps.sh install"
+            echo "   some runtime pieces are missing."
+            printf '%s\n' "$_host_report" | sed 's/^/   /'
+            if [ "$(id -u)" -eq 0 ] || command -v sudo >/dev/null 2>&1; then
+                printf '   install them now with the system package manager? [Y/n] '
+                read -r _answer </dev/tty 2>/dev/null || _answer=y
+                case "${_answer:-y}" in
+                    [Nn]*) echo "   skipped: run 'sh scripts/deps.sh install' yourself." ;;
+                    *)     sh "$WORKDIR/scripts/deps.sh" install || {
+                               echo "error: dependency install failed; fix the packages above and re-run." >&2
+                               exit 1
+                           } ;;
+                esac
+            else
+                echo "   install them with: sh scripts/deps.sh install"
+            fi
         fi
     fi
 fi
