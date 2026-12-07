@@ -220,6 +220,11 @@ Column {
         } else if (CompositorService.isHyprland) {
             updated.hyprland = updated.hyprland || {};
             updated.hyprland.inactiveTimeout = value;
+        } else if (CompositorService.isUmbriel) {
+            // Mahogany's own bucket: writing Mango's key here meant the value was
+            // stored, shown, and never applied.
+            updated.umbriel = updated.umbriel || {};
+            updated.umbriel.cursorHideTimeout = value;
         } else {
             updated.mango = updated.mango || {};
             updated.mango.cursorHideTimeout = value;
@@ -1076,6 +1081,8 @@ Column {
                     return SettingsData.cursorSettings.niri?.hideAfterInactiveMs || 0;
                 if (CompositorService.isHyprland)
                     return SettingsData.cursorSettings.hyprland?.inactiveTimeout || 0;
+                if (CompositorService.isUmbriel)
+                    return SettingsData.cursorSettings.umbriel?.cursorHideTimeout || 0;
                 return SettingsData.cursorSettings.mango?.cursorHideTimeout || 0;
             }
             minimum: 0

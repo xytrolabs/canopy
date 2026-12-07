@@ -59,6 +59,12 @@ namespace mahogany {
     // Invisible resize bands stay outside the window's animation capture bounds.
     wlr_scene_tree* m_gripTree = nullptr;
     wlr_scene_rect* m_background = nullptr;
+    // A lighter band across the top of the bar. A single flat fill reads as a
+    // painted strip; a gradient reads as a surface with a light source above it,
+    // which is the whole difference between a 2010 caption and a modern one. Two
+    // rects give that for one extra draw call, where a real gradient would need a
+    // full-width buffer re-rasterised on every resize.
+    wlr_scene_rect* m_sheen = nullptr;
     // One device pixel along the bottom edge of the title bar. Without it the bar's
     // fill and the window's own content meet directly, and on a light client the
     // bar stops reading as a bar at all.
@@ -75,6 +81,9 @@ namespace mahogany {
     std::array<wlr_buffer*, kTitleBarButtonCount> m_iconBuffers{};
     std::array<std::array<float, 4>, kTitleBarButtonCount> m_iconColors{};
     std::array<int, kTitleBarButtonCount> m_iconSizes{};
+    // The maximize button draws a restore glyph while the window is maximized, so
+    // the cached raster has to be keyed on that too.
+    std::array<bool, kTitleBarButtonCount> m_iconMaximized{};
     std::vector<TitleBarButton> m_buttons;
     std::array<wlr_scene_rect*, 4> m_grips{};
     std::shared_ptr<TabLabelCache> m_labels;

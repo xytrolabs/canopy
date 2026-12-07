@@ -31,6 +31,9 @@ namespace mahogany {
       if (m_node != nullptr) {
         wlr_scene_node_set_enabled(&m_node->node, false);
       }
+      if (m_contact != nullptr) {
+        wlr_scene_node_set_enabled(&m_contact->node, false);
+      }
       return;
     }
 
@@ -42,6 +45,16 @@ namespace mahogany {
         return;
       }
       wlr_scene_node_lower_to_bottom(&m_node->node);
+    }
+    // The contact layer: a quarter of the softness and a little darker, so the
+    // window's edge meets the desktop instead of dissolving into the wide blur.
+    const int contactSigma = std::max(2, sigma / 4);
+    if (m_contact == nullptr) {
+      const float initColor[4] = {shadow[0], shadow[1], shadow[2], shadow[3] * m_alpha * 0.55F};
+      m_contact = wlr_scene_shadow_create(parent, 0, 0, 0, static_cast<float>(contactSigma), initColor);
+      if (m_contact != nullptr) {
+        wlr_scene_node_place_above(&m_contact->node, &m_node->node);
+      }
     }
 
     // Node geometry: shadow extends sigma px beyond the decorated box on each side.
@@ -80,6 +93,36 @@ namespace mahogany {
     wlr_scene_shadow_set_clipped_region(m_node, clipped_region{.area = hole, .corners = corners});
 
     wlr_scene_node_set_enabled(&m_node->node, true);
+
+    if (m_contact != nullptr) {
+      const int contactWidth = decWidth + 2 * contactSigma;
+      const int contactHeight = decHeight + 2 * contactSigma;
+      wlr_scene_node_set_position(
+          &m_contact->node, -borderTotal - contactSigma + cfg.offsetX,
+          -borderTotal - contactSigma + cfg.offsetY - topExtension
+      );
+      if (m_contact->width != contactWidth || m_contact->height != contactHeight) {
+        wlr_scene_shadow_set_size(m_contact, contactWidth, contactHeight);
+      }
+      if (m_contact->blur_sigma != static_cast<float>(contactSigma)) {
+        wlr_scene_shadow_set_blur_sigma(m_contact, static_cast<float>(contactSigma));
+      }
+      const float contactColor[4] = {shadow[0], shadow[1], shadow[2], shadow[3] * m_alpha * 0.55F};
+      if (std::memcmp(m_contact->color, contactColor, sizeof(m_contact->color)) != 0) {
+        wlr_scene_shadow_set_color(m_contact, contactColor);
+      }
+      if (m_contact->corner_radius != cornerRadius) {
+        wlr_scene_shadow_set_corner_radius(m_contact, cornerRadius);
+      }
+      const wlr_box contactHole{
+          .x = contactSigma - cfg.offsetX,
+          .y = contactSigma - cfg.offsetY,
+          .width = decWidth,
+          .height = decHeight,
+      };
+      wlr_scene_shadow_set_clipped_region(m_contact, clipped_region{.area = contactHole, .corners = corners});
+      wlr_scene_node_set_enabled(&m_contact->node, true);
+    }
   }
 
   void SurfaceShadow::setEnabled(std::optional<bool> enabled) { m_enabled = enabled; }
@@ -88,18 +131,28 @@ namespace mahogany {
     if (m_node != nullptr) {
       wlr_scene_node_set_enabled(&m_node->node, false);
     }
+    if (m_contact != nullptr) {
+      wlr_scene_node_set_enabled(&m_contact->node, false);
+    }
   }
 
   void SurfaceShadow::setAlpha(float alpha) {
     m_alpha = alpha;
+    const auto& shadow = config().colors.shadow;
     if (m_node != nullptr) {
-      const auto& shadow = config().colors.shadow;
       const float color[4] = {shadow[0], shadow[1], shadow[2], shadow[3] * m_alpha};
       wlr_scene_shadow_set_color(m_node, color);
     }
+    if (m_contact != nullptr) {
+      const float color[4] = {shadow[0], shadow[1], shadow[2], shadow[3] * m_alpha * 0.55F};
+      wlr_scene_shadow_set_color(m_contact, color);
+    }
   }
 
-  void SurfaceShadow::reset() { m_node = nullptr; }
+  void SurfaceShadow::reset() {
+    m_node = nullptr;
+    m_contact = nullptr;
+  }
 
   void SurfaceShadow::setAnimationSource(wlr_scene_node* source) {
     if (m_node != nullptr) {

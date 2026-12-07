@@ -90,6 +90,9 @@ mkdir -p "$STAGE/share/canopy/scripts"
 install -m755 "$PROJECT_DIR/scripts/install-icon.sh" "$STAGE/share/canopy/scripts/install-icon.sh"
 # Carries an improved decoration default to configs seeded by an older release.
 install -m755 "$PROJECT_DIR/scripts/upgrade-appearance.py" "$STAGE/share/canopy/upgrade-appearance.py"
+# Adds the [include.optional] table the settings pages write their fragments into,
+# so an install seeded before those fragments existed still picks them up.
+install -m755 "$PROJECT_DIR/scripts/ensure-includes.py" "$STAGE/share/canopy/ensure-includes.py"
 # The table and the checker travel together so `canopy-shade --doctor`,
 # `canopy-session` and the install hook all read the same list.
 mkdir -p "$STAGE/share/canopy/host-deps"

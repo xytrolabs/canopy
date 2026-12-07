@@ -334,3 +334,20 @@ blur_popups = true
 [[layer_rule]]
 match.namespace = "^canopy-(notification|dock|panel|attached-panel|osd)$"
 blur_optimized = false
+
+# ── Settings fragments ───────────────────────────────────────────────────────
+# The settings pages write what they change into small files beside this one,
+# under canopy/. Optional, so a fresh install with none of them still starts and
+# the defaults above apply until somebody opens a settings page.
+#
+# This is also why the shell can offer input, cursor and window-rule settings on
+# Mahogany at all: it never has to rewrite this file, which belongs to the user.
+[include.optional]
+files = [
+  "./canopy/input.toml",
+  "./canopy/cursor.toml",
+  "./canopy/layout.toml",
+  "./canopy/windowrules.toml",
+  "./canopy/outputs.toml",
+  "./canopy/binds.toml",
+]

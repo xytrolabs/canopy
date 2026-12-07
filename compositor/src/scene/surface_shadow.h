@@ -15,8 +15,13 @@ namespace mahogany {
     std::array<float, 4> color{};
   };
 
-  // Owns the desired-state logic for one SceneFX drop-shadow node. The node is a
-  // child of the owner's scene tree and freed by scene-tree teardown (no destructor).
+  // Owns the desired-state logic for one SceneFX drop-shadow pair. The nodes are
+  // children of the owner's scene tree and freed by scene-tree teardown (no destructor).
+  //
+  // Two layers, not one. A single wide blur is what makes a window look pasted onto
+  // the wallpaper: it has no contact with the surface below it. Modern desktops draw
+  // a tight, darker shadow right at the edge plus a wide, faint one for depth, and the
+  // pair is what reads as "floating above" instead of "grey halo".
   class SurfaceShadow {
   public:
     // contentWidth/Height: toplevel geometry size. borderTotal: decoration ring width drawn outside the content (0 when
@@ -43,6 +48,9 @@ namespace mahogany {
 
   private:
     wlr_scene_shadow* m_node = nullptr;
+    // The tight layer at the window's edge. Derived from the wide one, so it needs
+    // no configuration of its own.
+    wlr_scene_shadow* m_contact = nullptr;
     float m_alpha = 1.0F;
     // Follows appearance.shadow.enabled until an owner overrides it either way.
     std::optional<bool> m_enabled;

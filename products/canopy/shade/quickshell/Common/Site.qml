@@ -11,7 +11,9 @@ Singleton {
     readonly property string repo: "https://github.com/xytrolabs/canopy"
     readonly property string site: "https://xytro.site/canopy"
     readonly property string web: "https://" + domain
-    readonly property string docs: web + "/docs"
+    // Documentation lives in the repository, not on a marketing page: the site has
+    // no /docs route, so every "read the docs" link in the shell was a 404.
+    readonly property string docs: repo + "/tree/main/docs"
     readonly property string api: "https://api.duxlabs.dev"
     readonly property string plugins: "https://plugins." + domain
     readonly property string wallpaperCreator: "https://wallpaper." + domain

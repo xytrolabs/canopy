@@ -135,8 +135,8 @@ Singleton {
     readonly property string canopyFloatingRuleId: "canopy-floating-windows"
     property bool canopyWindowFloatingActive: false
     readonly property string canopyOpaqueRuleId: "canopy-window-opaque"
-    readonly property bool supportsLayoutConfig: isNiri || isHyprland || isMango
-    readonly property bool supportsCursorConfig: isNiri || isHyprland || isMango
+    readonly property bool supportsLayoutConfig: isNiri || isHyprland || isMango || isUmbriel
+    readonly property bool supportsCursorConfig: isNiri || isHyprland || isMango || isUmbriel
     readonly property bool supportsDisplayConfig: isNiri || isHyprland || isMango
     readonly property bool supportsBarAutoHideReveal: isNiri || isHyprland || isMango
     readonly property bool supportsWorkspaces: isNiri || isHyprland || isMango || isUmbriel
@@ -158,8 +158,11 @@ Singleton {
     }
     readonly property bool supportsSmartDock: isNiri || isHyprland || isMango
     readonly property bool supportsNativeOverview: isNiri
-    readonly property bool supportsPointerConfig: isNiri || isHyprland || isMango
-    readonly property bool supportsInputConfig: isNiri || isHyprland || isMango
+    // Mahogany has input.mouse / input.touchpad / input.keyboard / input.cursor in
+    // its config, so the pointer and keyboard pages can drive it the same way they
+    // drive the others - through a fragment the compositor watches.
+    readonly property bool supportsPointerConfig: isNiri || isHyprland || isMango || isUmbriel
+    readonly property bool supportsInputConfig: isNiri || isHyprland || isMango || isUmbriel
 
     readonly property string displayName: {
         switch (compositor) {
@@ -2141,6 +2144,8 @@ Singleton {
                 HyprlandService.generateLayoutConfig(frame);
             if (!frame && root.isMango && typeof MangoService !== "undefined")
                 MangoService.generateLayoutConfig();
+            if (!frame && root.isUmbriel && typeof MahoganyService !== "undefined")
+                MahoganyService.writeLayout();
         }
 
         function onBlurStrengthRefreshNeeded() {
@@ -2154,6 +2159,8 @@ Singleton {
                 HyprlandService.generateInputConfig();
             if (root.isMango && typeof MangoService !== "undefined")
                 MangoService.generateInputConfig();
+            if (root.isUmbriel && typeof MahoganyService !== "undefined")
+                MahoganyService.writeInput();
         }
 
         function onCompositorCursorRefreshNeeded() {
@@ -2169,6 +2176,8 @@ Singleton {
                 MangoService.generateCursorConfig();
                 return;
             }
+            if (root.isUmbriel && typeof MahoganyService !== "undefined")
+                MahoganyService.writeCursor();
         }
     }
 }

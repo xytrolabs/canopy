@@ -368,6 +368,17 @@ var LOCAL_SPEC = {
         def: -1,
         onChange: "updateCompositorLayout"
     },
+    // Mahogany's own overrides. The compositor ships a radius and a border width in
+    // its seeded config; these let the settings pages change them without editing
+    // that file, through the fragment MahoganyService writes.
+    umbrielLayoutRadiusOverride: {
+        def: -1,
+        onChange: "updateCompositorLayout"
+    },
+    umbrielLayoutBorderSize: {
+        def: -1,
+        onChange: "updateCompositorLayout"
+    },
     focusFollowsMouse: {
         def: -1,
         onChange: "updateCompositorInput"
@@ -1047,6 +1058,9 @@ var LOCAL_SPEC = {
                 cursorHideTimeout: 0
             },
             mango: {
+                cursorHideTimeout: 0
+            },
+            umbriel: {
                 cursorHideTimeout: 0
             }
         },

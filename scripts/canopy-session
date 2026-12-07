@@ -654,6 +654,25 @@ if [ "$COMPOSITOR" = "canopywc" ] || [ "$COMPOSITOR" = "umbriel" ]; then
         fi
         break
     done
+    # The settings pages write input, cursor, layout and window-rule changes into
+    # fragments beside the config, because the config itself belongs to the user. A
+    # config seeded before those fragments existed does not include them, so the
+    # writes would go nowhere. Additive and idempotent: it only adds the table and
+    # any fragment the table does not list yet.
+    for _ei in \
+        "$SCRIPT_DIR/ensure-includes.py" \
+        "$SCRIPT_DIR/../share/canopy$PRODUCT_SUFFIX/ensure-includes.py" \
+        "$SCRIPT_DIR/../share/canopy/ensure-includes.py" \
+        "/usr/local/share/canopy/ensure-includes.py"
+    do
+        [ -f "$_ei" ] || continue
+        if command -v python3 >/dev/null 2>&1; then
+            if python3 "$_ei" "$WC_CONFIG" >/dev/null 2>&1; then
+                log_note "settings fragments included from $WC_CONFIG"
+            fi
+        fi
+        break
+    done
     if ! grep -q '^[[:space:]]*autostart[[:space:]]*=' "$WC_CONFIG" 2>/dev/null; then
         if grep -q '^\[general\]' "$WC_CONFIG" 2>/dev/null; then
             sed -i "/^\[general\]/a autostart = [\"$SHELL_BIN\"]" "$WC_CONFIG"

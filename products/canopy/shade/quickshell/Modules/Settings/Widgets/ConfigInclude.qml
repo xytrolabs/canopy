@@ -16,7 +16,12 @@ QtObject {
     property bool fixing: false
 
     readonly property bool compositorSupported: ConfigIncludeResolve.includeSpec(includeKind, CompositorService.compositor) !== null
-    readonly property bool included: status.included === true
+    // Mahogany has no include spec because the shell does not have to repair its
+    // config: MahoganyService writes the fragment directly and the seeded config
+    // already pulls it in through [include.optional]. Treating that as "not
+    // included" left every input and cursor row disabled on Canopy's own
+    // compositor, which is the one place they are supposed to work.
+    readonly property bool included: status.included === true || CompositorService.isUmbriel
     readonly property bool readOnly: CompositorService.isHyprland && !HyprlandService.luaConfigActive
     readonly property string fragmentLabel: "canopy/" + includeKind
 

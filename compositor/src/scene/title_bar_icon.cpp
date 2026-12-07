@@ -6,7 +6,9 @@
 #include <cairo.h>
 
 namespace mahogany {
-  wlr_buffer* renderTitleBarIcon(TitleBarButton button, int pixels, const std::array<float, 4>& color) {
+  wlr_buffer* renderTitleBarIcon(
+      TitleBarButton button, int pixels, const std::array<float, 4>& color, bool maximized
+  ) {
     pixels = std::max(1, pixels);
     cairo_surface_t* surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, pixels, pixels);
     cairo_t* cr = cairo_create(surface);
@@ -23,7 +25,17 @@ namespace mahogany {
       cairo_line_to(cr, 0.25, 0.75);
       break;
     case TitleBarButton::Maximize:
-      cairo_rectangle(cr, 0.25, 0.25, 0.5, 0.5);
+      if (maximized) {
+        // Restore: two offset squares, the back one clipped to its visible corner.
+        cairo_rectangle(cr, 0.22, 0.34, 0.44, 0.44);
+        cairo_move_to(cr, 0.34, 0.34);
+        cairo_line_to(cr, 0.34, 0.22);
+        cairo_line_to(cr, 0.78, 0.22);
+        cairo_line_to(cr, 0.78, 0.66);
+        cairo_line_to(cr, 0.66, 0.66);
+      } else {
+        cairo_rectangle(cr, 0.26, 0.26, 0.48, 0.48);
+      }
       break;
     case TitleBarButton::Minimize:
       cairo_move_to(cr, 0.25, 0.7);

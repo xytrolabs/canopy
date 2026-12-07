@@ -25,6 +25,9 @@ namespace mahogany {
     }
     const float clear[4]{};
     m_background = wlr_scene_rect_create(m_tree, 1, 1, clear);
+    m_sheen = wlr_scene_rect_create(m_tree, 1, 1, clear);
+    if (m_sheen != nullptr)
+      m_sheen->accepts_input = false;
     m_separator = wlr_scene_rect_create(m_tree, 1, 1, clear);
     if (m_separator != nullptr)
       m_separator->accepts_input = false;
@@ -95,7 +98,13 @@ namespace mahogany {
     m_buttons.assign(buttons.begin(), buttons.end());
     redraw();
   }
-  void SsdFrame::setMaximized(bool maximized) { m_maximized = maximized; }
+  void SsdFrame::setMaximized(bool maximized) {
+    if (m_maximized == maximized)
+      return;
+    m_maximized = maximized;
+    // The maximize button becomes a restore button, so its glyph has to be redrawn.
+    updateColors();
+  }
   void SsdFrame::setHovered(SsdFramePart part) {
     if (m_hovered == part)
       return;
@@ -184,8 +193,10 @@ namespace mahogany {
     // on its position, and the renderer copies a buffer within one pixel of that size texel for texel, leaving the
     // symbol half a pixel off center. Twice the resolution makes it resample symmetrically instead.
     const int pixels = static_cast<int>(std::ceil(size * scale)) * (scale == std::floor(scale) ? 1 : 2);
-    if (icon == nullptr || m_iconSizes[index] != pixels || m_iconColors[index] != color) {
-      wlr_buffer* buffer = renderTitleBarIcon(button, pixels, color);
+    const bool maximized = button == TitleBarButton::Maximize && m_maximized;
+    if (icon == nullptr || m_iconSizes[index] != pixels || m_iconColors[index] != color
+        || m_iconMaximized[index] != maximized) {
+      wlr_buffer* buffer = renderTitleBarIcon(button, pixels, color, maximized);
       if (icon == nullptr) {
         icon = wlr_scene_buffer_create(m_tree, buffer);
         if (icon != nullptr)
@@ -202,6 +213,7 @@ namespace mahogany {
       wlr_buffer_drop(buffer);
       m_iconSizes[index] = pixels;
       m_iconColors[index] = color;
+      m_iconMaximized[index] = maximized;
     }
     wlr_scene_buffer_set_dest_size(icon, background->width, background->height);
     wlr_scene_buffer_set_opacity(icon, alpha);
@@ -217,6 +229,19 @@ namespace mahogany {
     const auto& background = m_focused ? colors.background : colors.backgroundUnfocused;
     premultiplied(color, background, m_alpha);
     wlr_scene_rect_set_color(m_background, color);
+    if (m_sheen != nullptr) {
+      // A light source above the window: the top of the bar is lifted towards white
+      // and the lift fades out by the middle. Derived from the bar's own colour, so
+      // it works on a dark theme and on a light one without a second setting.
+      const float luminance = background[0] * 0.2126F + background[1] * 0.7152F + background[2] * 0.0722F;
+      const float lift = luminance < 0.5F ? 0.10F : 0.06F;
+      std::array<float, 4> sheen = background;
+      for (size_t i = 0; i < 3; ++i)
+        sheen[i] += (1.0F - sheen[i]) * lift;
+      sheen[3] = background[3] * 0.55F;
+      premultiplied(color, sheen, m_alpha);
+      wlr_scene_rect_set_color(m_sheen, color);
+    }
     if (m_separator != nullptr) {
       // The focused border colour, barely there: enough to separate the bar from the
       // content, not enough to read as a second border.
@@ -303,6 +328,13 @@ namespace mahogany {
       return;
     }
     place(m_background, {0, -h, g.contentWidth, h});
+    if (m_sheen != nullptr) {
+      // The upper third of the bar, above the fill and below the label.
+      const int sheenHeight = std::max(1, h / 3);
+      place(m_sheen, {0, -h, g.contentWidth, sheenHeight});
+      m_sheen->accepts_input = false;
+      wlr_scene_node_place_above(&m_sheen->node, &m_background->node);
+    }
     if (m_separator != nullptr) {
       // The last row of the bar, in device pixels: at fractional scale a logical pixel
       // would be rounded away on some outputs and doubled on others.
@@ -311,6 +343,11 @@ namespace mahogany {
     }
     const int radius = nestedRadius(g.cornerRadius, g.borderInset);
     wlr_scene_rect_set_corner_radii(m_background, corner_radii_new(zoomed(radius), zoomed(radius), 0, 0));
+    if (m_sheen != nullptr) {
+      // Same top corners as the bar, or the sheen paints square corners over a
+      // rounded bar and the whole frame looks hand-drawn.
+      wlr_scene_rect_set_corner_radii(m_sheen, corner_radii_new(zoomed(radius), zoomed(radius), 0, 0));
+    }
     const auto& style = config().appearance.titleBar;
     const TitleBarLayout parts = titleBarLayout(g.contentWidth, h, style.buttonPosition, visibleButtons());
     const auto drawButton = [&](wlr_scene_rect* button, const std::optional<wlr_box>& slot) {
@@ -345,10 +382,11 @@ namespace mahogany {
       if (m_label == nullptr) {
         m_label = wlr_scene_buffer_create(m_tree, label->buffer);
         m_label->point_accepts_input = rejectInput;
-        wlr_scene_node_place_above(&m_label->node, &m_background->node);
       } else {
         wlr_scene_buffer_set_buffer(m_label, label->buffer);
       }
+      // Above the sheen as well as the fill: the gradient must not wash out the title.
+      wlr_scene_node_place_above(&m_label->node, m_sheen != nullptr ? &m_sheen->node : &m_background->node);
       wlr_scene_buffer_set_dest_size(m_label, std::max(1, zoomed(label->width)), std::max(1, zoomed(label->height)));
       wlr_scene_node_set_position(&m_label->node, zoomed(parts.title.x), zoomed(-h + (h - label->height) / 2));
     }
@@ -386,8 +424,8 @@ namespace mahogany {
         wlr_scene_node_set_position(&copy->node, m_blur->node.x, m_blur->node.y);
       }
     }
-    for (const auto* source : {m_background, m_close, m_maximize, m_minimize}) {
-      if (!source->node.enabled)
+    for (const auto* source : {m_background, m_sheen, m_close, m_maximize, m_minimize}) {
+      if (source == nullptr || !source->node.enabled)
         continue;
       auto* copy = wlr_scene_rect_create(tree, source->width, source->height, source->color);
       copy->accepts_input = false;
