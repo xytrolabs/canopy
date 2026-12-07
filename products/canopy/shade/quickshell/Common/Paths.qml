@@ -177,7 +177,11 @@ Singleton {
         return desktopIconResolver(appId);
     }
 
-    readonly property var canopyAppIds: ["org.quickshell", "dev.canopy.shell", "dev.canopy.shell"]
+    // The shell's own app ids. The second entry is the upstream one: a Canopy
+    // window started by an older build still reports it, and the rebrand replaced
+    // it with a duplicate of the first, so those windows stopped being recognised
+    // as the shell's own.
+    readonly property var canopyAppIds: ["org.quickshell", "dev.canopy.shell", "com.danklinux.dms"]
 
     function isCanopyAppId(appId: string): bool {
         return canopyAppIds.includes(appId);

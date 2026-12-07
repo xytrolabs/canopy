@@ -26,7 +26,7 @@ Item {
     property var externalRules: []
     property var activeWindows: getActiveWindows()
     property string expandedExternalId: ""
-    readonly property string canopyRulesFileName: "canopy/" + (ConfigIncludeResolve.includeSpec("windowrules", CompositorService.compositor)?.fragmentNames[0] ?? "windowrules.lua")
+    readonly property string canopyRulesFileName: "canopy/" + (ConfigIncludeResolve.includeSpec("windowrules", CompositorService.compositor)?.fragmentNames[0] ?? (CompositorService.isUmbriel ? "windowrules.toml" : "windowrules.lua"))
 
     Component.onDestruction: SettingsSearchService.unregisterCard("windowRules")
 
@@ -204,7 +204,7 @@ Item {
 
     function loadWindowRules() {
         const compositor = CompositorService.compositor;
-        if (compositor !== "niri" && compositor !== "hyprland" && compositor !== "mango") {
+        if (compositor !== "niri" && compositor !== "hyprland" && compositor !== "mango" && compositor !== "umbriel") {
             windowRulesInclude.checking = false;
             windowRules = [];
             externalRules = [];

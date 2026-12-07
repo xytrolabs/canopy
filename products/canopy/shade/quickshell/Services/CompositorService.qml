@@ -131,7 +131,9 @@ Singleton {
     readonly property bool workspaceReorderSupported: isNiri
 
     readonly property bool isKnownCompositor: configKey !== ""
-    readonly property bool supportsWindowRules: isNiri || isHyprland || isMango
+    // Mahogany has [[window_rule]] in its config, and the runtime writes them into
+    // the fragment the seeded config includes, so the rules page works here too.
+    readonly property bool supportsWindowRules: isNiri || isHyprland || isMango || isUmbriel
     readonly property string canopyFloatingRuleId: "canopy-floating-windows"
     property bool canopyWindowFloatingActive: false
     readonly property string canopyOpaqueRuleId: "canopy-window-opaque"
@@ -1473,7 +1475,11 @@ Singleton {
     }
 
     function canopyRuleMatchesCurrentAppId(rule) {
-        return (rule.matchCriteria?.appId || "").includes("duxlabs");
+        // The shell's own ids, current and pre-rebrand. Matching on "duxlabs" alone
+        // missed every window this build starts, so the floating and opaque rules
+        // were re-written on every start.
+        const appId = rule.matchCriteria?.appId || "";
+        return appId.includes("dev.canopy.shell") || appId.includes("com.danklinux.dms") || appId.includes("org.quickshell");
     }
 
     function syncCanopyWindowFloatingRule(rules, onDone) {
@@ -1493,6 +1499,8 @@ Singleton {
             MangoService.reloadConfig();
         else if (isHyprland)
             HyprlandService.reloadConfig();
+        // Mahogany watches every file it loaded, includes included, so the write
+        // applies itself. Nothing to call.
     }
 
     function setCanopyRule(id, rule, onDone) {
@@ -1540,12 +1548,18 @@ Singleton {
             actions = {
                 "opacity": 1.0
             };
+        else if (isUmbriel)
+            // Mahogany has no "opaque" flag; a rule that pins opacity to 1 is the
+            // same thing, and it is what the compositor's own rule schema offers.
+            actions = {
+                "opacity": 1.0
+            };
         else
             return;
         setCanopyRule(canopyOpaqueRuleId, {
             "name": "Canopy Window Opaque",
             "matchCriteria": {
-                "appId": "^(dev\\.duxlabs\\.shell|com\\.danklinux\\.canopy)$"
+                "appId": "^(dev\\.canopy\\.shell|com\\.danklinux\\.dms)$"
             },
             "actions": actions
         });

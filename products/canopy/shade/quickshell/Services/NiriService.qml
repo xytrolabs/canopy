@@ -1317,7 +1317,7 @@ layer-rule {${excludeLines}
 }
 
 window-rule {
-    match app-id="^(dev.canopy.shell|dev.canopy.shell|dev.duxlabs.files|dev.duxlabs.calendar)$"
+    match app-id="^(dev.canopy.shell|com.danklinux.dms|dev.duxlabs.files|dev.duxlabs.calendar)$"
     background-effect {
         xray false
     }
