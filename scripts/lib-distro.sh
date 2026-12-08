@@ -61,6 +61,18 @@ canopy_family() {
 }
 
 canopy_distro_name() {
+    # When the family is forced, the name has to follow it. Otherwise a caller
+    # that sets CANOPY_FAMILY=debian to test the Debian path gets Debian package
+    # names in a message that says "on CachyOS", which reads like a bug.
+    if [ -n "${CANOPY_FAMILY:-}" ]; then
+        case "$CANOPY_FAMILY" in
+            arch) printf 'Arch Linux\n'; return ;;
+            fedora) printf 'Fedora\n'; return ;;
+            debian) printf 'Debian\n'; return ;;
+            suse) printf 'openSUSE\n'; return ;;
+            *) printf '%s\n' "$CANOPY_FAMILY"; return ;;
+        esac
+    fi
     if [ -r /etc/os-release ]; then
         # shellcheck disable=SC1091
         . /etc/os-release 2>/dev/null || true
@@ -136,20 +148,24 @@ canopy_product() {
     printf 'canopy\n'
 }
 
-# canopy_pkgs runtime | build | shade | mangowc
+# canopy_pkgs required | optional | runtime | build | shade | mangowc
 #
-# The runtime list is deliberately SHORT. Every release payload bundles the
-# libraries its binaries link against (67 in the Shade payload, 133 in
-# Canopy-Go's), so naming wlroots, libxkbcommon, libinput, tomlplusplus,
-# sdbus-c++ or libical here only creates a way for the install to fail: the
-# distribution may not carry that exact name, and `apt-get install` aborts the
-# whole transaction when one name in the list is unknown. What is left is what
-# genuinely cannot be bundled:
+# The lists are split by what a missing package actually costs:
 #
-#   * the GPU driver stack (mesa, libdrm, libgbm) - must match the running kernel
-#   * the seat daemon (libseat itself is bundled, the daemon is not)
-#   * the portals, which are D-Bus services rather than libraries
-#   * the programs the shell spawns by name (grim, nmcli, wl-copy, ...)
+#   required   the compositor cannot start without it. Deliberately tiny - the
+#              GPU driver stack and the seat daemon - because those are the only
+#              things a release payload genuinely cannot carry. Every name here
+#              is stable across the distributions that ship it.
+#   optional   a feature stops working, the desktop still starts. Portals, the
+#              polkit agent, screenshot tools, the network and audio daemons.
+#              A wrong name here costs a feature, never the install.
+#   runtime    required + optional, for callers that want one list.
+#
+# Everything else the binaries link against is bundled in the payload's lib/
+# (67 libraries in the Shade payload, 133 in Canopy-Go's), so naming wlroots,
+# libxkbcommon, libinput, tomlplusplus, sdbus-c++ or libical here would only
+# create a way for the install to fail on a distribution that spells them
+# differently.
 #
 # `shade` is the extra the Shade shell needs on top of that: quickshell, the QML
 # engine it runs on. It is packaged on Arch and nowhere else, so on the other
@@ -161,10 +177,12 @@ canopy_pkgs() {
 
     case "$_cp_family:$_cp_role" in
         # ---------------------------------------------------------------- arch
-        arch:runtime)
+        arch:required)
             # libseat is provided by seatd on Arch, not by a package called
             # "libseat": naming it directly breaks the install.
-            printf '%s\n' "seatd libdrm mesa xorg-xwayland pipewire wireplumber networkmanager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk" ;;
+            printf '%s\n' "seatd libdrm mesa" ;;
+        arch:optional)
+            printf '%s\n' "xorg-xwayland pipewire wireplumber networkmanager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk" ;;
         arch:shade)
             # quickshell is the one runtime piece the payload cannot carry: `qs`
             # is a Qt binary that has to match the host's Qt, so the shell links
@@ -177,8 +195,10 @@ canopy_pkgs() {
             printf '%s\n' "base-devel meson ninja git wayland wayland-protocols sdbus-cpp libglvnd freetype2 fontconfig cairo pango harfbuzz libxkbcommon glib2 libsecret libsodium pipewire wireplumber polkit pam curl libwebp libjxl libsndfile librsvg libqalculate libxml2 md4c tomlplusplus libical nlohmann-json stb jemalloc" ;;
 
         # -------------------------------------------------------------- fedora
-        fedora:runtime)
-            printf '%s\n' "seatd libdrm mesa-libgbm mesa-dri-drivers xorg-x11-server-Xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+        fedora:required)
+            printf '%s\n' "seatd libdrm mesa-libgbm mesa-libEGL mesa-dri-drivers" ;;
+        fedora:optional)
+            printf '%s\n' "xorg-x11-server-Xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         # Not packaged for Fedora; the caller prints the build-from-source hint.
         fedora:shade)
             printf '\n' ;;
@@ -189,8 +209,17 @@ canopy_pkgs() {
             printf '\n' ;;
 
         # -------------------------------------------------------------- debian
-        debian:runtime)
-            printf '%s\n' "seatd libdrm2 libgbm1 libegl1 xwayland pipewire wireplumber network-manager bluez upower polkitd polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+        debian:required)
+            # libgl1-mesa-dri is the actual GL driver. Without it libEGL loads and
+            # then finds no driver, which looks exactly like a broken compositor.
+            printf '%s\n' "seatd libdrm2 libgbm1 libegl1 libgl1-mesa-dri" ;;
+        debian:optional)
+            # polkit-gnome does not exist in Debian. The agent was
+            # policykit-1-gnome until bullseye and is gone since; lxpolkit is the
+            # one that is actually in the archive, and it is a polkit agent like
+            # any other. Naming the Arch package here is what made a Debian
+            # install fail with "Unable to locate package polkit-gnome".
+            printf '%s\n' "xwayland pipewire wireplumber network-manager bluez upower polkitd lxpolkit grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         # Not packaged for Debian or Ubuntu; the caller prints the build hint.
         debian:shade)
             printf '\n' ;;
@@ -200,8 +229,12 @@ canopy_pkgs() {
             printf '\n' ;;
 
         # ---------------------------------------------------------------- suse
-        suse:runtime)
-            printf '%s\n' "seatd libdrm2 libgbm1 Mesa-libEGL1 xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+        suse:required)
+            # openSUSE has renamed the Mesa driver package more than once; both
+            # spellings are listed and the filter keeps whichever exists.
+            printf '%s\n' "seatd libdrm2 libgbm1 Mesa-libEGL1 Mesa-dri-drivers Mesa-dri" ;;
+        suse:optional)
+            printf '%s\n' "xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         # Not packaged for openSUSE; the caller prints the build hint.
         suse:shade)
             printf '\n' ;;
@@ -210,6 +243,12 @@ canopy_pkgs() {
         # MangoWC is not packaged for this family; build it from source.
         suse:mangowc)
             printf '\n' ;;
+
+        # ------------------------------------------------------------- runtime
+        *:runtime)
+            _cp_req="$(canopy_pkgs required)"
+            _cp_opt="$(canopy_pkgs optional)"
+            printf '%s %s\n' "$_cp_req" "$_cp_opt" | tr -s ' ' | sed 's/^ *//; s/ *$//' ;;
 
         *)
             printf '\n' ;;
@@ -235,7 +274,14 @@ canopy_pkgs_available() {
                 dnf -q info "$_ca_pkg" >/dev/null 2>&1 && printf '%s\n' "$_ca_pkg" ;;
             debian)
                 command -v apt-cache >/dev/null 2>&1 || { printf '%s\n' "$_ca_pkg"; continue; }
-                apt-cache show "$_ca_pkg" >/dev/null 2>&1 && printf '%s\n' "$_ca_pkg" ;;
+                # `apt-cache show` misses virtual packages that a real package
+                # Provides (e.g. a name that only exists as a Provides:). Ask the
+                # resolver instead when the cheap check says no.
+                if apt-cache show "$_ca_pkg" >/dev/null 2>&1; then
+                    printf '%s\n' "$_ca_pkg"
+                elif apt-cache showpkg "$_ca_pkg" 2>/dev/null | grep -q '^Reverse Provides:'; then
+                    printf '%s\n' "$_ca_pkg"
+                fi ;;
             suse)
                 command -v zypper >/dev/null 2>&1 || { printf '%s\n' "$_ca_pkg"; continue; }
                 zypper -q info "$_ca_pkg" >/dev/null 2>&1 && printf '%s\n' "$_ca_pkg" ;;
@@ -243,6 +289,74 @@ canopy_pkgs_available() {
                 printf '%s\n' "$_ca_pkg" ;;
         esac
     done
+}
+
+# canopy_pkg_install LIST [sudo-prefix] -> install what can be installed.
+#
+# The package managers disagree about what one bad name does:
+#
+#   apt-get install -y a b c   refuses the whole transaction
+#   dnf install -y a b c       fails the transaction
+#   zypper install -y a b c    fails the transaction
+#   pacman -S --needed a b c   fails the transaction
+#
+# So a single name a distribution spells differently - polkit-gnome on Debian,
+# quickshell anywhere but Arch - takes the entire install down with it, including
+# the packages that would have worked. That is exactly how a Debian unstable
+# install ended with nothing installed and no desktop.
+#
+# This tries the batch first (one transaction, one dependency resolution, and the
+# output a user expects to see), then falls back to one package at a time so a bad
+# name costs that name and nothing else. Returns 0 when everything went in, 1 when
+# something did not - the caller decides whether that is fatal.
+canopy_pkg_install() {
+    _ci_pkgs="$(printf '%s' "$1" | tr -s ' ' | sed 's/^ *//; s/ *$//')"
+    _ci_sudo="${2:-}"
+    [ -n "$_ci_pkgs" ] || return 0
+
+    # Resolved once: canopy_family re-reads /etc/os-release, and the fallback
+    # below calls this once per package.
+    _ci_family="$(canopy_family)"
+
+    _ci_run() {
+        case "$_ci_family" in
+            arch)   $_ci_sudo pacman -S --needed --noconfirm "$@" ;;
+            fedora) $_ci_sudo dnf install -y "$@" ;;
+            debian) $_ci_sudo apt-get install -y "$@" ;;
+            suse)   $_ci_sudo zypper install -y "$@" ;;
+            *) return 1 ;;
+        esac
+    }
+
+    # One transaction first. Its output is shown, because this is the normal path
+    # and a silent two-minute pause reads like a hang.
+    # shellcheck disable=SC2086
+    if _ci_run $_ci_pkgs; then
+        return 0
+    fi
+
+    # The batch failed. Find out which names are the problem and install the rest
+    # one by one, so one wrong name cannot cost the whole desktop. Output is
+    # captured here: the batch already printed the error, and twenty more copies
+    # of it would bury the summary.
+    printf 'canopy: the batch install failed; retrying one package at a time\n' >&2
+    _ci_failed=""
+    _ci_ok=0
+    for _ci_pkg in $_ci_pkgs; do
+        # shellcheck disable=SC2086
+        if _ci_run "$_ci_pkg" >/dev/null 2>&1; then
+            _ci_ok=$((_ci_ok + 1))
+        else
+            _ci_failed="$_ci_failed $_ci_pkg"
+        fi
+    done
+    if [ -n "$_ci_failed" ]; then
+        printf 'canopy: installed %s package(s); could not install:%s\n' \
+            "$_ci_ok" "$_ci_failed" >&2
+        return 1
+    fi
+    printf 'canopy: installed %s package(s)\n' "$_ci_ok" >&2
+    return 0
 }
 
 # canopy_host_deps — what an *installed* package still needs from the host.
@@ -263,6 +377,12 @@ canopy_pkgs_available() {
 # actually changes behaviour. Package names are only used to build the install
 # command, so a wrong name is a wrong hint, never a wrong diagnosis.
 #
+# A family field may list several names separated by commas, in preference
+# order. The first one the distribution actually carries is used. That is how a
+# package that was renamed or dropped gets covered without a per-release edit:
+# Debian's polkit agent has been policykit-1-gnome, then polkit-gnome, and is
+# now lxpolkit, and only one of those exists at a time.
+#
 #   required     the desktop is not usable without it
 #   recommended  installed, everything works; missing, one feature is missing
 canopy_host_deps() {
@@ -271,8 +391,12 @@ canopy_host_deps() {
     # healthy Canopy-Go install as broken and tell the user to install a package
     # most distributions do not carry.
     if [ "$(canopy_product)" = "canopy" ]; then
+        # quickshell is packaged on Arch and nowhere else. The other families get
+        # an empty package name on purpose: the checker then reports the missing
+        # program without printing an install command that cannot work, and the
+        # caller prints the build-from-source note instead.
         printf '%s\n' \
-            "required|qs|quickshell|quickshell|quickshell|quickshell|the QML engine the shell runs on; nothing is drawn without it"
+            "required|qs|quickshell||||the QML engine the shell runs on; nothing is drawn without it"
     fi
     printf '%s\n' \
         "required|dbus-daemon|dbus|dbus-daemon|dbus|dbus-1|the session bus every service the shell talks to lives on" \
@@ -285,19 +409,59 @@ canopy_host_deps() {
         "recommended|pipewire|pipewire|pipewire|pipewire|pipewire|audio playback and capture" \
         "recommended|wireplumber|wireplumber|wireplumber|wireplumber|wireplumber|audio session policy; sound is silent without it" \
         "recommended|upower|upower|upower|upower|upower|battery state" \
-        "recommended|pkexec|polkit|polkit|pkexec|polkit|administrator prompts from the desktop"
+        "recommended|pkexec|polkit|polkit|lxpolkit,polkit-1-auth-agent,policykit-1-gnome|polkit|administrator prompts from the desktop"
 }
 
 # canopy_host_field FAMILY LINE -> the package name for that family.
 # Kept next to the table so the field order is stated once.
+#
+# A comma list is resolved to the one name this distribution actually carries, so
+# a package that was renamed (Debian's polkit agent) still produces a command that
+# works. An empty field means "no package here" - quickshell outside Arch - and is
+# returned as empty so the caller can print a build hint instead of a command that
+# would fail.
 canopy_host_pkg_for() {
     case "$1" in
-        arch) printf '%s\n' "$3" ;;
-        fedora) printf '%s\n' "$4" ;;
-        debian) printf '%s\n' "$5" ;;
-        suse) printf '%s\n' "$6" ;;
-        *) printf '%s\n' "$3" ;;
+        arch) canopy_pkg_first_available "$3" ;;
+        fedora) canopy_pkg_first_available "$4" ;;
+        debian) canopy_pkg_first_available "$5" ;;
+        suse) canopy_pkg_first_available "$6" ;;
+        *) canopy_pkg_first_available "$3" ;;
     esac
+}
+
+# canopy_qs_pkg -> the quickshell package name, or empty where there is none.
+canopy_qs_pkg() {
+    case "$(canopy_family)" in
+        arch) printf 'quickshell\n' ;;
+        *) printf '\n' ;;
+    esac
+}
+
+# canopy_pkg_first_available "a,b,c" -> the first name this distribution carries.
+#
+# A comma list is a rename history, not a set: exactly one of the names exists on
+# a given release. When nothing can be checked (no package manager, unknown
+# family) the first name is returned, because a hint that names the modern
+# package is more useful than no hint at all.
+canopy_pkg_first_available() {
+    _fa_list="$1"
+    case "$_fa_list" in
+        *,*) ;;
+        *) printf '%s\n' "$_fa_list"; return 0 ;;
+    esac
+    _fa_old_ifs="$IFS"
+    IFS=','
+    for _fa_name in $_fa_list; do
+        IFS="$_fa_old_ifs"
+        if canopy_pkg_available "$_fa_name"; then
+            printf '%s\n' "$_fa_name"
+            return 0
+        fi
+        IFS=','
+    done
+    IFS="$_fa_old_ifs"
+    printf '%s\n' "${_fa_list%%,*}"
 }
 
 # canopy_host_pkgs [required|recommended|all] -> package names, deduplicated.
@@ -309,7 +473,8 @@ canopy_host_pkgs() {
         if [ "$_hp_want" != "all" ] && [ "$_hp_level" != "$_hp_want" ]; then
             continue
         fi
-        canopy_host_pkg_for "$_hp_family" "$_hp_level" "$_hp_arch" "$_hp_fedora" "$_hp_debian" "$_hp_suse"
+        _hp_name="$(canopy_host_pkg_for "$_hp_family" "$_hp_level" "$_hp_arch" "$_hp_fedora" "$_hp_debian" "$_hp_suse")"
+        canopy_pkg_first_available "$_hp_name"
     done
 }
 
@@ -340,6 +505,13 @@ canopy_install_hint() {
         esac
         return 0
     fi
+    # Only names this distribution carries, so the command can be pasted as-is.
+    _ih_pkgs="$(canopy_pkgs_available "$_ih_pkgs" | tr '\n' ' ')"
+    _ih_pkgs="$(printf '%s' "$_ih_pkgs" | tr -s ' ' | sed 's/^ *//; s/ *$//')"
+    [ -n "$_ih_pkgs" ] || {
+        printf '# no %s packages for %s\n' "$_ih_role" "$(canopy_family)"
+        return 0
+    }
     case "$(canopy_family)" in
         arch) printf 'sudo pacman -S --needed %s\n' "$_ih_pkgs" ;;
         fedora) printf 'sudo dnf install %s\n' "$_ih_pkgs" ;;
@@ -425,13 +597,18 @@ if [ "${0##*/}" = "lib-distro.sh" ]; then
     case "${1:-}" in
         family)   canopy_family ;;
         name)     canopy_distro_name ;;
+        product)  canopy_product ;;
+        required) canopy_pkgs required ;;
+        optional) canopy_pkgs optional ;;
         runtime)  canopy_pkgs runtime ;;
         build)    canopy_pkgs build ;;
+        shade)    canopy_pkgs shade ;;
         mangowc)  canopy_pkgs mangowc ;;
         hint)     canopy_install_hint "${2:-runtime}" ;;
         theme)    canopy_icon_theme ;;
         cursor)   canopy_cursor_theme ;;
         available) canopy_pkg_available "${2:?package name}" ;;
-        *) printf 'usage: %s {family|name|runtime|build|mangowc|hint [runtime|build]|theme|cursor|available PKG}\n' "$0" >&2; exit 2 ;;
+        installed) canopy_pkg_installed "${2:?package name}" ;;
+        *) printf 'usage: %s {family|name|product|required|optional|runtime|build|shade|mangowc|hint [role]|theme|cursor|available PKG|installed PKG}\n' "$0" >&2; exit 2 ;;
     esac
 fi

@@ -106,15 +106,105 @@ is_system=0
 # Canopy should not leave the user to discover that portals or the compositor
 # are missing. Missing runtime pieces are installed through the distribution's
 # package manager (scripts/lib-distro.sh knows the names).
+#
+# The payload is already a tarball of everything that can be tarballed: 67
+# libraries in the Shade payload, 133 in Canopy-Go's, all found through
+# $ORIGIN/../lib. So the first question is not "which packages are missing" but
+# "do the binaries actually run". If `ldd` is clean on the payload's own
+# compositor and shell, the required tier is satisfied no matter what the
+# distribution calls its packages, and nothing is installed.
+#
+# Only when a binary really cannot load does the package manager get involved,
+# and then in two tiers:
+#
+#   required   the compositor cannot start without it - the GPU driver stack and
+#              a seat provider. A failure here is a failed install.
+#   optional   a feature stops working, the desktop still starts - portals, the
+#              polkit agent, screenshot tools, the network and audio daemons.
+#              A failure here is a warning, never a failed install.
+#
+# That split is what makes the installer survive a distribution that spells one
+# package differently. Before it, a single unknown name - polkit-gnome on Debian,
+# quickshell anywhere but Arch - aborted the whole apt transaction and the user
+# was left with nothing installed and no desktop.
+
+# payload_binaries_run -> 0 when every binary in the payload loads cleanly.
+#
+# This is the honest test of "are the required dependencies present": it asks the
+# dynamic loader, not the package database. A machine with the libraries installed
+# under names no package list predicted still passes.
+#
+# LD_LIBRARY_PATH is set to the payload's own lib/ for the duration of the check,
+# because that is what canopy-session does at runtime. Without it ldd resolves
+# against the host only, reports every bundled library as missing on a machine
+# that does not happen to have the same versions, and the installer goes off to
+# install packages it does not need - which is the failure this whole function
+# exists to avoid.
+payload_binaries_run() {
+    command -v ldd >/dev/null 2>&1 || return 1
+    _pbr_lib=""
+    for _pbr_candidate in "$BUILD_DIR/lib" "$PROJECT_DIR/lib"; do
+        [ -d "$_pbr_candidate" ] && { _pbr_lib="$_pbr_candidate"; break; }
+    done
+    _pbr_checked=0
+    for _pbr_bin in "$BUILD_DIR/$SHELL_BIN" "$BUILD_DIR/bin/$SHELL_BIN" \
+                    "$BUILD_DIR/canopywc" "$BUILD_DIR/compositor/canopywc"; do
+        [ -f "$_pbr_bin" ] || continue
+        _pbr_checked=$((_pbr_checked + 1))
+        if [ -n "$_pbr_lib" ]; then
+            _pbr_out="$(LD_LIBRARY_PATH="$_pbr_lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+                ldd "$_pbr_bin" 2>/dev/null)"
+        else
+            _pbr_out="$(ldd "$_pbr_bin" 2>/dev/null)"
+        fi
+        if printf '%s\n' "$_pbr_out" | grep -q 'not found'; then
+            return 1
+        fi
+    done
+    # Nothing to check means nothing was proven.
+    [ "$_pbr_checked" -gt 0 ]
+}
+
+# A seat provider is either the seatd daemon or systemd-logind. libseat is
+# bundled and picks whichever it finds at runtime, so requiring seatd on a
+# systemd machine - which is every Debian, Fedora and openSUSE install - asks for
+# a package that is not needed and, on Debian, is not even installed by default.
+seat_provider_present() {
+    canopy_pkg_installed seatd && return 0
+    canopy_pkg_installed libseat1 && return 0
+    canopy_pkg_installed libseat && return 0
+    # logind is part of systemd and is what libseat uses when seatd is absent.
+    [ -S /run/systemd/seats ] && return 0
+    command -v loginctl >/dev/null 2>&1 && return 0
+    return 1
+}
+
 ensure_dependencies() {
     [ "${CANOPY_SKIP_DEPS:-0}" = "1" ] && return 0
+
+    # The payload carries its own libraries. If they all resolve, there is
+    # nothing to install and no package name to get wrong.
+    if payload_binaries_run; then
+        say "the bundled binaries load cleanly; no runtime packages needed"
+        return 0
+    fi
 
     _missing=""
     # The shell's name follows the product: canopy for Shade, canopy-go for
     # Shade-Go. Checking for a hardcoded "canopy" made every Canopy-Go install
     # report its own shell as missing and then try to install a package for it.
+    #
+    # The installed location is checked as well as PATH. install_binary() has
+    # already put the shell in ~/.local/bin by the time this runs, and that
+    # directory is not on PATH in a fresh shell - so a PATH-only check reported
+    # the desktop's own binary as a missing dependency on every user install.
     for b in canopywc "$SHELL_BIN"; do
         _bin="$(command -v "$b" 2>/dev/null || true)"
+        if [ -z "$_bin" ]; then
+            for _cand in "$HOME/.local/bin/$b" "/usr/local/bin/$b"; do
+                [ -x "$_cand" ] && { _bin="$_cand"; break; }
+            done
+        fi
         if [ -z "$_bin" ]; then
             _missing="$_missing $b"
         elif command -v ldd >/dev/null 2>&1; then
@@ -122,22 +212,30 @@ ensure_dependencies() {
             [ -z "$_libs" ] || _missing="$_missing $b(shared:$_libs)"
         fi
     done
-    # Check that the portal packages are actually INSTALLED, not merely
-    # available in the repository. canopy_pkg_available() answers "could I
-    # install this", which is true on a fresh machine that has none of them.
-    for p in xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr; do
-        canopy_pkg_installed "$p" || _missing="$_missing $p"
-    done
 
-    # The compositor needs a working EGL/Mesa stack and a seat provider.
-    # Neither can be bundled in the release payload, so verify both.
-    if ! { canopy_pkg_installed seatd || canopy_pkg_installed libseat1; }; then
-        _missing="$_missing seatd"
+    # The compositor needs a working EGL/Mesa stack and a seat provider. Neither
+    # can be bundled in the release payload, so verify both. These are the only
+    # genuinely blocking host packages.
+    _need_required=0
+    if ! seat_provider_present; then
+        _missing="$_missing seat"
+        _need_required=1
     fi
     if ! canopy_pkg_installed mesa && ! canopy_pkg_installed mesa-dri-drivers \
-       && ! canopy_pkg_installed Mesa-libEGL1; then
+       && ! canopy_pkg_installed Mesa-libEGL1 && ! canopy_pkg_installed libegl1 \
+       && ! canopy_pkg_installed libgl1-mesa-dri; then
         _missing="$_missing mesa"
+        _need_required=1
     fi
+
+    # Portals are D-Bus services, not libraries, so they cannot be bundled. They
+    # are optional in the sense that the desktop starts without them - file
+    # pickers and screen sharing stop working - which is why a failure to install
+    # them is reported and not fatal.
+    _need_optional=0
+    for p in xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr; do
+        canopy_pkg_installed "$p" || { _missing="$_missing $p"; _need_optional=1; }
+    done
 
     # Shade runs on quickshell, which cannot be bundled (it is a Qt program that
     # has to match the host's Qt). Shade-Go is a native binary and needs nothing
@@ -146,6 +244,7 @@ ensure_dependencies() {
     # either, which is what made the install fail outside Arch.
     if [ "$PRODUCT" = "canopy" ] && ! command -v qs >/dev/null 2>&1; then
         _missing="$_missing quickshell"
+        _need_optional=1
     fi
 
     [ -n "$_missing" ] || return 0
@@ -153,67 +252,124 @@ ensure_dependencies() {
     say "missing runtime pieces:$_missing"
     if [ "$DRY_RUN" -eq 1 ]; then
         say "would install:"
-        canopy_install_hint runtime | sed 's/^/  /'
+        canopy_install_hint required | sed 's/^/  /'
+        [ "$_need_optional" -eq 1 ] && canopy_install_hint optional | sed 's/^/  /'
         [ "$PRODUCT" = "canopy" ] && canopy_install_hint shade | sed 's/^/  /'
-        return 0
-    fi
-
-    # Only ask for names this distribution actually carries. `apt-get install -y`
-    # aborts the whole transaction on one unknown name and `dnf
-    # --skip-unavailable` silently drops it and reports success; both turn a
-    # missing package into a failed install. Filter, install what is left, and
-    # name what was skipped.
-    _pkgs="$(canopy_pkgs runtime)"
-    _pkgs="$(canopy_pkgs_available "$_pkgs" | tr '\n' ' ')"
-    if [ "$PRODUCT" = "canopy" ]; then
-        _shade_pkgs="$(canopy_pkgs shade)"
-        _shade_pkgs="$(canopy_pkgs_available "$_shade_pkgs" | tr '\n' ' ')"
-        _pkgs="$_pkgs $_shade_pkgs"
-    fi
-    _pkgs="$(printf '%s' "$_pkgs" | tr -s ' ' | sed 's/^ *//; s/ *$//')"
-
-    if [ -z "$_pkgs" ]; then
-        say "no package names for this distribution; install these programs yourself:"
-        say "  $_missing"
         return 0
     fi
 
     if [ "$is_system" -eq 1 ]; then
         _sudo=""
     else
-        command -v sudo >/dev/null 2>&1 || { say "install these yourself: $_pkgs" >&2; return 0; }
+        if ! command -v sudo >/dev/null 2>&1; then
+            say "install these yourself, then re-run this installer:"
+            canopy_install_hint required | sed 's/^/  /'
+            [ "$_need_optional" -eq 1 ] && canopy_install_hint optional | sed 's/^/  /'
+            # Without sudo nothing can be installed, so only the required set
+            # decides whether this is a failure.
+            [ "$_need_required" -eq 1 ] && return 1
+            return 0
+        fi
         _sudo="sudo"
     fi
 
-    say "installing them now:"
-    _rc=0
+    # Refresh the package index once, before either tier. A stale index is the
+    # other way a name "does not exist": Debian unstable moves fast enough that a
+    # week-old cache can miss a package that is in the archive.
     case "$(canopy_family)" in
-        arch)   $_sudo pacman -S --needed --noconfirm $_pkgs || _rc=$? ;;
-        fedora) $_sudo dnf install -y $_pkgs || _rc=$? ;;
-        debian) $_sudo apt-get update || _rc=$?; [ "$_rc" -ne 0 ] || $_sudo apt-get install -y $_pkgs || _rc=$? ;;
-        suse)   $_sudo zypper install -y $_pkgs || _rc=$? ;;
-        *) say "unknown distribution - install these yourself: $_pkgs" >&2; return 0 ;;
+        debian) $_sudo apt-get update >/dev/null 2>&1 || true ;;
+        fedora) $_sudo dnf -q makecache >/dev/null 2>&1 || true ;;
+        suse)   $_sudo zypper -q refresh >/dev/null 2>&1 || true ;;
     esac
 
-    if [ "$_rc" -ne 0 ]; then
-        say "the package manager reported an error (exit $_rc)." >&2
-        say "install these yourself, then re-run this installer:" >&2
-        canopy_install_hint runtime | sed 's/^/  /' >&2
-        return 1
+    # Required first. A failure here is NOT immediately fatal: the honest test of
+    # "can the compositor start" is whether its libraries resolve, not whether a
+    # package name matched. A distribution that ships the driver under a name no
+    # list predicted still gets a working desktop, and the loader check at the end
+    # of this function is what decides.
+    if [ "$_need_required" -eq 1 ]; then
+        _req_pkgs="$(canopy_pkgs required)"
+        _req_pkgs="$(printf '%s' "$_req_pkgs" | tr -s ' ' | sed 's/^ *//; s/ *$//')"
+        if [ -n "$_req_pkgs" ]; then
+            say "installing the compositor's runtime:"
+            canopy_pkg_install "$_req_pkgs" "$_sudo" || true
+        fi
     fi
 
-    # Report what is still absent rather than assuming the install worked.
-    _still=""
-    for p in xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr; do
-        canopy_pkg_installed "$p" || _still="$_still $p"
-    done
-    if [ -n "$_still" ]; then
-        say "still not installed:$_still" >&2
-        say "the session may not start without them." >&2
-        return 1
+    # Optional second, and its failure is a warning. canopy_pkg_install already
+    # falls back to one-at-a-time, so a name this distribution does not carry
+    # costs that name and nothing else.
+    if [ "$_need_optional" -eq 1 ]; then
+        _opt_pkgs="$(canopy_pkgs optional)"
+        _opt_pkgs="$(canopy_pkgs_available "$_opt_pkgs" | tr '\n' ' ')"
+        if [ "$PRODUCT" = "canopy" ]; then
+            _shade_pkgs="$(canopy_pkgs shade)"
+            _shade_pkgs="$(canopy_pkgs_available "$_shade_pkgs" | tr '\n' ' ')"
+            _opt_pkgs="$_opt_pkgs $_shade_pkgs"
+        fi
+        _opt_pkgs="$(printf '%s' "$_opt_pkgs" | tr -s ' ' | sed 's/^ *//; s/ *$//')"
+        if [ -n "$_opt_pkgs" ]; then
+            say "installing the optional pieces:"
+            canopy_pkg_install "$_opt_pkgs" "$_sudo" || {
+                say ""
+                say "some optional pieces could not be installed. The desktop will"
+                say "start; the features they provide will not work until they are:"
+                canopy_install_hint optional | sed 's/^/  /'
+            }
+        fi
     fi
-    say "runtime dependencies are present."
-    return 0
+
+    # Report what is still absent rather than assuming the install worked. Only
+    # the required set decides the outcome here, and the binaries are asked
+    # directly: a package database that disagrees with the loader is not the
+    # thing that decides whether a session starts.
+    if payload_binaries_run; then
+        say "runtime dependencies are present."
+        return 0
+    fi
+    # Name the sonames that actually failed to resolve. Guessing at package names
+    # here is how the message ended up blaming "mesa" for a library that no
+    # package provides.
+    _unresolved=""
+    _pbr_lib=""
+    for _cand in "$BUILD_DIR/lib" "$PROJECT_DIR/lib"; do
+        [ -d "$_cand" ] && { _pbr_lib="$_cand"; break; }
+    done
+    for _bin in "$BUILD_DIR/$SHELL_BIN" "$BUILD_DIR/bin/$SHELL_BIN" \
+                "$BUILD_DIR/canopywc" "$BUILD_DIR/compositor/canopywc"; do
+        [ -f "$_bin" ] || continue
+        if [ -n "$_pbr_lib" ]; then
+            _out="$(LD_LIBRARY_PATH="$_pbr_lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$_bin" 2>/dev/null)"
+        else
+            _out="$(ldd "$_bin" 2>/dev/null)"
+        fi
+        _libs="$(printf '%s\n' "$_out" | awk '/not found/ {print $1}')"
+        [ -n "$_libs" ] && _unresolved="$_unresolved
+$_libs"
+    done
+    # The shell and the compositor usually miss the same library; list each once.
+    _unresolved="$(printf '%s\n' "$_unresolved" | sed '/^$/d' | sort -u | tr '\n' ' ')"
+    _unresolved="$(printf '%s' "$_unresolved" | sed 's/ *$//')"
+
+    say ""
+    if [ -n "$_unresolved" ]; then
+        say "the compositor and shell still cannot load these libraries:" >&2
+        say "  $_unresolved" >&2
+        say "" >&2
+        say "They are not in the payload and no package installed them." >&2
+        # Only claim the GPU stack when the missing sonames actually look like it.
+        case "$_unresolved" in
+            *libEGL*|*libGLES*|*libGL*|*libgbm*|*libdrm*|*libvulkan*)
+                say "On most distributions these come from the GPU driver stack:" >&2 ;;
+            *)
+                say "Install the runtime packages for $(canopy_distro_name):" >&2 ;;
+        esac
+    else
+        say "the compositor and shell still cannot start." >&2
+        say "Install the runtime packages for $(canopy_distro_name):" >&2
+    fi
+    canopy_install_hint required | sed 's/^/  /' >&2
+    return 1
 }
 
 # --------------------------------------------------------- effect gallery ----

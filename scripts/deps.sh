@@ -109,7 +109,9 @@ if [ -z "$MISSING_BIN" ] && host_report --required --quiet >/dev/null 2>&1; then
 fi
 
 say "distribution : $DISTRO ($FAMILY)"
-say "package list : $RUNTIME"
+say "required     : $(canopy_pkgs required)"
+say "optional     : $(canopy_pkgs optional)"
+[ "$PRODUCT" = "canopy" ] && say "shade        : $(canopy_pkgs shade)"
 say ""
 if [ "$(id -u)" -eq 0 ]; then
     SUDO=""
@@ -118,32 +120,42 @@ else
     command -v sudo >/dev/null 2>&1 || { say "need root or sudo to install packages" >&2; exit 1; }
 fi
 
-set -x
-# Only names this distribution actually carries. `apt-get install -y` aborts the
-# whole transaction on one unknown name, and `dnf --skip-unavailable` drops it and
-# reports success; filtering first is the only way both behave.
-INSTALLABLE="$(canopy_pkgs_available "$RUNTIME" | tr '\n' ' ')"
-INSTALLABLE="$(printf '%s' "$INSTALLABLE" | tr -s ' ' | sed 's/^ *//; s/ *$//')"
-if [ -z "$INSTALLABLE" ]; then
-    set +x
-    say "no package names for $FAMILY; install these programs yourself:" >&2
-    say "  $RUNTIME" >&2
-    exit 1
-fi
+# Refresh the index once. A stale cache is the other way a name "does not exist".
 case "$FAMILY" in
-    arch) $SUDO pacman -S --needed --noconfirm $INSTALLABLE ;;
-    fedora) $SUDO dnf install -y $INSTALLABLE ;;
-    debian)
-        $SUDO apt-get update
-        $SUDO apt-get install -y $INSTALLABLE ;;
-    suse) $SUDO zypper install -y $INSTALLABLE ;;
-    *)
-        set +x
-        say "unknown distribution - install these yourself:" >&2
-        say "  $RUNTIME" >&2
-        exit 1 ;;
+    debian) $SUDO apt-get update >/dev/null 2>&1 || true ;;
+    fedora) $SUDO dnf -q makecache >/dev/null 2>&1 || true ;;
+    suse)   $SUDO zypper -q refresh >/dev/null 2>&1 || true ;;
 esac
 
-set +x
+# Required first: its failure is this command's failure, because the compositor
+# cannot start without it. canopy_pkg_install falls back to one-at-a-time, so a
+# name this distribution spells differently costs that name and nothing else.
+REQUIRED="$(canopy_pkgs required)"
+REQUIRED="$(printf '%s' "$REQUIRED" | tr -s ' ' | sed 's/^ *//; s/ *$//')"
+if [ -n "$REQUIRED" ]; then
+    say "installing the compositor's runtime"
+    canopy_pkg_install "$REQUIRED" "$SUDO" || {
+        say ""
+        say "the compositor cannot start without these. Install them by hand:" >&2
+        canopy_install_hint required | sed 's/^/  /' >&2
+        exit 1
+    }
+fi
+
+# Optional second: a failure is a warning, never a failed install.
+OPTIONAL="$(canopy_pkgs optional)"
+[ "$PRODUCT" = "canopy" ] && OPTIONAL="$OPTIONAL $(canopy_pkgs shade)"
+OPTIONAL="$(canopy_pkgs_available "$OPTIONAL" | tr '\n' ' ')"
+OPTIONAL="$(printf '%s' "$OPTIONAL" | tr -s ' ' | sed 's/^ *//; s/ *$//')"
+if [ -n "$OPTIONAL" ]; then
+    say "installing the optional pieces"
+    canopy_pkg_install "$OPTIONAL" "$SUDO" || {
+        say ""
+        say "some optional pieces could not be installed. The desktop will start;"
+        say "the features they provide will not work until they are:"
+        canopy_install_hint optional | sed 's/^/  /'
+    }
+fi
+
 say ""
 say "Done. Re-run 'sh scripts/deps.sh plan' to confirm."
