@@ -29,7 +29,14 @@ result-*
 node_modules/
 dist/
 
+# Shade daemon binary (go build -o bin/shade ./cmd/shade)
+products/canopy/src/bin/
+
 # Packaging output (scripts/build-package.sh)
 build-pkg/
 # xpkg staging (scripts/build-xpkg.sh)
 build-xpkg/
+
+# Fetched build tools (scripts/bundle-quickshell.sh downloads a static patchelf
+# when the machine has none; it is a tool, not a source file)
+build-tools/
