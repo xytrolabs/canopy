@@ -22,9 +22,9 @@ Singleton {
 
     readonly property string stateDir: Paths.strip(StandardPaths.writableLocation(StandardPaths.GenericCacheLocation).toString()) + "/canopy"
     readonly property bool envDisableMatugen: Quickshell.env("CANOPY_DISABLE_MATUGEN") === "1" || Quickshell.env("CANOPY_DISABLE_MATUGEN") === "true"
-    readonly property string defaultFontFamily: "Google Sans Flex"
-    readonly property string defaultMonoFontFamily: "Fira Code"
-    readonly property string defaultDisplayFontFamily: "DM Serif Display"
+    readonly property string defaultFontFamily: "Inter"
+    readonly property string defaultMonoFontFamily: "JetBrains Mono"
+    readonly property string defaultDisplayFontFamily: "Space Grotesk"
 
     readonly property real popupDistance: {
         if (typeof SettingsData === "undefined")

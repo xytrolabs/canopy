@@ -789,7 +789,37 @@ function migrateToVersion(obj, targetVersion) {
         settings.configVersion = 43;
     }
 
+    if (currentVersion < 44 && targetVersion >= 44) {
+        migrateCanopyIdentity(settings);
+        settings.configVersion = 44;
+    }
+
     return settings;
+}
+
+// v44: Canopy's own palette and typefaces, once, for profiles that never chose.
+//
+// The defaults changed in SharedSettingsSpec and StockThemes, which only helps a
+// fresh profile: an install with a settings file keeps the values it already
+// stored, so it stayed on DMS's purple and DMS's fonts forever. That is the whole
+// reason the desktop still read as a DMS clone after the rebrand - the chrome was
+// renamed, but the colour and the type a user actually looks at were upstream's.
+//
+// Only untouched values are upgraded. "purple" and "Google Sans Flex" are the
+// upstream defaults, so a profile still holding them never made a choice; anything
+// else is a decision and is left exactly as it is.
+function migrateCanopyIdentity(settings) {
+    if (settings.currentThemeName === undefined || settings.currentThemeName === "purple")
+        settings.currentThemeName = "canopy";
+
+    if (settings.fontFamily === undefined || settings.fontFamily === "Google Sans Flex")
+        settings.fontFamily = "Inter";
+
+    if (settings.monoFontFamily === undefined || settings.monoFontFamily === "Fira Code")
+        settings.monoFontFamily = "JetBrains Mono";
+
+    if (settings.displayFontFamily === undefined || settings.displayFontFamily === "DM Serif Display")
+        settings.displayFontFamily = "Space Grotesk";
 }
 
 // v43: Canopy's own look, once, for layouts that were still on upstream's defaults.

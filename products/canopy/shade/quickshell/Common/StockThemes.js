@@ -3,6 +3,37 @@
 
 const StockThemes = {
   DARK: {
+    // Canopy's own palette, and the one a fresh install starts on.
+    //
+    // Every other entry here is inherited from DMS: the same ten Material
+    // accents, the same surfaces, the same names. That is why the shell read as
+    // a DMS clone no matter how much of the chrome had been renamed - the colour
+    // a user actually sees was still upstream's. These values come from the
+    // Canopy mark and the site: near-black violet-tinted surfaces, one saturated
+    // violet accent, and text that stays legible on both.
+    canopy: {
+      name: "Canopy",
+      primary: "#7c5cfc",
+      primaryText: "#ffffff",
+      primaryContainer: "#2a1f5c",
+      secondary: "#c9bcff",
+      surface: "#0b0a10",
+      surfaceText: "#f2f0f7",
+      surfaceVariant: "#2a2733",
+      surfaceVariantText: "#c9c5d6",
+      surfaceTint: "#7c5cfc",
+      background: "#0b0a10",
+      backgroundText: "#f2f0f7",
+      outline: "#6f6b80",
+      surfaceContainerLowest: "#08070c",
+      surfaceContainerLow: "#12111a",
+      surfaceContainer: "#16151f",
+      surfaceContainerHigh: "#1e1d29",
+      surfaceContainerHighest: "#272634",
+      error: "#ffb4ab",
+      warning: "#ffd166",
+      info: "#9b97ad",
+    },
     blue: {
       name: "Blue",
       primary: "#42a5f5",
@@ -209,6 +240,32 @@ const StockThemes = {
     },
   },
   LIGHT: {
+    // The light counterpart of the Canopy palette. Same accent, surfaces lifted
+    // to a warm off-white rather than pure white, so the violet does not vibrate
+    // against the background the way it does on #ffffff.
+    canopy: {
+      name: "Canopy Light",
+      primary: "#5b3fd6",
+      primaryText: "#ffffff",
+      primaryContainer: "#e7e0ff",
+      secondary: "#5b5470",
+      surface: "#faf9fd",
+      surfaceText: "#16151f",
+      surfaceVariant: "#e6e3ef",
+      surfaceVariantText: "#3a3746",
+      surfaceTint: "#5b3fd6",
+      background: "#faf9fd",
+      backgroundText: "#16151f",
+      outline: "#78738a",
+      surfaceContainerLowest: "#ffffff",
+      surfaceContainerLow: "#f2f0f8",
+      surfaceContainer: "#eeeCf5",
+      surfaceContainerHigh: "#e8e5f0",
+      surfaceContainerHighest: "#e2dfea",
+      error: "#ba1a1a",
+      warning: "#8a6100",
+      info: "#5b5470",
+    },
     blue: {
       name: "Blue Light",
       primary: "#1976d2",
@@ -417,6 +474,7 @@ const StockThemes = {
 };
 
 const ThemeNames = {
+  CANOPY: "canopy",
   BLUE: "blue",
   PURPLE: "purple",
   GREEN: "green",
@@ -436,7 +494,9 @@ function getAvailableThemes(isLight = false) {
 
 function getThemeByName(themeName, isLight = false) {
   const themes = getAvailableThemes(isLight);
-  return themes[themeName] || themes.blue;
+  // The fallback is Canopy's own palette, not upstream's blue: a theme name that
+  // no longer exists should land on the desktop's identity, not on DMS's.
+  return themes[themeName] || themes.canopy || themes.blue;
 }
 
 function getAllThemeNames() {

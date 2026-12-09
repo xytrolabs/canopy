@@ -5,11 +5,27 @@ import QtQuick
 import Quickshell
 
 Singleton {
-    readonly property string sans: googleSansFont.name || "Google Sans Flex"
-    readonly property string mono: firaCodeFont.name || "Fira Code"
+    // Canopy's own typefaces, loaded from the shell's own asset tree.
+    //
+    // These were shipped in the repository's assets/fonts/ and installed system
+    // wide, but the shell never loaded them: it asked for Google Sans Flex, Fira
+    // Code and DM Serif Display, which are DMS's fonts. So the desktop looked
+    // like DMS even on a machine where the Canopy fonts were installed, because
+    // the shell's own text never used them.
+    //
+    // Three roles, three faces:
+    //   sans     Inter          body text, labels, menus
+    //   display  Space Grotesk  headings, the clock, the launcher title
+    //   mono     JetBrains Mono numerals, timers, percentages, code
+    //
+    // Space Grotesk is a display face: its tight apertures and wide caps are
+    // designed for short strings at size. Using it for body text - which is what
+    // this file did before - makes every menu label look cramped.
+    readonly property string sans: interFont.name || "Inter"
+    readonly property string mono: jetBrainsMonoFont.name || "JetBrains Mono"
     readonly property string icons: materialSymbolsFont.name || "Material Symbols Rounded"
     readonly property string nerd: firaCodeFont.name || "FiraCode Nerd Font"
-    readonly property string display: dmSerifDisplayFont.name || "DM Serif Display"
+    readonly property string display: spaceGroteskFont.name || "Space Grotesk"
     readonly property string notable: notableFont.name || "Notable"
     readonly property string gochiHand: gochiHandFont.name || "Gochi Hand"
     readonly property var bundledFamilies: [display, notable, gochiHand]
@@ -56,27 +72,48 @@ Singleton {
         id: metrics
     }
 
+    // Inter is the body face. The three weights the shell uses are loaded
+    // explicitly: Qt picks the nearest loaded weight, and loading only Regular
+    // makes every bold label render as synthesised (smeared) bold.
     FontLoader {
-        id: googleSansFont
-        source: Qt.resolvedUrl("../assets/fonts/google-sans-flex/GoogleSansFlex.ttf")
+        id: interFont
+        source: Qt.resolvedUrl("../assets/fonts/canopy/Inter-Regular.ttf")
     }
 
     Instantiator {
-        model: [100, 200, 300, 500, 600, 700, 800, 900]
+        model: ["Medium", "SemiBold"]
         delegate: FontLoader {
-            required property int modelData
-            source: Qt.resolvedUrl(`../assets/fonts/google-sans-flex/GoogleSansFlex-${modelData}.ttf`)
+            required property string modelData
+            source: Qt.resolvedUrl(`../assets/fonts/canopy/Inter-${modelData}.ttf`)
         }
+    }
+
+    FontLoader {
+        id: spaceGroteskFont
+        source: Qt.resolvedUrl("../assets/fonts/canopy/SpaceGrotesk-Regular.ttf")
+    }
+
+    Instantiator {
+        model: ["Medium", "SemiBold", "Bold"]
+        delegate: FontLoader {
+            required property string modelData
+            source: Qt.resolvedUrl(`../assets/fonts/canopy/SpaceGrotesk-${modelData}.ttf`)
+        }
+    }
+
+    FontLoader {
+        id: jetBrainsMonoFont
+        source: Qt.resolvedUrl("../assets/fonts/canopy/JetBrainsMono-Regular.ttf")
+    }
+
+    FontLoader {
+        id: jetBrainsMonoMediumFont
+        source: Qt.resolvedUrl("../assets/fonts/canopy/JetBrainsMono-Medium.ttf")
     }
 
     FontLoader {
         id: firaCodeFont
         source: Qt.resolvedUrl("../assets/fonts/nerd-fonts/FiraCodeNerdFont-Regular.ttf")
-    }
-
-    FontLoader {
-        id: dmSerifDisplayFont
-        source: Qt.resolvedUrl("../assets/fonts/dm-serif-display/CanopyerifDisplay-Regular.ttf")
     }
 
     FontLoader {

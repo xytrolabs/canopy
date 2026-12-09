@@ -80,7 +80,7 @@ var SPEC = {
         def: "system"
     },
     currentThemeName: {
-        def: "purple",
+        def: "canopy",
         onChange: "applyStoredTheme"
     },
     customThemeFile: {
@@ -186,13 +186,13 @@ var SPEC = {
         def: true
     },
     fontFamily: {
-        def: "Google Sans Flex"
+        def: "Inter"
     },
     monoFontFamily: {
-        def: "Fira Code"
+        def: "JetBrains Mono"
     },
     displayFontFamily: {
-        def: "DM Serif Display"
+        def: "Space Grotesk"
     },
     fontWeight: {
         def: 400
