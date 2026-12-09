@@ -13,6 +13,7 @@ Everything Canopy builds from its own pinned sources:
 | `canopywc` — Mahogany, the wlroots/Umbriel compositor | `bin/canopywc` |
 | `canopy-shade` (Shade) or `canopy-go` (Shade-Go) | `bin/` |
 | `canopy-runtime` — the Go backend, vendored Dux core | `bin/canopy-runtime` |
+| `qs` — Quickshell, the QML engine, with its Qt6 runtime | `bin/qs`, `bin/qt.conf`, `lib/qt6/` |
 | the QML tree / shell resources | `share/canopy{,-go}/…` |
 | the compositor's libraries (`$ORIGIN/../lib` rpath) | `lib/` |
 | session entry, defaults, keybinds | `share/wayland-sessions`, `/etc/xdg/canopy{,-go}` |
@@ -22,11 +23,17 @@ and defaults. It does not give you the programs they spawn.
 
 ## What the distribution provides
 
-`quickshell` alone is the one that matters most: `qs` is a Qt binary that must
-match the host's Qt, so it is linked at runtime rather than vendored, and without
-it the bar loads and draws nothing. Around it sit the tools and services the shell
-calls out to: portals, PipeWire, NetworkManager, Bluetooth, `grim`/`slurp`,
-`wl-copy`, `upower`, polkit.
+No QML engine. `quickshell` used to be the one that mattered most - `qs` is a Qt
+binary that has to match the host's Qt, so it was linked at runtime rather than
+vendored, and without it the bar loaded and drew nothing. It now ships inside the
+payload with its own Qt6 (`scripts/bundle-quickshell.sh`), so a machine whose
+repositories do not carry quickshell - every distribution except Arch - can run
+Shade.
+
+What is left is the tools and services the shell calls out to: portals, PipeWire,
+NetworkManager, Bluetooth, `grim`/`slurp`, `wl-copy`, `upower`, polkit. None of
+them can be bundled: they are D-Bus services or programs that must match the
+running session.
 
 The canonical list is `scripts/lib-distro.sh` → `canopy_host_deps`. One line per
 dependency:
@@ -93,7 +100,7 @@ tree — asks the same questions a checkout does:
 | `xpkg install` | `post-install.sh` runs the checker; missing packages are printed with the install line for this distribution. Not fatal: the hook's status is only a warning to the client. |
 | session start | `canopy-session` runs it once, prints what is missing and records the list in `~/.cache/canopy{,-go}-session.log`. Not fatal — the compositor, which genuinely is required, is checked separately. |
 | `canopy-shade --doctor` | Reports the same list, and counts missing `required` entries as an incomplete install. |
-| startup preflight | A missing `qs` stops the shell with the distribution's own package name in the message (`pacman -S quickshell`, `dnf install quickshell`, …) instead of a generic "cannot start". |
+| startup preflight | A missing `bin/qs` stops the shell with "this install is incomplete: bin/qs is missing from the payload" - it is a fact about the install, not a package to go and find. |
 
 ## Development machines
 
