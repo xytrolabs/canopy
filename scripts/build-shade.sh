@@ -211,8 +211,7 @@ cat > "$STAGE/xpkg.json" <<EOF
 EOF
 
 say ">> bundling canopywc libraries"
-ldd "$STAGE/bin/canopywc" 2>/dev/null | awk '/=>/ { print $3 }' | sort -u | while IFS= read -r lib; do
-    [ -f "$lib" ] || continue
+ldd "$STAGE/bin/canopywc" 2>/dev/null | awk '/=>/ { print $3 }' | sort -u | while IFS= read -r lib; do    [ -f "$lib" ] || continue
     case "$lib" in
         # glibc and the loader: bundling them breaks NSS and dlopen.
         */ld-linux*|*/libc.so*|*/libm.so*|*/libpthread.so*|*/librt.so*|*/libdl.so*|*/libresolv.so*|*/libutil.so*) continue ;;
@@ -233,11 +232,39 @@ done
 BUNDLED="$(find "$STAGE/lib" -maxdepth 1 -type f | wc -l | tr -d ' ')"
 say "   $BUNDLED libraries"
 
+# The QML engine and the Qt6 runtime it needs, inside the payload.
+#
+# Shade is Quickshell + QML, and until now the payload carried the QML tree but
+# not the engine that runs it: `canopy-shade` looked for `qs` on PATH and told the
+# user to install a distribution package. That made the flagship the one Canopy
+# product that could not be installed on a machine whose repositories do not carry
+# quickshell - which is every distribution except Arch - and it made "Canopy is
+# installed" depend on a package Canopy does not control.
+#
+# Bundling the binary alone is not enough: a quickshell built against the build
+# machine's Qt6 loads that Qt6 at run time, so a payload carrying only `qs` fails
+# on a host with a different Qt minor version or a different ICU soname. The
+# engine, the Qt6 libraries, the QML modules the shell imports and the plugins Qt
+# loads by name all travel together. scripts/bundle-quickshell.sh stages them and
+# verifies that every module the tree imports is present.
+sh "$PROJECT_DIR/scripts/bundle-quickshell.sh" "$STAGE" "$SHADE/quickshell"
+
 # $ORIGIN/../lib so the compositor finds its bundle wherever it is extracted.
-if command -v patchelf >/dev/null 2>&1; then
-    patchelf --set-rpath '$ORIGIN/../lib' "$STAGE/bin/canopywc"
-    for lib in "$STAGE"/lib/*; do
-        patchelf --set-rpath '$ORIGIN' "$lib" 2>/dev/null || true
+#
+# patchelf is not part of a base install, and without it the bundle has no runpaths
+# at all: the compositor's libraries cannot find each other, and the Qt6 tree the
+# engine dlopens is invisible. bundle-quickshell.sh fetches a static build when it
+# is missing, so look for that one before giving up.
+CANOPY_PATCHELF="${CANOPY_PATCHELF:-$(command -v patchelf 2>/dev/null || true)}"
+if [ -z "$CANOPY_PATCHELF" ] && [ -x "$PROJECT_DIR/build-tools/patchelf" ]; then
+    CANOPY_PATCHELF="$PROJECT_DIR/build-tools/patchelf"
+fi
+if [ -n "$CANOPY_PATCHELF" ] && [ -x "$CANOPY_PATCHELF" ]; then
+    "$CANOPY_PATCHELF" --set-rpath '$ORIGIN/../lib' "$STAGE/bin/canopywc"
+    for lib in "$STAGE"/lib/*.so*; do
+        [ -f "$lib" ] || continue
+        [ -L "$lib" ] && continue
+        "$CANOPY_PATCHELF" --set-rpath '$ORIGIN' "$lib" 2>/dev/null || true
     done
 else
     # canopy-session exports LD_LIBRARY_PATH=<payload>/lib for exactly this case, so
@@ -289,10 +316,18 @@ cp -a "$work" "$root"
 # Symlinks, not copies: the compositor finds its bundled libraries through
 # $ORIGIN/../lib, which resolves through proc/self/exe to the real directory.
 # canopy-ipc is in this list because the compositor's keybinds spawn it by name.
-for exe in canopywc canopy-shade canopy-runtime canopy-session canopy-ipc canopy-autostart; do
+#
+# `qs` is here for the same reason and one more: the runtime spawns the engine by
+# bare name, so the payload's own build has to be first on PATH. A symlink is safe
+# because Qt resolves qt.conf and $ORIGIN through proc/self/exe, which follows the
+# link to the real bin/ inside the payload.
+for exe in canopywc canopy-shade canopy-runtime canopy-session canopy-ipc canopy-autostart qs; do
     [ -x "$root/bin/$exe" ] || continue
     ln -sfn "$root/bin/$exe" "$bindir/$exe"
 done
+# `quickshell` is the same file under the name the upstream project uses, so a
+# script or a user typing either name gets this build.
+[ -x "$root/bin/qs" ] && ln -sfn "$root/bin/qs" "$bindir/quickshell"
 # The name session entries used before the rename. A symlink rather than a copy: it
 # must run this build, not a stale one that happened to be written later.
 [ -x "$root/bin/canopy-session" ] && ln -sfn "$root/bin/canopy-session" "$bindir/canopy-shade-session"

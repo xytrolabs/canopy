@@ -145,6 +145,16 @@ if [ "$PAYLOAD" = shade ]; then
     for b in canopy-shade canopy-runtime canopy-ipc; do
         [ -x "$REL/bin/$b" ] && install -m755 "$REL/bin/$b" "$STAGE/bin/$b"
     done
+    # The QML engine and its Qt6 runtime. Shade is Quickshell + QML, and the engine
+    # is a Qt program: a build made against one Qt6 fails on a host with a different
+    # Qt minor version, a different ICU soname, or no Qt at all. It ships here for
+    # the same reason the compositor does - so "Canopy is installed" does not depend
+    # on a package Canopy does not control.
+    if [ -x "$REL/bin/qs" ]; then
+        install -m755 "$REL/bin/qs" "$STAGE/bin/qs"
+        ln -sfn qs "$STAGE/bin/quickshell"
+        [ -f "$REL/bin/qt.conf" ] && install -m644 "$REL/bin/qt.conf" "$STAGE/bin/qt.conf"
+    fi
 else
     install -m755 "$REL/bin/$BIN_NAME" "$STAGE/bin/$BIN_NAME"
 fi

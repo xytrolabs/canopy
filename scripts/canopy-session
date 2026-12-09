@@ -119,6 +119,26 @@ if [ -d "$SCRIPT_DIR/../lib" ]; then
     export LD_LIBRARY_PATH
 fi
 
+# The QML engine, when the payload carries one. Shade is Quickshell + QML and the
+# engine is a Qt program, so it travels with its own Qt6 rather than being taken
+# from the host - see scripts/bundle-quickshell.sh. Everything below that asks the
+# shell a question (`ipc show`) has to use the same engine the shell runs on, or it
+# talks to a different Qt and gets no answer.
+QS_BIN=""
+for _qs_candidate in "$SCRIPT_DIR/qs" "$SCRIPT_DIR/../bin/qs"; do
+    [ -x "$_qs_candidate" ] && { QS_BIN="$_qs_candidate"; break; }
+done
+if [ -z "$QS_BIN" ]; then
+    QS_BIN="$(command -v qs 2>/dev/null || command -v quickshell 2>/dev/null || true)"
+fi
+if [ -n "$QS_BIN" ]; then
+    _qs_lib="$(cd "$(dirname "$QS_BIN")/.." 2>/dev/null && pwd)/lib"
+    if [ -d "$_qs_lib" ]; then
+        LD_LIBRARY_PATH="$_qs_lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        export LD_LIBRARY_PATH
+    fi
+fi
+
 log_note() {
     _log_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
     mkdir -p "$_log_dir" 2>/dev/null || return 0
@@ -449,7 +469,7 @@ start_autostart() {
 # The instance publishes its IPC targets as soon as it is up: a whole Canopy shell
 # publishes fifty-odd. Wait for them in the background, since the compositor takes
 # over this process, and say what happened in the log and on the console.
-if [ -z "$NESTED" ] && command -v qs >/dev/null 2>&1; then
+if [ -z "$NESTED" ] && [ -n "$QS_BIN" ]; then
     _shell_tree="$("$_shell_bin" --path 2>/dev/null || true)"
     if [ -n "$_shell_tree" ]; then
         log_note "watching $_shell_tree for a complete shell"
@@ -459,7 +479,7 @@ if [ -z "$NESTED" ] && command -v qs >/dev/null 2>&1; then
             while [ "$_waited" -lt 15 ]; do
                 sleep 2
                 _waited=$((_waited + 1))
-                _targets="$(qs -p "$_shell_tree" ipc show 2>/dev/null | grep -c '^target ' || true)"
+                _targets="$("$QS_BIN" -p "$_shell_tree" ipc show 2>/dev/null | grep -c '^target ' || true)"
                 if [ "${_targets:-0}" -ge 20 ]; then
                     log_note "shell up: $_targets IPC targets"
                     exit 0

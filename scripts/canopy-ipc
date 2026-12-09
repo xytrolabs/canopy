@@ -50,9 +50,27 @@ if [ -z "$shell_dir" ]; then
     exit 1
 fi
 
-if ! command -v qs >/dev/null 2>&1; then
-    echo "canopy-ipc: quickshell (qs) is not on PATH" >&2
+# The engine the payload carries, then the host's. The bundled one is the build
+# this release was tested against, and it is the only one present on a machine
+# whose repositories do not carry quickshell at all.
+qs_bin=""
+for candidate in "$here/qs" "$here/../bin/qs"; do
+    [ -x "$candidate" ] && { qs_bin="$candidate"; break; }
+done
+if [ -z "$qs_bin" ]; then
+    qs_bin="$(command -v qs 2>/dev/null || command -v quickshell 2>/dev/null || true)"
+fi
+if [ -z "$qs_bin" ]; then
+    echo "canopy-ipc: no QML engine found (bin/qs is missing from this install)" >&2
     exit 1
+fi
+
+# The bundled engine's Qt6 lives beside it; without this a payload built without
+# patchelf cannot load its own libraries.
+_qs_lib="$(cd "$(dirname "$qs_bin")/.." 2>/dev/null && pwd)/lib"
+if [ -d "$_qs_lib" ]; then
+    LD_LIBRARY_PATH="$_qs_lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export LD_LIBRARY_PATH
 fi
 
 # Quickshell's IPC socket lives under XDG_RUNTIME_DIR. The compositor's spawn
@@ -72,4 +90,4 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
     fi
 fi
 
-exec qs -p "$shell_dir" ipc "$@"
+exec "$qs_bin" -p "$shell_dir" ipc "$@"

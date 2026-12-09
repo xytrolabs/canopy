@@ -167,10 +167,10 @@ canopy_product() {
 # create a way for the install to fail on a distribution that spells them
 # differently.
 #
-# `shade` is the extra the Shade shell needs on top of that: quickshell, the QML
-# engine it runs on. It is packaged on Arch and nowhere else, so on the other
-# families it is empty and the caller reports how to build it instead of asking
-# the package manager for a name that does not exist.
+# `shade` is the extra the Shade shell needs on top of that. It is empty: the QML
+# engine and its Qt6 runtime are bundled in the payload (scripts/bundle-quickshell.sh),
+# so there is no package to name on any distribution. The role stays because
+# callers ask for it and because a future extra would belong here.
 canopy_pkgs() {
     _cp_family="$(canopy_family)"
     _cp_role="${1:-runtime}"
@@ -184,10 +184,11 @@ canopy_pkgs() {
         arch:optional)
             printf '%s\n' "xorg-xwayland pipewire wireplumber networkmanager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk" ;;
         arch:shade)
-            # quickshell is the one runtime piece the payload cannot carry: `qs`
-            # is a Qt binary that has to match the host's Qt, so the shell links
-            # to it instead of bundling it. Without it the bar draws nothing.
-            printf '%s\n' "quickshell" ;;
+            # Empty: the QML engine and its Qt6 runtime travel in the payload. It
+            # used to name `quickshell`, which is packaged on Arch and nowhere
+            # else - and on Arch it is a different build from the one this release
+            # was tested against, so installing it changed the shell's behaviour.
+            printf '%s\n' "" ;;
         # Optional second session (beta). Install with: install.sh --with-mangowc
         arch:mangowc)
             printf '%s\n' "mangowm" ;;
@@ -386,18 +387,12 @@ canopy_pkg_install() {
 #   required     the desktop is not usable without it
 #   recommended  installed, everything works; missing, one feature is missing
 canopy_host_deps() {
-    # quickshell is only a dependency of Shade. Shade-Go is a native binary that
-    # links nothing from Qt, so listing `qs` as required there would report a
-    # healthy Canopy-Go install as broken and tell the user to install a package
-    # most distributions do not carry.
-    if [ "$(canopy_product)" = "canopy" ]; then
-        # quickshell is packaged on Arch and nowhere else. The other families get
-        # an empty package name on purpose: the checker then reports the missing
-        # program without printing an install command that cannot work, and the
-        # caller prints the build-from-source note instead.
-        printf '%s\n' \
-            "required|qs|quickshell||||the QML engine the shell runs on; nothing is drawn without it"
-    fi
+    # No quickshell row. The QML engine and its Qt6 runtime are inside the payload
+    # (scripts/bundle-quickshell.sh), so there is nothing for the host to provide
+    # and no package name to get wrong - which is what made a Canopy install fail
+    # on every distribution but Arch. The row that used to be here named
+    # `quickshell`, a package that exists only on Arch and is a different build
+    # from the one this release was tested against.
     printf '%s\n' \
         "required|dbus-daemon|dbus|dbus-daemon|dbus|dbus-1|the session bus every service the shell talks to lives on" \
         "recommended|Xwayland|xorg-xwayland|xorg-x11-server-Xwayland|xwayland|xwayland|X11 application support" \
@@ -431,11 +426,12 @@ canopy_host_pkg_for() {
 }
 
 # canopy_qs_pkg -> the quickshell package name, or empty where there is none.
+#
+# Always empty now: the engine is bundled, so no distribution package is ever
+# asked for. Kept because canopy-host-deps and the install hook call it, and an
+# empty answer is the correct one.
 canopy_qs_pkg() {
-    case "$(canopy_family)" in
-        arch) printf 'quickshell\n' ;;
-        *) printf '\n' ;;
-    esac
+    printf '\n'
 }
 
 # canopy_pkg_first_available "a,b,c" -> the first name this distribution carries.
@@ -494,9 +490,7 @@ canopy_install_hint() {
     if [ -z "$_ih_pkgs" ]; then
         case "$_ih_role" in
             shade)
-                printf '# quickshell is not packaged for %s; build it from source:\n' "$(canopy_family)"
-                printf '#   https://github.com/quickshell-mirror/quickshell\n'
-                printf '# or use Canopy-Go, whose shell is a native binary with no Qt dependency\n' ;;
+                printf '# nothing to install: the QML engine ships inside the payload\n' ;;
             mangowc)
                 printf '# mangowc is not packaged for %s; build it from source:\n' "$(canopy_family)"
                 printf '#   https://github.com/mangowm/mango\n' ;;

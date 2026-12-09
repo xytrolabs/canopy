@@ -148,7 +148,8 @@ payload_binaries_run() {
     done
     _pbr_checked=0
     for _pbr_bin in "$BUILD_DIR/$SHELL_BIN" "$BUILD_DIR/bin/$SHELL_BIN" \
-                    "$BUILD_DIR/canopywc" "$BUILD_DIR/compositor/canopywc"; do
+                    "$BUILD_DIR/canopywc" "$BUILD_DIR/compositor/canopywc" \
+                    "$BUILD_DIR/bin/qs"; do
         [ -f "$_pbr_bin" ] || continue
         _pbr_checked=$((_pbr_checked + 1))
         if [ -n "$_pbr_lib" ]; then
@@ -237,14 +238,22 @@ ensure_dependencies() {
         canopy_pkg_installed "$p" || { _missing="$_missing $p"; _need_optional=1; }
     done
 
-    # Shade runs on quickshell, which cannot be bundled (it is a Qt program that
-    # has to match the host's Qt). Shade-Go is a native binary and needs nothing
-    # of the sort, so asking for it there would be a dependency that does not
-    # exist - and on every distribution but Arch the package name does not exist
-    # either, which is what made the install fail outside Arch.
-    if [ "$PRODUCT" = "canopy" ] && ! command -v qs >/dev/null 2>&1; then
-        _missing="$_missing quickshell"
-        _need_optional=1
+    # Shade runs on quickshell, and the payload carries it: the engine, its Qt6
+    # closure, the QML modules the tree imports and the plugins Qt loads by name.
+    # Asking the host for a `quickshell` package was the reason a Canopy install
+    # failed on every distribution but Arch - the package does not exist there, and
+    # on Arch it is a different build from the one this release was tested against.
+    # The check is now "did the payload's engine land", which is a fact about this
+    # install rather than a guess about the host's repositories.
+    if [ "$PRODUCT" = "canopy" ]; then
+        _qs_installed=""
+        for _cand in "$HOME/.local/bin/qs" "/usr/local/bin/qs"; do
+            [ -x "$_cand" ] && { _qs_installed="$_cand"; break; }
+        done
+        if [ -z "$_qs_installed" ]; then
+            _missing="$_missing qs(payload)"
+            _need_required=1
+        fi
     fi
 
     [ -n "$_missing" ] || return 0
@@ -437,6 +446,16 @@ install_binary() {    # A release payload keeps the shell in bin/ so its $ORIGIN
                 if [ -d "$BUILD_DIR/lib" ]; then
                     run cp -a "$BUILD_DIR/lib/." /usr/local/lib/
                 fi
+                # The QML engine and its Qt6 runtime. Shade is Quickshell + QML and
+                # the engine is a Qt program, so it travels with the payload rather
+                # than being taken from the host - see scripts/bundle-quickshell.sh.
+                # bin/qt.conf resolves Prefix=.. to /usr/local, which is where the
+                # lib/qt6 tree above just landed.
+                if [ -x "$BUILD_DIR/bin/qs" ]; then
+                    run install -m755 "$BUILD_DIR/bin/qs" /usr/local/bin/qs
+                    run ln -sfn qs /usr/local/bin/quickshell
+                    [ -f "$BUILD_DIR/bin/qt.conf" ] && run install -m644 "$BUILD_DIR/bin/qt.conf" /usr/local/bin/qt.conf
+                fi
                 run rm -rf /usr/local/share/$DATA_NAME/assets
                 run cp -a "$PROJECT_DIR/assets/." /usr/local/share/$DATA_NAME/assets/
                 seed_effects_gallery /usr/local/share/$DATA_NAME/effects
@@ -468,6 +487,14 @@ install_binary() {    # A release payload keeps the shell in bin/ so its $ORIGIN
             run cp -a "$BUILD_DIR/lib/." "$HOME/.local/lib/"
         fi
         run install -m755 "$_shell" "$HOME/.local/bin/$SHELL_BIN"
+        # The QML engine, for the same reason as the system install: it is part of
+        # the desktop, not a package the host is expected to provide. qt.conf's
+        # Prefix=.. resolves to ~/.local, where lib/qt6 was just copied.
+        if [ -x "$BUILD_DIR/bin/qs" ]; then
+            run install -m755 "$BUILD_DIR/bin/qs" "$HOME/.local/bin/qs"
+            run ln -sfn qs "$HOME/.local/bin/quickshell"
+            [ -f "$BUILD_DIR/bin/qt.conf" ] && run install -m644 "$BUILD_DIR/bin/qt.conf" "$HOME/.local/bin/qt.conf"
+        fi
         run rm -rf "$XDG_DATA_HOME/$DATA_NAME/assets"
         run cp -a "$PROJECT_DIR/assets" "$XDG_DATA_HOME/$DATA_NAME/assets"
         seed_effects_gallery "$XDG_DATA_HOME/$DATA_NAME/effects"
@@ -1221,6 +1248,8 @@ verify_install() {
         _check "window theme" /usr/share/themes/canopy
         _check "icon font" /usr/local/share/$DATA_NAME/assets/fonts/canopy-tabler.ttf
         _check "wallpaper" /usr/local/share/backgrounds/canopy-wallpaper.png
+        [ "$PRODUCT" = "canopy" ] && _check "QML engine" /usr/local/bin/qs
+        [ "$PRODUCT" = "canopy" ] && _check "Qt6 runtime" /usr/local/lib/qt6/qml/QtQuick
         [ "$WITH_GREETER" -eq 1 ] && _check "greeter" /usr/local/bin/canopy-greeter-session
         if [ "$WITH_MANGOWC" -eq 1 ]; then
             _check "mangowc session" "/usr/local/share/wayland-sessions/$SESSION_ID-mangowc.desktop"
@@ -1236,6 +1265,8 @@ verify_install() {
         _check "icon theme alias" "$XDG_DATA_HOME/icons/canopy/index.theme"
         _check "theme" "$XDG_DATA_HOME/themes/canopy"
         _check "fonts" "$XDG_DATA_HOME/fonts/canopy/SpaceGrotesk-Regular.ttf"
+        [ "$PRODUCT" = "canopy" ] && _check "QML engine" "$HOME/.local/bin/qs"
+        [ "$PRODUCT" = "canopy" ] && _check "Qt6 runtime" "$HOME/.local/lib/qt6/qml/QtQuick"
     fi
     # The two binaries the session actually executes.
     if [ "$is_system" -eq 1 ]; then

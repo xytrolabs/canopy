@@ -131,9 +131,19 @@ doctor() {
     printf '          %s files in the shell tree\n' "$(find "$shell_dir" -type f 2>/dev/null | wc -l | tr -d ' ')"
 
     qs_usable=0
-    if command -v qs >/dev/null 2>&1; then
-        qs_version="$(qs --version 2>/dev/null | head -n 1)"
-        good "quickshell: ${qs_version:-version unknown}"
+    # The bundled engine first, then the host's: --doctor has to report the one
+    # that will actually run, or it reports a version the session never uses.
+    _doctor_qs=""
+    for _cand in "$here/qs" "$here/../bin/qs"; do
+        [ -x "$_cand" ] && { _doctor_qs="$_cand"; break; }
+    done
+    [ -n "$_doctor_qs" ] || _doctor_qs="$(command -v qs 2>/dev/null || true)"
+    if [ -n "$_doctor_qs" ]; then
+        qs_version="$("$_doctor_qs" --version 2>/dev/null | head -n 1)"
+        case "$_doctor_qs" in
+            "$here"/*|"$here"/../bin/*) good "quickshell: ${qs_version:-version unknown} (bundled)" ;;
+            *) good "quickshell: ${qs_version:-version unknown} (host: $_doctor_qs)" ;;
+        esac
         # Read the first major.minor pair out of the version line instead of
         # matching the printed string. `qs --version` reads "Quickshell 0.3.2
         # (revision ...)" here, but the spelling and the trailing fields differ
@@ -157,7 +167,8 @@ doctor() {
                 ;;
         esac
     else
-        bad "quickshell (qs) is not on PATH — Shade cannot draw without it"
+        bad "quickshell: no engine found — Shade cannot draw without it"
+        printf '          the payload should carry bin/qs; this install is incomplete\n'
     fi
 
     # Is the shell up, and is it whole? A shell that stopped building part-way - a
@@ -170,7 +181,7 @@ doctor() {
         # `|| true` belongs inside the substitution: written outside, a non-zero
         # exit would re-run the assignment as empty and throw away the very
         # message ("No running instances for ...") that says what is going on.
-        ipc_listing="$(qs -p "$shell_dir" ipc show 2>&1 || true)"
+        ipc_listing="$("$_doctor_qs" -p "$shell_dir" ipc show 2>&1 || true)"
         case "$ipc_listing" in
             "")
                 printf '  %-7s %s\n' "note" "could not ask the shell for its IPC targets"
@@ -337,13 +348,53 @@ command -v canopywc >/dev/null 2>&1 || {
 # the shell expects, so nothing is taken from the distribution at run time.
 runtime="$here/canopy-runtime"
 
-# The QML engine is the one piece the payload does not carry: `qs` is a large Qt
-# binary that has to match the host's Qt, so it comes from the distribution. Say so
-# before starting anything - the backend spawns `qs` itself, and without this check
-# a missing engine looks like a desktop that boots to a black screen with no
-# explanation.
-command -v qs >/dev/null 2>&1 || {
-    echo "canopy-shade: quickshell (qs) is not on PATH - Shade cannot draw without it" >&2
+# The QML engine travels with the payload.
+#
+# Shade is Quickshell + QML, and Quickshell is a Qt program: a build made against
+# one Qt6 fails on a host with a different Qt minor version, a different ICU
+# soname, or no Qt at all. So the payload carries the engine, its Qt6 closure, the
+# QML modules the tree imports and the plugins Qt loads by name - staged by
+# scripts/bundle-quickshell.sh, which also verifies that every module the shell
+# imports is present. `bin/qt.conf` points Qt at the bundled plugins and QML, so
+# the engine never looks at the host's Qt.
+#
+# A distribution `qs` is the fallback, not the default: it is what a source
+# checkout has, and what an install made before the engine was bundled keeps
+# working with. The bundled one wins because it is the one this release was tested
+# against.
+qs_bin=""
+for candidate in "$here/qs" "$here/../bin/qs"; do
+    [ -x "$candidate" ] && { qs_bin="$candidate"; break; }
+done
+if [ -z "$qs_bin" ]; then
+    qs_bin="$(command -v qs 2>/dev/null || command -v quickshell 2>/dev/null || true)"
+fi
+
+# The bundled engine finds its libraries through an $ORIGIN/../lib runpath, and the
+# dlopen'd QML and plugin modules through their own. LD_LIBRARY_PATH is the belt to
+# that braces: a payload built without patchelf has no runpaths at all, and this
+# costs nothing when they are already set.
+if [ -n "$qs_bin" ]; then
+    _qs_lib="$(cd "$(dirname "$qs_bin")/.." 2>/dev/null && pwd)/lib"
+    if [ -d "$_qs_lib" ]; then
+        LD_LIBRARY_PATH="$_qs_lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        export LD_LIBRARY_PATH
+    fi
+    # The backend spawns the engine by bare name (`exec.Command("qs", ...)`), so the
+    # bundled one has to be first on PATH or the runtime starts the host's build -
+    # a different Qt, and on a machine without the package, nothing at all.
+    case ":$PATH:" in
+        *":$(dirname "$qs_bin"):"*) ;;
+        *) PATH="$(dirname "$qs_bin"):${PATH:-/usr/local/bin:/usr/bin:/bin}"; export PATH ;;
+    esac
+fi
+
+# Say so before starting anything - the backend spawns the engine itself, and
+# without this check a missing engine looks like a desktop that boots to a black
+# screen with no explanation.
+if [ -z "$qs_bin" ]; then
+    echo "canopy-shade: no QML engine found - Shade cannot draw without one" >&2
+    echo "              this install is incomplete: bin/qs is missing from the payload" >&2
     # The shipped table names the package for this distribution, which is the part
     # a message cannot guess: `quickshell` on Arch and Fedora, `quickshell` in
     # Debian's testing, and whatever the host's own repositories call it.
@@ -356,7 +407,7 @@ command -v qs >/dev/null 2>&1 || {
     fi
     echo "              then: canopy-shade --doctor   (checks the rest of the install)" >&2
     exit 1
-}
+fi
 
 # Keep the shell's own diagnostics. qs prints QML errors on stderr, and nothing
 # else captures them: the compositor starts the shell by bare name, a display
@@ -382,4 +433,4 @@ if [ -x "$runtime" ]; then
     exec "$runtime" run -c "$shell_dir" "$@"
 fi
 
-exec qs -p "$shell_dir" "$@"
+exec "$qs_bin" -p "$shell_dir" "$@"
