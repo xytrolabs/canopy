@@ -116,7 +116,15 @@ printf '%s\n' "$PRODUCT" > "$STAGE/PRODUCT"
 # "which binary starts which desktop" needs no lookup. The product is still passed
 # explicitly, because both scripts read it to choose their shell.
 sed -i "s/^Name=.*/Name=$SESSION_NAME/" "$STAGE/config/canopy-session.desktop"
-sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=$PRODUCT canopy-go-session|" "$STAGE/config/canopy-session.desktop"
+# Both Exec and TryExec, and both with the product's own binary name.
+#
+# TryExec was never rewritten here, so a Canopy-Go payload shipped
+# `TryExec=canopy-session` - a binary Canopy-Go does not install. And TryExec is
+# not resolved through PATH: SDDM does QFileInfo(tryExec).isExecutable(), which is
+# relative to its working directory, so even the right name has to be absolute or
+# the entry is dropped from the session list without a message.
+sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=$PRODUCT $BIN_NAME-session|" "$STAGE/config/canopy-session.desktop"
+sed -i "s|^TryExec=.*|TryExec=/usr/local/bin/$BIN_NAME-session|" "$STAGE/config/canopy-session.desktop"
 cp -a "$PROJECT_DIR"/scripts/. "$STAGE/scripts/"
 # The updater carries @@PRODUCT@@ instead of a hardcoded product: it ships inside
 # both payloads, and a Canopy-Go install that asks for the newest `canopy-*.run`

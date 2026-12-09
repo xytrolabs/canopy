@@ -3,6 +3,11 @@ Type=Application
 Name=Canopy
 Comment=Canopy desktop environment on its own compositor (canopywc)
 Exec=canopy-session
-TryExec=canopy-session
+# Absolute on purpose. TryExec is NOT resolved through PATH: SDDM does
+# QFileInfo(tryExec).isExecutable(), which is relative to its working directory, so
+# a bare name looks for /canopy-session, fails, and the entry is dropped from the
+# session list with no message. Both builders rewrite this line for their own
+# install prefix; this value is the system-install default.
+TryExec=/usr/local/bin/canopy-session
 DesktopNames=Canopy
 Keywords=canopy;desktop;wayland;canopywc;

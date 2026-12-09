@@ -180,7 +180,7 @@ cat > "$STAGE/share/wayland-sessions/canopy.desktop" <<'EOF'
 Name=Canopy
 Comment=Canopy desktop — the Shade shell on the Mahogany compositor
 Exec=env CANOPY_PRODUCT=canopy /usr/local/bin/canopy-session
-TryExec=canopy-session
+TryExec=/usr/local/bin/canopy-session
 Type=Application
 DesktopNames=Canopy
 EOF
@@ -329,10 +329,14 @@ elif [ -f "$confdir/config.toml" ] && [ -f "$root/share/canopy/compositor.toml" 
 fi
 
 install -m644 "$root/share/wayland-sessions/canopy.desktop" "$sessiondir/canopy.desktop"
-# Absolute Exec and TryExec: the display manager resolves a bare name against its own
-# PATH, where an older install can answer as well. The two branches used to differ and
-# then not, so there is one.
-sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=canopy $bindir/canopy-session|; s|^TryExec=.*|TryExec=canopy-session|" \
+# Absolute Exec AND TryExec, both pointing at the binary this install just wrote.
+#
+# TryExec is not resolved through PATH. SDDM's session loader does
+# QFileInfo(tryExec).isExecutable(), which is relative to the process's working
+# directory - so a bare `TryExec=canopy-session` looks for /canopy-shade-session,
+# does not find it, and silently drops the entry from the session list. That is
+# why Canopy installed cleanly and then never appeared at the login screen.
+sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=canopy $bindir/canopy-session|; s|^TryExec=.*|TryExec=$bindir/canopy-session|" \
     "$sessiondir/canopy.desktop"
 
 # What this machine still needs from its distribution, asked here rather than left

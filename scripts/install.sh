@@ -1254,6 +1254,29 @@ verify_install() {
     done
     if [ -n "$_dm_entry" ]; then
         say "  ok    display-manager session ($_dm_entry)"
+        # A session entry that exists is not a session entry that is listed.
+        # SDDM resolves TryExec with QFileInfo(tryExec).isExecutable(), which is
+        # relative to its working directory and NOT a PATH lookup - so a bare
+        # `TryExec=canopy-session` looks for /canopy-session, fails, and the entry
+        # is dropped from the login screen without a word. That is exactly how
+        # Canopy installed cleanly and then never appeared in the session list.
+        _tryexec="$(sed -n 's/^TryExec=//p' "$_dm_entry" | head -n 1)"
+        case "$_tryexec" in
+            /*)
+                if [ -x "$_tryexec" ]; then
+                    say "  ok    session TryExec resolves ($_tryexec)"
+                else
+                    say "  BROKEN session TryExec ($_tryexec) - the login screen will not list Canopy"
+                    _fail=$((_fail + 1))
+                fi ;;
+            "")
+                say "  ok    session has no TryExec" ;;
+            *)
+                say "  BROKEN session TryExec is not an absolute path ($_tryexec)"
+                say "         SDDM resolves it against its working directory, not PATH,"
+                say "         so the entry is dropped from the login screen."
+                _fail=$((_fail + 1)) ;;
+        esac
     else
         say "  WARN  no display-manager session entry"
         say "        Canopy starts from a terminal, but no login screen will list it."
