@@ -74,8 +74,13 @@ PRODUCT="$(product_of)"
 case "$PRODUCT" in
     canopy) PRODUCT_SUFFIX="" ; PRODUCT_LABEL="Canopy" ; SHELL_BIN="canopy-shade" ;;
     canopy-go) PRODUCT_SUFFIX="-go" ; PRODUCT_LABEL="Canopy-Go" ; SHELL_BIN="canopy-go" ;;
+    # Willow Shell: Shade on Mahogany, branded for xOS. Same shell binary as the
+    # flagship, because it IS the flagship's shell - only the identity, the config
+    # directory and the licence differ. A separate suffix keeps an xOS install from
+    # adopting a Canopy install's settings on a shared machine.
+    willow) PRODUCT_SUFFIX="-willow" ; PRODUCT_LABEL="Willow" ; SHELL_BIN="canopy-shade" ;;
     *)
-        printf 'canopy-session: unknown CANOPY_PRODUCT "%s" (canopy or canopy-go)\n' "$PRODUCT" >&2
+        printf 'canopy-session: unknown CANOPY_PRODUCT "%s" (canopy, canopy-go or willow)\n' "$PRODUCT" >&2
         exit 2
         ;;
 esac

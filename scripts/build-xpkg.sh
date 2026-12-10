@@ -115,8 +115,11 @@ case "$PRODUCT" in
     canopy-go)
         PRODUCT_DESC="Canopy-Go desktop environment - Shade-Go (C++ shell), Mahogany compositor, session and greeter"
         ;;
+    willow)
+        PRODUCT_DESC="Willow Shell - the xOS desktop: Shade shell, Mahogany compositor, session and greeter"
+        ;;
     *)
-        say "error: payload PRODUCT '$PRODUCT' is neither canopy nor canopy-go" >&2
+        say "error: payload PRODUCT '$PRODUCT' is not canopy, canopy-go or willow" >&2
         exit 2
         ;;
 esac
@@ -132,6 +135,11 @@ BIN_NAME="canopy"
 # session never reads, so the desktop started with no config at all.
 DATA_NAME="canopy"
 [ "$PRODUCT" = "canopy-go" ] && DATA_NAME="canopy-go"
+# Willow Shell keeps its own config directory for the same reason Canopy-Go does:
+# an xOS install and a Canopy install on one machine must not adopt each other's
+# settings. The payload's data still lives under share/canopy (that is where the
+# Shade tree and the compositor config are), so only the config path is suffixed.
+[ "$PRODUCT" = "willow" ] && DATA_NAME="willow"
 
 say ">> staging $PRODUCT $VERSION as an xpkg"
 rm -rf "$STAGE"
@@ -245,8 +253,18 @@ done
 # so an installed Canopy-Go never overwrites an installed Canopy's session. What
 # else distinguishes them is the entry's Name= label, which build-release.sh has
 # already rewritten inside the payload, and the package name.
-[ -f "$REL/config/canopy-session.desktop" ] && install -m644 \
-    "$REL/config/canopy-session.desktop" "$STAGE/share/wayland-sessions/$PRODUCT.desktop"
+#
+# The Shade payload writes its own entry, already carrying the right Name= and
+# CANOPY_PRODUCT for whichever product built it. Copying config/canopy-session.desktop
+# over it would relabel a Willow payload as Canopy — the entry is the one file a
+# user reads at the login screen, so the payload's own copy wins when it exists.
+if [ "$PAYLOAD" = shade ] && [ -f "$REL/share/wayland-sessions/$PRODUCT.desktop" ]; then
+    install -m644 "$REL/share/wayland-sessions/$PRODUCT.desktop" \
+        "$STAGE/share/wayland-sessions/$PRODUCT.desktop"
+elif [ -f "$REL/config/canopy-session.desktop" ]; then
+    install -m644 "$REL/config/canopy-session.desktop" \
+        "$STAGE/share/wayland-sessions/$PRODUCT.desktop"
+fi
 [ -f "$REL/config/xdg-desktop-portal/canopy-portals.conf" ] && install -m644 \
     "$REL/config/xdg-desktop-portal/canopy-portals.conf" "$STAGE/share/xdg-desktop-portal/"
 

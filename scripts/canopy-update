@@ -20,10 +20,11 @@ set -eu
 # Canopy-Go install would ask for the newest `canopy-*.run` and replace Shade-Go
 # with the other shell.
 PRODUCT="${CANOPY_PRODUCT:-@@PRODUCT@@}"
-case "$PRODUCT" in canopy|canopy-go) ;; *) PRODUCT=canopy ;; esac
+case "$PRODUCT" in canopy|canopy-go|willow) ;; *) PRODUCT=canopy ;; esac
 case "$PRODUCT" in
     canopy)    NAME="Canopy" ;;
     canopy-go) NAME="Canopy-Go" ;;
+    willow)    NAME="Willow" ;;
 esac
 
 GH_REPO="${CANOPY_REPO:-xytrolabs/canopy}"

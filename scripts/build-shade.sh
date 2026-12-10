@@ -25,7 +25,22 @@ SHADE="$PROJECT_DIR/products/canopy/shade"
 STAGE="$PROJECT_DIR/build-shade"
 DIST="$PROJECT_DIR/dist"
 COMPOSITOR="${CANOPY_COMPOSITOR_BIN:-${CANOPY_COMPOSITOR_BUILD:-$PROJECT_DIR/build-compositor}/canopywc}"
-OUT="$DIST/canopy-$VERSION.tar.gz"
+
+# Which product this payload is. Canopy and Willow Shell are the same desktop -
+# Mahogany plus Shade - and differ only in identity, licence and config directory.
+# The product decides the session entry's Name=, the PRODUCT marker the session
+# launcher reads, and the config directory the shell keeps its settings in, so it
+# has to be threaded through here rather than stamped on afterwards.
+PRODUCT="${CANOPY_PRODUCT:-canopy}"
+case "$PRODUCT" in
+    canopy)    PRODUCT_LABEL="Canopy" ;;
+    willow)    PRODUCT_LABEL="Willow" ;;
+    *)
+        printf 'build-shade: CANOPY_PRODUCT must be "canopy" or "willow", got "%s"\n' "$PRODUCT" >&2
+        exit 2
+        ;;
+esac
+OUT="$DIST/$PRODUCT-$VERSION.tar.gz"
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'build-shade: %s\n' "$*" >&2; exit 1; }
@@ -34,7 +49,7 @@ die() { printf 'build-shade: %s\n' "$*" >&2; exit 1; }
 [ -d "$SHADE/quickshell/DCommon" ] || die "quickshell/DCommon is missing: the tree is not self-contained (see PINNED.md)"
 [ -x "$COMPOSITOR" ] || die "canopywc is not built: $COMPOSITOR"
 
-say ">> staging Canopy $VERSION (Shade)"
+say ">> staging $PRODUCT_LABEL $VERSION (Shade)"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/share/canopy/shade" \
          "$STAGE/share/wayland-sessions" "$STAGE/share/doc/canopy"
@@ -64,7 +79,7 @@ install -m755 "$PROJECT_DIR/scripts/canopy-ipc" "$STAGE/bin/canopy-ipc"
 # Which product this payload is. The session launcher reads it (and
 # `canopy-update` does too, in the payloads that carry it), so the same launcher
 # installed by both products still starts the right desktop.
-printf '%s\n' "canopy" > "$STAGE/share/canopy/PRODUCT"
+printf '%s\n' "$PRODUCT" > "$STAGE/share/canopy/PRODUCT"
 
 # The compositor's default configuration carries Canopy's keybinds. Without it a
 # fresh install has a panel and no way to open anything: the shell's actions are
@@ -164,28 +179,45 @@ fi
 
 # The launcher looks for the tree next to itself when installed; the session entry
 # therefore only has to name the launcher.
+#
+# The installed path is not one path. A .run payload keeps everything under
+# share/canopy/shade-runtime/, an xpkg keeps the tree under share/<product>/shade/,
+# and the product name differs (canopy, willow). Rather than bake one of those in
+# and break the others, the launcher tries them in order - the same shape
+# canopy-ipc already uses, so both helpers resolve the tree the same way.
 LAUNCHER="$STAGE/bin/canopy-shade"
 python3 - "$LAUNCHER" "$SHADE" <<'PY'
 import sys
 path, repo = sys.argv[1], sys.argv[2]
 src = open(path, encoding="utf-8").read()
-# Installed layout: bin/ next to share/canopy/shade/.
-src = src.replace('shell_dir="$here/quickshell"',
-                  'shell_dir="$here/../share/canopy/shade/quickshell"')
+old = 'shell_dir="$here/quickshell"'
+new = '''shell_dir=""
+for _candidate in \\
+    "$here/quickshell" \\
+    "$here/../share/canopy/shade/quickshell" \\
+    "$here/../share/willow/shade/quickshell" \\
+    "$here/../share/canopy-go/quickshell" \\
+    "$here/../share/canopy-go/shell"
+do
+    if [ -f "$_candidate/shell.qml" ]; then shell_dir="$_candidate"; break; fi
+done
+[ -n "$shell_dir" ] || shell_dir="$here/quickshell"'''
+assert old in src, "launcher no longer contains the expected shell_dir line"
+src = src.replace(old, new)
 open(path, "w", encoding="utf-8").write(src)
 PY
 
-cat > "$STAGE/share/wayland-sessions/canopy.desktop" <<'EOF'
+cat > "$STAGE/share/wayland-sessions/$PRODUCT.desktop" <<EOF
 [Desktop Entry]
-Name=Canopy
-Comment=Canopy desktop — the Shade shell on the Mahogany compositor
-Exec=env CANOPY_PRODUCT=canopy /usr/local/bin/canopy-session
+Name=$PRODUCT_LABEL
+Comment=$PRODUCT_LABEL desktop — the Shade shell on the Mahogany compositor
+Exec=env CANOPY_PRODUCT=$PRODUCT /usr/local/bin/canopy-session
 TryExec=/usr/local/bin/canopy-session
 Type=Application
-DesktopNames=Canopy
+DesktopNames=$PRODUCT_LABEL
 EOF
 
-printf '%s\n' "canopy" > "$STAGE/PRODUCT"
+printf '%s\n' "$PRODUCT" > "$STAGE/PRODUCT"
 printf '%s\n' "$VERSION" > "$STAGE/VERSION"
 
 # The xpkg manifest and install hook. Written here, not copied in by hand after
@@ -273,7 +305,10 @@ else
 fi
 
 mkdir -p "$DIST"
-OUT="$DIST/canopy-$VERSION.run"
+# Named after the product, like the xpkg and the session entry. A hardcoded
+# `canopy-` prefix meant a Willow build overwrote the Canopy artifact of the same
+# version - two products, one filename, and whichever was built last won.
+OUT="$DIST/$PRODUCT-$VERSION.run"
 
 say ">> packing the installer"
 cat > "$OUT" <<'HEADER'
@@ -363,7 +398,20 @@ elif [ -f "$confdir/config.toml" ] && [ -f "$root/share/canopy/compositor.toml" 
     fi
 fi
 
-install -m644 "$root/share/wayland-sessions/canopy.desktop" "$sessiondir/canopy.desktop"
+# Which product this payload is, read from the payload itself. The header is a
+# quoted heredoc, so nothing here is expanded at build time - and the product has
+# to be known before the session entry can be named, because Canopy and Willow
+# write different files (canopy.desktop, willow.desktop) and a hardcoded name
+# made the install fail with "cannot stat .../canopy.desktop".
+PRODUCT="$(tr -d ' \t\r\n' < "$root/PRODUCT" 2>/dev/null || true)"
+[ -n "$PRODUCT" ] || PRODUCT=canopy
+case "$PRODUCT" in
+    canopy)    PRODUCT_LABEL="Canopy" ;;
+    willow)    PRODUCT_LABEL="Willow" ;;
+    *)         PRODUCT_LABEL="$PRODUCT" ;;
+esac
+
+install -m644 "$root/share/wayland-sessions/$PRODUCT.desktop" "$sessiondir/$PRODUCT.desktop"
 # Absolute Exec AND TryExec, both pointing at the binary this install just wrote.
 #
 # TryExec is not resolved through PATH. SDDM's session loader does
@@ -371,8 +419,8 @@ install -m644 "$root/share/wayland-sessions/canopy.desktop" "$sessiondir/canopy.
 # directory - so a bare `TryExec=canopy-session` looks for /canopy-shade-session,
 # does not find it, and silently drops the entry from the session list. That is
 # why Canopy installed cleanly and then never appeared at the login screen.
-sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=canopy $bindir/canopy-session|; s|^TryExec=.*|TryExec=$bindir/canopy-session|" \
-    "$sessiondir/canopy.desktop"
+sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=$PRODUCT $bindir/canopy-session|; s|^TryExec=.*|TryExec=$bindir/canopy-session|" \
+    "$sessiondir/$PRODUCT.desktop"
 
 # What this machine still needs from its distribution, asked here rather than left
 # to be discovered later: the installer is the one moment the user is watching, and
@@ -386,9 +434,9 @@ if [ -f "$root/share/canopy/host-deps/canopy-host-deps" ]; then
 fi
 
 say ""
-say ">> Canopy $(cat "$root/VERSION" 2>/dev/null || echo installed) is installed."
+say ">> $PRODUCT_LABEL $(cat "$root/VERSION" 2>/dev/null || echo installed) is installed."
 say "   Start it with:  canopy-session"
-say "   Session entry:  $sessiondir/canopy.desktop"
+say "   Session entry:  $sessiondir/$PRODUCT.desktop"
 if [ "$(id -u)" -ne 0 ]; then
     say ""
     say "   A user install does not appear at the login screen (display managers"

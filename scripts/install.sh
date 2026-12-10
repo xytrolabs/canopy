@@ -33,10 +33,10 @@ if [ -f "$PROJECT_DIR/PRODUCT" ]; then
 fi
 [ -n "$PRODUCT" ] || PRODUCT=canopy
 case "$PRODUCT" in
-    canopy|canopy-go) ;;
+    canopy|canopy-go|willow) ;;
     *)
         printf 'error: %s/PRODUCT names an unknown product: %s\n' "$PROJECT_DIR" "$PRODUCT" >&2
-        printf '       expected "canopy" or "canopy-go"\n' >&2
+        printf '       expected "canopy", "canopy-go" or "willow"\n' >&2
         exit 2
         ;;
 esac

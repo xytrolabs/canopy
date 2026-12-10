@@ -29,8 +29,14 @@ PRODUCT="${CANOPY_PRODUCT:-canopy}"
 case "$PRODUCT" in
     canopy)    SESSION_NAME="Canopy" ;;
     canopy-go) SESSION_NAME="Canopy (Go)" ;;
+    # Willow Shell is the xOS desktop: the same Shade shell on the same Mahogany
+    # compositor, with Willow's identity and Willow's licence. It is a product of
+    # this tree rather than a separate shell, because a second shell would be a
+    # second thing to keep in step with the compositor's IPC - and the whole point
+    # of the product split is that everything below the shell is shared.
+    willow)    SESSION_NAME="Willow" ;;
     *)
-        printf 'error: CANOPY_PRODUCT must be "canopy" or "canopy-go", got "%s"\n' "$PRODUCT" >&2
+        printf 'error: CANOPY_PRODUCT must be "canopy", "canopy-go" or "willow", got "%s"\n' "$PRODUCT" >&2
         exit 2
         ;;
 esac
