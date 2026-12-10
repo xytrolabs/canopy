@@ -57,7 +57,12 @@ die() { printf 'bundle-quickshell: %s\n' "$*" >&2; exit 1; }
 # repository is the source of truth (see products/canopy/shade/PINNED.md).
 QS_BIN="${CANOPY_QS_BIN:-}"
 if [ -z "$QS_BIN" ]; then
+    # Canopy's own build first. The engine is a Canopy component like the
+    # compositor and the runtime, built by scripts/build-panels.sh from the
+    # vendored source - so the payload carries the build this release was tested
+    # against, not whatever the build machine's distribution happens to ship.
     for candidate in \
+        "$PROJECT_DIR/build-panels/src/quickshell" \
         "$PROJECT_DIR/products/canopy/shade/vendor/quickshell/build/quickshell" \
         "$PROJECT_DIR/products/canopy/shade/vendor/quickshell/build/bin/quickshell"
     do
@@ -67,10 +72,10 @@ fi
 if [ -z "$QS_BIN" ]; then
     QS_BIN="$(command -v qs 2>/dev/null || command -v quickshell 2>/dev/null || true)"
 fi
-[ -n "$QS_BIN" ] && [ -x "$QS_BIN" ] || die "no quickshell binary found (set CANOPY_QS_BIN=/path/to/quickshell)"
+[ -n "$QS_BIN" ] && [ -x "$QS_BIN" ] || die "no QML engine found: run scripts/build-panels.sh, or set CANOPY_QS_BIN=/path/to/quickshell"
 
 QS_VERSION="$("$QS_BIN" --version 2>/dev/null | head -n 1 || true)"
-say ">> bundling quickshell: ${QS_VERSION:-version unknown}"
+say ">> bundling the QML engine: ${QS_VERSION:-version unknown}"
 say "   from $QS_BIN"
 
 # ── The engine ───────────────────────────────────────────────────────────────
@@ -140,7 +145,19 @@ mkdir -p "$QML_DEST" "$PLUGIN_DEST"
 # The modules Shade imports, plus the ones those depend on. QtQuick pulls in
 # QtQml and QtCore; QtQuick.Controls pulls in QtQuick.Templates and the styles.
 # Qt5Compat is QtQuick's own compatibility layer and is imported by a few widgets.
-QML_MODULES="QtQuick QtQml QtCore QtNetwork QtMultimedia QtWayland Quickshell Qt5Compat"
+#
+# Quickshell itself is only taken from the host when the engine is the host's.
+# Canopy's own build embeds its QML modules in the binary (they are compiled into
+# a Qt resource), so copying /usr/lib/qt6/qml/Quickshell beside it would ship a
+# second, different set of modules - the host's - and Qt would load those instead
+# of the ones the engine was built with.
+QML_MODULES="QtQuick QtQml QtCore QtNetwork QtMultimedia QtWayland Qt5Compat"
+case "$QS_BIN" in
+    "$PROJECT_DIR"/build-panels/*|"$PROJECT_DIR"/products/canopy/shade/vendor/*)
+        say "   QML modules: embedded in the engine (Canopy's own build)" ;;
+    *)
+        QML_MODULES="$QML_MODULES Quickshell" ;;
+esac
 
 for _mod in $QML_MODULES; do
     [ -d "$QT_QML_ROOT/$_mod" ] || { say "   warning: no QML module '$_mod' in $QT_QML_ROOT" >&2; continue; }
@@ -290,7 +307,15 @@ if [ -d "$SHELL_TREE" ]; then
                     --include='*.qml' "$SHELL_TREE" 2>/dev/null \
                   | sed 's/^[[:space:]]*import[[:space:]]*//' | sort -u); do
         case "$_imp" in
-            qs.*|Quickshell.*) continue ;;   # the shell's own tree, or the engine's
+            qs.*) continue ;;                # the shell's own tree
+            Quickshell*)
+                # The engine's own modules. Canopy's build embeds them in the
+                # binary, so there is no directory to look for - and asking for
+                # one reported every module as missing.
+                case "$QS_BIN" in
+                    "$PROJECT_DIR"/build-panels/*|"$PROJECT_DIR"/products/canopy/shade/vendor/*) continue ;;
+                esac
+                ;;
         esac
         _path="$(printf '%s' "$_imp" | tr '.' '/')"
         [ -d "$QML_DEST/$_path" ] || _missing_mods="$_missing_mods $_imp"

@@ -13,8 +13,9 @@ That applies to three moments:
    QML engine used to be the one exception: `canopy-shade` looked for `qs` on
    PATH and told the user to install a distribution package, which made the
    flagship the one Canopy product that could not be installed where that package
-   does not exist. It now ships in the payload with its own Qt6
-   (`scripts/bundle-quickshell.sh`), so there is no open item left here.
+   does not exist. It is now a Canopy component like the compositor and the
+   runtime: built from the vendored source by `scripts/build-panels.sh`, shipped
+   in the payload with its own Qt6. There is no open item left here.
 3. **Data** — themes, wallpapers, icons and translations ship with the product;
    the shell reads them from its own tree.
 
@@ -27,7 +28,9 @@ That applies to three moments:
 | **Mahogany** (compositor) | Umbriel | in-tree fork, `canopywc 0.1.0` | `compositor/` | `meson setup`/`ninja` (`scripts/build-wlroots.sh`, `just build`) |
 | **Shade-Go** (C++ shell) | — (Xytro Labs code) | `2026.11.23` | `products/canopy-go/` | `meson compile` |
 | **Mahogany-Go** (compositor, Go product) | LabWC | runtime `labwc` | product payload | distribution package |
-| **Quickshell** | Quickshell | **0.3.2**, bundled with its Qt6 runtime | `bin/qs` + `lib/qt6/` in the payload | `scripts/bundle-quickshell.sh` stages the engine, its library closure, the QML modules the tree imports and the plugins Qt loads by name. A vendored build at `products/canopy/shade/vendor/quickshell/build/quickshell` (or `CANOPY_QS_BIN`) wins over the distribution's, so a fork can be dropped in without touching the script |
+| **Quickshell** (QML engine) | Quickshell | **0.3.2**, tag `v0.3.2`, commit `4f508be5`, vendored | `products/canopy/shade/vendor/quickshell/` | `scripts/build-panels.sh` → `build-panels/src/quickshell`, shipped as `bin/qs`. Built with `X11=OFF`; `CANOPY_PANELS_MINIMAL=1` also drops Hyprland and I3 once the shell stops importing them |
+| **CLI11** (build-time) | CLI11 | **2.4.2**, vendored | `products/canopy/shade/vendor/cli11/` | installed into `build-tools/cli11` by `build-panels.sh` |
+| **Vulkan headers** (build-time) | Vulkan-Headers | **1.3.290**, vendored | `products/canopy/shade/vendor/vulkan-headers/` | installed into `build-tools/vulkan-headers` by `build-panels.sh` |
 | **Fonts** | Space Grotesk, Inter, JetBrains Mono (OFL 1.1) | bundled | `assets/fonts/` | copied into the payload |
 | **Wallpapers / mark** | Xytro Labs | bundled | `assets/wallpapers/`, `assets/canopy-mark.svg`, `site-root/canopy.png` | copied into the payload |
 | **Toolchain used to build the above** | — | Go **1.27.4**, Meson/Ninja, `rsvg-convert`, Quickshell **0.3.2** | — | recorded here so a rebuild is reproducible |

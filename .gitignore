@@ -40,3 +40,7 @@ build-xpkg/
 # Fetched build tools (scripts/bundle-quickshell.sh downloads a static patchelf
 # when the machine has none; it is a tool, not a source file)
 build-tools/
+
+# The QML engine's build tree (scripts/build-panels.sh). The source it builds from
+# is vendored and tracked under products/canopy/shade/vendor/.
+build-panels/
