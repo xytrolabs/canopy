@@ -376,10 +376,10 @@ sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=canopy $bindir/canopy-session|; s|^Tr
 
 # What this machine still needs from its distribution, asked here rather than left
 # to be discovered later: the installer is the one moment the user is watching, and
-# a missing Xwayland or a quickshell built against a different Qt than the system has
-# is exactly what turns "installed" into "a bar whose widgets do nothing". The
-# checker exits 10 when something blocks the desktop, which is not this installer's
-# failure - the payload is complete - so the exit status is not propagated.
+# a missing Xwayland is exactly what turns "installed" into "a screenshot button
+# that does nothing". The checker exits 10 when something blocks the desktop, which
+# is not this installer's failure - the payload is complete - so the exit status is
+# not propagated.
 if [ -f "$root/share/canopy/host-deps/canopy-host-deps" ]; then
     say ""
     sh "$root/share/canopy/host-deps/canopy-host-deps" || true
