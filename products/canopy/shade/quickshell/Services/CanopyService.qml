@@ -452,6 +452,11 @@ Singleton {
     }
 
     function listPlugins(callback, refresh = false) {
+        // Bounded. The registry is a git clone behind the runtime's socket, and on
+        // a first run it may be cloning for the first time - or the runtime may be
+        // wedged on a network that never answers. Without a timeout the callback
+        // never fires, so every caller that clears a spinner in it spins forever;
+        // the greeter's plugin page is exactly that caller.
         sendRequest("plugins.list", refresh ? {
             "refresh": true
         } : null, response => {
@@ -462,7 +467,7 @@ Singleton {
             if (callback) {
                 callback(response);
             }
-        });
+        }, 20000);
     }
 
     function listInstalled(callback, force = false) {
@@ -480,8 +485,7 @@ Singleton {
         pluginUpdateCheckError = "";
         const revision = pluginInventoryRevision;
         sendRequest("plugins.listInstalled", null, response => {
-            checkingPluginUpdates = false;
-            if (revision !== pluginInventoryRevision && canopyAvailable) {
+            checkingPluginUpdates = false;            if (revision !== pluginInventoryRevision && canopyAvailable) {
                 listInstalled(undefined, true);
                 return;
             }

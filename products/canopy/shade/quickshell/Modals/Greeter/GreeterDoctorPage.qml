@@ -11,6 +11,7 @@ Item {
     property bool isRunning: false
     property bool hasRun: false
     property var doctorResults: null
+    property string loadError: ""
     property int errorCount: 0
     property int warningCount: 0
     property int okCount: 0
@@ -30,8 +31,36 @@ Item {
 
     function runDoctor() {
         hasRun = false;
+        loadError = "";
         isRunning = true;
+        doctorWatchdog.restart();
         doctorProcess.running = true;
+    }
+
+    // A Process whose binary cannot be found never reports completion.
+    //
+    // Quickshell's Process emits `exited` only for a process that ran; when the
+    // command is missing it logs "Process failed to start" and emits
+    // runningChanged, and nothing else. This page cleared `isRunning` from
+    // stdout's streamFinished and from onExited, so a missing `canopy-runtime` -
+    // which is exactly the state of a first-run install whose PATH does not yet
+    // contain the payload - left the spinner turning forever with no way out.
+    // Measured: a Process pointed at a nonexistent binary fires neither handler.
+    //
+    // The watchdog is the only thing that can end the page in that case, so it
+    // reports the failure rather than silently showing an empty result list.
+    Timer {
+        id: doctorWatchdog
+        interval: 20000
+        repeat: false
+        onTriggered: {
+            if (!root.isRunning)
+                return;
+            root.isRunning = false;
+            root.hasRun = true;
+            root.loadError = I18n.tr("The system check did not finish. The Canopy backend (%1) may not be installed or may not be on PATH.").arg(Proc.canopyBin);
+            log.warn("Doctor timed out; command was:", Proc.canopyBin);
+        }
     }
 
     Component.onCompleted: runDoctor()
@@ -300,7 +329,7 @@ Item {
                 visible: root.filteredResults.length === 0
 
                 DIcon {
-                    name: {
+                    name: root.loadError !== "" ? "error" : {
                         switch (root.selectedFilter) {
                         case "error":
                             return "check_circle";
@@ -313,12 +342,14 @@ Item {
                         }
                     }
                     size: Math.round(Theme.iconSize * 1.67)
-                    color: Theme.surfaceVariantText
+                    color: root.loadError !== "" ? Theme.error : Theme.surfaceVariantText
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
 
                 StyledText {
                     text: {
+                        if (root.loadError !== "")
+                            return root.loadError;
                         switch (root.selectedFilter) {
                         case "error":
                             return I18n.tr("No errors", "greeter doctor page empty state");
@@ -331,8 +362,11 @@ Item {
                         }
                     }
                     font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceVariantText
+                    color: root.loadError !== "" ? Theme.error : Theme.surfaceVariantText
                     anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(implicitWidth, parent.width - Theme.spacingXL * 2)
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
                 }
             }
 
@@ -385,6 +419,7 @@ Item {
 
         stdout: StdioCollector {
             onStreamFinished: {
+                doctorWatchdog.stop();
                 root.isRunning = false;
                 root.hasRun = true;
                 try {
@@ -410,6 +445,7 @@ Item {
         }
 
         onExited: exitCode => {
+            doctorWatchdog.stop();
             if (exitCode !== 0) {
                 root.isRunning = false;
                 root.hasRun = true;
