@@ -14,26 +14,40 @@ Everything Canopy builds from its own pinned sources:
 | `canopy-shade` (Shade) or `canopy-go` (Shade-Go) | `bin/` |
 | `canopy-runtime` — the Go backend, vendored Dux core | `bin/canopy-runtime` |
 | `qs` — Quickshell, the QML engine, with its Qt6 runtime | `bin/qs`, `bin/qt.conf`, `lib/qt6/` |
+| `grim`, `slurp`, `wl-copy`, `wl-paste` — the programs the shell spawns | `bin/` |
 | the QML tree / shell resources | `share/canopy{,-go}/…` |
 | the compositor's libraries (`$ORIGIN/../lib` rpath) | `lib/` |
 | session entry, defaults, keybinds | `share/wayland-sessions`, `/etc/xdg/canopy{,-go}` |
 
-A correct install of the package alone gives you a compositor, a shell, a session
-and defaults. It does not give you the programs they spawn.
+A correct install of the package alone gives you a compositor, a shell, a session,
+defaults, and every program the desktop itself runs.
 
 ## What the distribution provides
 
-No QML engine. `quickshell` used to be the one that mattered most - `qs` is a Qt
-binary that has to match the host's Qt, so it was linked at runtime rather than
-vendored, and without it the bar loaded and drew nothing. It now ships inside the
-payload with its own Qt6 (`scripts/bundle-quickshell.sh`), so a machine whose
-repositories do not carry quickshell - every distribution except Arch - can run
-Shade.
+No QML engine, and no screenshot or clipboard tools. Both used to be host
+packages:
 
-What is left is the tools and services the shell calls out to: portals, PipeWire,
-NetworkManager, Bluetooth, `grim`/`slurp`, `wl-copy`, `upower`, polkit. None of
-them can be bundled: they are D-Bus services or programs that must match the
-running session.
+- `quickshell` is a Qt binary that has to match the host's Qt, so it was linked at
+  runtime rather than vendored - and it is packaged on Arch and nowhere else, so
+  Shade could not start on any other distribution. It now ships inside the payload
+  with its own Qt6 (`scripts/bundle-quickshell.sh`), built from the vendored source
+  by `scripts/build-panels.sh`.
+- `grim`, `slurp`, `wl-copy` and `wl-paste` are 40-50 KB each and their libraries
+  were almost entirely in the bundle already, so leaving them out was the last
+  reason a complete install could still have a dead screenshot key. They ship in
+  `bin/` (`scripts/bundle-tools.sh`).
+
+What is left is daemons and system services: D-Bus, PipeWire, WirePlumber,
+NetworkManager, BlueZ, UPower, polkit, and the portals. None of them can be
+bundled, and not because of size: they are started by the init system, run as their
+own users, own hardware and system state, and are shared by every application on
+the machine. A copy inside a desktop payload would be a second session bus, a
+second audio server and a second network stack.
+
+Xwayland is also host-provided. It needs libdecor, libepoxy, libnettle, libtirpc,
+libXfont2, libxcvt, libxshmfence, libfontenc, libei and liboeffis, and it is a
+server that must match the compositor's protocol version. It is recommended, not
+required: X11 applications are the only thing that stops working without it.
 
 The canonical list is `scripts/lib-distro.sh` → `canopy_host_deps`. One line per
 dependency:

@@ -182,7 +182,7 @@ canopy_pkgs() {
             # "libseat": naming it directly breaks the install.
             printf '%s\n' "seatd libdrm mesa" ;;
         arch:optional)
-            printf '%s\n' "xorg-xwayland pipewire wireplumber networkmanager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk" ;;
+            printf '%s\n' "xorg-xwayland pipewire wireplumber networkmanager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk" ;;
         arch:shade)
             # Empty: the QML engine and its Qt6 runtime travel in the payload. It
             # used to name `quickshell`, which is packaged on Arch and nowhere
@@ -199,7 +199,7 @@ canopy_pkgs() {
         fedora:required)
             printf '%s\n' "seatd libdrm mesa-libgbm mesa-libEGL mesa-dri-drivers" ;;
         fedora:optional)
-            printf '%s\n' "xorg-x11-server-Xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+            printf '%s\n' "xorg-x11-server-Xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         # Not packaged for Fedora; the caller prints the build-from-source hint.
         fedora:shade)
             printf '\n' ;;
@@ -220,7 +220,7 @@ canopy_pkgs() {
             # one that is actually in the archive, and it is a polkit agent like
             # any other. Naming the Arch package here is what made a Debian
             # install fail with "Unable to locate package polkit-gnome".
-            printf '%s\n' "xwayland pipewire wireplumber network-manager bluez upower polkitd lxpolkit grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+            printf '%s\n' "xwayland pipewire wireplumber network-manager bluez upower polkitd lxpolkit xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         # Not packaged for Debian or Ubuntu; the caller prints the build hint.
         debian:shade)
             printf '\n' ;;
@@ -235,7 +235,7 @@ canopy_pkgs() {
             # spellings are listed and the filter keeps whichever exists.
             printf '%s\n' "seatd libdrm2 libgbm1 Mesa-libEGL1 Mesa-dri-drivers Mesa-dri" ;;
         suse:optional)
-            printf '%s\n' "xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome grim slurp wl-clipboard xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+            printf '%s\n' "xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         # Not packaged for openSUSE; the caller prints the build hint.
         suse:shade)
             printf '\n' ;;
@@ -396,9 +396,6 @@ canopy_host_deps() {
     printf '%s\n' \
         "required|dbus-daemon|dbus|dbus-daemon|dbus|dbus-1|the session bus every service the shell talks to lives on" \
         "recommended|Xwayland|xorg-xwayland|xorg-x11-server-Xwayland|xwayland|xwayland|X11 application support" \
-        "recommended|grim|grim|grim|grim|grim|screenshots" \
-        "recommended|slurp|slurp|slurp|slurp|slurp|region selection for screenshots" \
-        "recommended|wl-copy|wl-clipboard|wl-clipboard|wl-clipboard|wl-clipboard|the clipboard" \
         "recommended|nmcli|networkmanager|NetworkManager|network-manager|NetworkManager|network status, Wi-Fi and VPN" \
         "recommended|bluetoothctl|bluez|bluez|bluez|bluez|Bluetooth" \
         "recommended|pipewire|pipewire|pipewire|pipewire|pipewire|audio playback and capture" \
