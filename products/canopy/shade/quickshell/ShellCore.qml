@@ -157,6 +157,46 @@ Item {
         }
     }
 
+    // Startup watchdog for the bar surfaces.
+    //
+    // The shell is autostarted by the compositor, and it can win the race: it comes
+    // up before canopywc has published its outputs, so ShellLayout.realScreens is
+    // empty when the bar repeater first evaluates, hostedScreens() returns [], and
+    // no bar window is ever instantiated. Nothing retries - Quickshell.screensChanged
+    // only fires on add/remove, and the compositor's first output is not a change
+    // from the shell's point of view because it never saw a screen to begin with.
+    //
+    // The result is a desktop with no panel and no dock, no error anywhere, and a
+    // --doctor that reports a healthy install: measured on a real session that sat
+    // like this for four days. A fresh start of the same tree draws both, which is
+    // what makes it a race rather than a bug in the layout code.
+    //
+    // So: once, a few seconds in, if there are real screens and an enabled bar
+    // config but the repeater produced nothing, rebuild. It is deliberately a
+    // one-shot with a generous delay - a retry loop here would fight the frame
+    // transition path, which legitimately holds the bar off while the compositor
+    // applies a layout.
+    Timer {
+        id: barStartupWatchdog
+        interval: 4000
+        repeat: false
+        running: true
+        onTriggered: {
+            const wanted = SettingsData.barConfigs.filter(c => c.enabled ?? false).length;
+            if (wanted === 0)
+                return;
+            if (ShellLayout.realScreens.length === 0) {
+                root.log.warn("Startup watchdog: no real screens after 4s; the compositor may not be up yet");
+                return;
+            }
+            if (dankBarRepeater.count > 0)
+                return;
+            root.log.warn("Startup watchdog: " + wanted + " enabled bar config(s) and "
+                          + ShellLayout.realScreens.length + " screen(s), but no bar surface was created - rebuilding");
+            root.recreateBarSurfaces();
+        }
+    }
+
     property bool hadRealScreen: true
     property var previousRealScreenNames: []
     // Guards for the screen-reconnect recovery path (see scheduleScreenReconnectRecovery).

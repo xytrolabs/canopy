@@ -71,6 +71,14 @@ install -m755 "$SHADE/canopy-shade" "$STAGE/bin/canopy-shade"
 # at it.
 install -m755 "$PROJECT_DIR/scripts/canopy-session" "$STAGE/bin/canopy-session"
 ln -sfn canopy-session "$STAGE/bin/canopy-shade-session"
+# The product's own session name, so `product_of` can tell which desktop this is
+# from $0 alone — the strongest of its three signals, and the only one that
+# describes what the user actually asked to start. Without it a Willow payload's
+# session entry ran `canopy-session`, which resolved to "canopy" and gave the
+# install Canopy's config directory and identity.
+if [ "$PRODUCT" != "canopy" ]; then
+    ln -sfn canopy-session "$STAGE/bin/$PRODUCT-session"
+fi
 # The IPC helper the keybinds call by name. `qs ipc call …` cannot reach a shell
 # started with an absolute path - Quickshell only resolves instances it found under
 # <xdg config>/quickshell/<name> - so every shell keybind goes through this.
@@ -211,8 +219,8 @@ cat > "$STAGE/share/wayland-sessions/$PRODUCT.desktop" <<EOF
 [Desktop Entry]
 Name=$PRODUCT_LABEL
 Comment=$PRODUCT_LABEL desktop — the Shade shell on the Mahogany compositor
-Exec=env CANOPY_PRODUCT=$PRODUCT /usr/local/bin/canopy-session
-TryExec=/usr/local/bin/canopy-session
+Exec=env CANOPY_PRODUCT=$PRODUCT /usr/local/bin/$PRODUCT-session
+TryExec=/usr/local/bin/$PRODUCT-session
 Type=Application
 DesktopNames=$PRODUCT_LABEL
 EOF
@@ -243,7 +251,8 @@ cat > "$STAGE/xpkg.json" <<EOF
 EOF
 
 say ">> bundling canopywc libraries"
-ldd "$STAGE/bin/canopywc" 2>/dev/null | awk '/=>/ { print $3 }' | sort -u | while IFS= read -r lib; do    [ -f "$lib" ] || continue
+ldd "$STAGE/bin/canopywc" 2>/dev/null | awk '/=>/ { print $3 }' | sort -u | while IFS= read -r lib; do
+    [ -f "$lib" ] || continue
     case "$lib" in
         # glibc and the loader: bundling them breaks NSS and dlopen.
         */ld-linux*|*/libc.so*|*/libm.so*|*/libpthread.so*|*/librt.so*|*/libdl.so*|*/libresolv.so*|*/libutil.so*) continue ;;
@@ -280,6 +289,13 @@ say "   $BUNDLED libraries"
 # loads by name all travel together. scripts/bundle-quickshell.sh stages them and
 # verifies that every module the tree imports is present.
 sh "$PROJECT_DIR/scripts/bundle-quickshell.sh" "$STAGE" "$SHADE/quickshell"
+
+# The small programs the desktop shells out to by name: grim and slurp for a
+# screenshot when the shell's own capture is unavailable, wl-copy/wl-paste for the
+# clipboard. They are 40-50 KB each and their libraries are almost entirely in the
+# bundle already, so leaving them to the distribution was the last reason a
+# complete install could still have a dead screenshot key.
+sh "$PROJECT_DIR/scripts/bundle-tools.sh" "$STAGE"
 
 # $ORIGIN/../lib so the compositor finds its bundle wherever it is extracted.
 #
@@ -419,7 +435,7 @@ install -m644 "$root/share/wayland-sessions/$PRODUCT.desktop" "$sessiondir/$PROD
 # directory - so a bare `TryExec=canopy-session` looks for /canopy-shade-session,
 # does not find it, and silently drops the entry from the session list. That is
 # why Canopy installed cleanly and then never appeared at the login screen.
-sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=$PRODUCT $bindir/canopy-session|; s|^TryExec=.*|TryExec=$bindir/canopy-session|" \
+sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=$PRODUCT $bindir/$PRODUCT-session|; s|^TryExec=.*|TryExec=$bindir/$PRODUCT-session|" \
     "$sessiondir/$PRODUCT.desktop"
 
 # What this machine still needs from its distribution, asked here rather than left
