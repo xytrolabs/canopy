@@ -297,6 +297,19 @@ sh "$PROJECT_DIR/scripts/bundle-quickshell.sh" "$STAGE" "$SHADE/quickshell"
 # complete install could still have a dead screenshot key.
 sh "$PROJECT_DIR/scripts/bundle-tools.sh" "$STAGE"
 
+# A snapshot of the plugin registry, so a machine with no network still has a
+# plugin list to show. The runtime clones the registry on first use, and on a
+# machine that is offline - or behind a DNS that never answers - that clone
+# fails and the first-run wizard says "Couldn't load plugins" with a raw git
+# error. The snapshot is the same layout the clone produces (plugins/*.json),
+# and the runtime only uses it when there is no cache at all: a stale clone is
+# still better than a bundled one, and the next successful pull replaces it.
+if [ -d "$PROJECT_DIR/products/canopy/plugins-registry/plugins" ]; then
+    mkdir -p "$STAGE/share/canopy/plugins-registry"
+    cp -a "$PROJECT_DIR/products/canopy/plugins-registry/plugins" "$STAGE/share/canopy/plugins-registry/"
+    say "   plugin registry snapshot: $(ls "$STAGE/share/canopy/plugins-registry/plugins"/*.json 2>/dev/null | wc -l | tr -d ' ') plugins"
+fi
+
 # $ORIGIN/../lib so the compositor finds its bundle wherever it is extracted.
 #
 # patchelf is not part of a base install, and without it the bundle has no runpaths

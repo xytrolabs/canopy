@@ -23,13 +23,27 @@ Item {
         CanopyService.listPlugins(response => {
             isLoading = false;
             if (response.error) {
-                loadError = response.error;
+                loadError = friendlyError(response.error);
                 return;
             }
             curatedPlugins = curate(response.result || []);
         });
         if (CanopyService.apiVersion >= 8)
             CanopyService.listInstalled();
+    }
+
+    // The registry is a git clone behind the runtime socket, so a failure
+    // arrives as a raw git error - "Get \"https://github.com/...\": dial tcp:
+    // lookup github.com: no such host". That is a wall of text in a wizard
+    // page. Say what it means instead: the plugin list could not be fetched,
+    // and the machine is probably offline.
+    function friendlyError(raw) {
+        const s = String(raw || "");
+        if (/lookup |no such host|dial tcp|network is unreachable|connection refused|context deadline/i.test(s))
+            return I18n.tr("Can't reach the plugin registry. Check your connection and try again.", "plugin registry offline error");
+        if (/timed out|timeout/i.test(s))
+            return I18n.tr("The plugin registry took too long to answer. Try again.", "plugin registry timeout error");
+        return s;
     }
 
     function curate(registry) {

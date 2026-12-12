@@ -1361,10 +1361,17 @@ ShellRoot {
 		return nil, false
 	}
 
-	cmd := exec.Command("qs", "-p", testScript)
-	cmd.Env = append(os.Environ(), "NO_COLOR=1")
-	output, _ := cmd.CombinedOutput()
-	outputStr := string(output)
+        // Bounded. The probe starts a whole Quickshell instance and asks it to
+        // kill itself once the features are reported; if the QML fails to load,
+        // the instance never reaches that line, and CombinedOutput() waits for a
+        // process that will never exit. That is the System Check page that never
+        // finishes. A deadline turns it into "the probe could not run" instead.
+        ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+        defer cancel()
+        cmd := exec.CommandContext(ctx, "qs", "-p", testScript)
+        cmd.Env = append(os.Environ(), "NO_COLOR=1")
+        output, _ := cmd.CombinedOutput()
+        outputStr := string(output)
 
 	features := []struct{ name, desc string }{
 		{"Polkit", "Authentication prompts"},

@@ -11,67 +11,130 @@
 // Which one is active is remembered in `canopyLook`. Changing a slider afterwards
 // does not clear it — a preset is a starting point, not a lock.
 
+// The four are the desktops people actually arrive from, plus Canopy's own. They
+// are named after what they imitate rather than after a shape ("focus", "minimal"),
+// because a person picking a layout is answering "what does this feel like", not
+// "how round do I want the corners".
+//
+// Position values are SettingsData.Position: 0 top, 1 bottom, 2 left, 3 right.
 var PRESETS = [
     {
         "id": "canopy",
         "name": "Canopy",
-        "summary": "One panel across the whole screen edge, squared corners, and a floating dock split into islands: pinned, running and minimized read as separate surfaces.",
+        "summary": "One panel across the top edge, squared and flush, with a floating dock split into islands: pinned, running and minimized read as separate surfaces.",
         "bar": {
+            "position": 0,
             "barInsetPadding": 0,
             "squareCorners": true,
             "attachToScreenEdge": true,
             "innerPadding": 2,
-            "bottomGap": 0
+            "bottomGap": 0,
+            "barLengthMode": "full",
+            "spacing": 4,
+            "widgetStyle": "pills",
+            "leftWidgets": ["launcherButton", "workspaceSwitcher", "focusedWindow"],
+            "centerWidgets": ["music", "clock", "weather"],
+            "rightWidgets": ["systemTray", "clipboard", "cpuUsage", "memUsage", "notificationButton", "battery", "controlCenterButton"]
         },
         "dock": {
             "enabled": true,
+            "position": 1,
             "mode": "compact",
             "sectionIslands": true,
             "margin": 8,
             "spacing": 6,
             "itemSpacing": 6,
             "bottomGap": 0,
-            "autoHide": false
+            "autoHide": false,
+            "launcherEnabled": true
         }
     },
     {
-        "id": "focus",
-        "name": "Focus",
-        "summary": "The panel pulled off the corners and rounded; the dock hides until you reach for it, and the islands keep their shape while it is up.",
+        "id": "windows",
+        "name": "Windows",
+        "summary": "One taskbar along the bottom: start at the left, running tasks in the middle, tray and clock at the right. No dock — the taskbar is the dock.",
         "bar": {
-            "barInsetPadding": 8,
-            "squareCorners": false,
-            "attachToScreenEdge": false,
-            "innerPadding": 4,
-            "bottomGap": 8
+            "position": 1,
+            "barInsetPadding": 0,
+            "squareCorners": true,
+            "attachToScreenEdge": true,
+            "innerPadding": 3,
+            "bottomGap": 0,
+            "barLengthMode": "full",
+            "spacing": 4,
+            "widgetStyle": "pills",
+            "leftWidgets": ["launcherButton", "workspaceSwitcher"],
+            "centerWidgets": ["focusedWindow"],
+            "rightWidgets": ["systemTray", "clipboard", "cpuUsage", "memUsage", "notificationButton", "battery", "controlCenterButton", "clock"]
+        },
+        "dock": {
+            "enabled": false,
+            "position": 1,
+            "mode": "compact",
+            "sectionIslands": true,
+            "autoHide": true
+        }
+    },
+    {
+        "id": "macos",
+        "name": "macOS",
+        "summary": "A slim menu bar across the top with the status cluster at the right, and a floating dock at the bottom that hides until you reach for it.",
+        "bar": {
+            "position": 0,
+            "barInsetPadding": 0,
+            "squareCorners": true,
+            "attachToScreenEdge": true,
+            "innerPadding": 1,
+            "bottomGap": 0,
+            "barLengthMode": "full",
+            "spacing": 4,
+            "widgetStyle": "pills",
+            "leftWidgets": ["launcherButton", "focusedWindow"],
+            "centerWidgets": ["clock"],
+            "rightWidgets": ["systemTray", "clipboard", "cpuUsage", "memUsage", "notificationButton", "battery", "controlCenterButton"]
         },
         "dock": {
             "enabled": true,
+            "position": 1,
+            "mode": "compact",
             "sectionIslands": true,
             "margin": 10,
             "spacing": 8,
             "itemSpacing": 8,
-            "autoHide": true
+            "bottomGap": 8,
+            "autoHide": true,
+            "launcherEnabled": true
         }
     },
     {
-        "id": "minimal",
-        "name": "Minimal",
-        "summary": "Squared and flush, with the tightest dock: nothing sits on screen that you did not ask for.",
+        "id": "ubuntu",
+        "name": "Ubuntu",
+        "summary": "A dock down the left edge for pinned and running apps, with a slim panel on top carrying workspaces, the clock and the status cluster.",
         "bar": {
+            "position": 0,
             "barInsetPadding": 0,
             "squareCorners": true,
             "attachToScreenEdge": true,
             "innerPadding": 2,
-            "bottomGap": 0
+            "bottomGap": 0,
+            "barLengthMode": "full",
+            "spacing": 4,
+            "widgetStyle": "pills",
+            "leftWidgets": ["workspaceSwitcher", "focusedWindow"],
+            "centerWidgets": ["clock"],
+            "rightWidgets": ["systemTray", "clipboard", "cpuUsage", "memUsage", "notificationButton", "battery", "controlCenterButton"]
         },
         "dock": {
             "enabled": true,
+            "position": 2,
+            "mode": "compact",
             "sectionIslands": true,
-            "margin": 6,
-            "spacing": 4,
-            "itemSpacing": 4,
-            "autoHide": true
+            "margin": 8,
+            "spacing": 6,
+            "itemSpacing": 6,
+            "bottomGap": 0,
+            "autoHide": true,
+            "launcherEnabled": true
         }
     }
 ];
