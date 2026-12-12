@@ -255,12 +255,24 @@ Item {
 
                     appGroups.forEach((group, appId) => {
                         const firstWindow = group.windows.length > 0 ? group.windows[0] : null;
+                        // `isPinned` has to be the same answer the bucket below uses.
+                        //
+                        // With separatePinnedAndRunningApps on, appGroups is not seeded
+                        // with the pins, so a pinned app that is running arrives here as
+                        // a group with isPinned === false. The bucket still put it in
+                        // pinnedGroups - it checks pinnedIdSet - but the item carried
+                        // isPinned: false, and DockBody.stripSections classifies islands
+                        // from exactly that field. The result was a pinned app drawn in
+                        // the pinned island with a "running" island painted over its
+                        // slot: the icon sat offset towards the pins, inside a surface
+                        // that belonged to the running section.
+                        const isPinned = pinnedIdSet.has(appId) || group.isPinned;
                         const item = {
                             uniqueKey: "grouped_" + appId,
                             type: "grouped",
                             appId: appId,
                             toplevel: firstWindow ? firstWindow.toplevel : null,
-                            isPinned: group.isPinned,
+                            isPinned: isPinned,
                             isRunning: group.windows.length > 0,
                             windowCount: group.windows.length,
                             allWindows: group.windows,
@@ -268,7 +280,7 @@ Item {
                             coreAppData: group.coreAppData || null,
                             isInOverflow: false
                         };
-                        (pinnedIdSet.has(appId) || group.isPinned ? pinnedGroups : unpinnedGroups).push(item);
+                        (isPinned ? pinnedGroups : unpinnedGroups).push(item);
                     });
 
                     if (separatePinnedAndRunning) {
@@ -280,6 +292,17 @@ Item {
                             pinnedGroups.push(ApplicationModel.pinnedItem(appId, getCoreAppData(appId), false));
                         });
                     }
+
+                    // Pins keep the order the user pinned them in. With
+                    // separatePinnedAndRunningApps on, appGroups is built from the
+                    // toplevels, so a running pin was appended in window order and a
+                    // pinned-but-closed one after it - the dock reordered itself
+                    // whenever an app was launched.
+                    pinnedGroups.sort((a, b) => {
+                        const ai = pinnedApps.findIndex(raw => Paths.moddedAppId(raw) === a.appId);
+                        const bi = pinnedApps.findIndex(raw => Paths.moddedAppId(raw) === b.appId);
+                        return (ai < 0 ? Number.MAX_SAFE_INTEGER : ai) - (bi < 0 ? Number.MAX_SAFE_INTEGER : bi);
+                    });
 
                     pinnedGroups.forEach(item => items.push(item));
                     insertLauncher(items);
