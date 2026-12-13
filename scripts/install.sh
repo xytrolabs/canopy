@@ -399,6 +399,22 @@ seed_effects_gallery() {
     run cp -a "$_src" "$_dest"
 }
 
+# The plugin registry snapshot: a machine with no network still has a plugin list
+# to show. The runtime seeds its cache from it when there is no cache at all
+# (findBundleSnapshot() in dux-core probes share/<product>/plugins-registry).
+seed_plugin_registry() {
+    _dest="$1"
+    _src=""
+    for _candidate in "$PROJECT_DIR/share/canopy/plugins-registry" \
+                      "$PROJECT_DIR/share/plugins-registry"; do
+        [ -d "$_candidate" ] && { _src="$_candidate"; break; }
+    done
+    [ -n "$_src" ] || return 0
+    run rm -rf "$_dest"
+    run mkdir -p "$(dirname "$_dest")"
+    run cp -a "$_src" "$_dest"
+}
+
 # ---------------------------------------------------------------- binary -----
 install_binary() {    # A release payload keeps the shell in bin/ so its $ORIGIN/../lib rpath finds the
     # bundled lib/; a source checkout or build directory has it at the root.
@@ -459,6 +475,7 @@ install_binary() {    # A release payload keeps the shell in bin/ so its $ORIGIN
                 run rm -rf /usr/local/share/$DATA_NAME/assets
                 run cp -a "$PROJECT_DIR/assets/." /usr/local/share/$DATA_NAME/assets/
                 seed_effects_gallery /usr/local/share/$DATA_NAME/effects
+                seed_plugin_registry /usr/local/share/$DATA_NAME/plugins-registry
             fi
         elif [ -x "/usr/local/bin/$SHELL_BIN" ]; then
             say "using the already installed binary in /usr/local/bin/$SHELL_BIN"
@@ -498,6 +515,7 @@ install_binary() {    # A release payload keeps the shell in bin/ so its $ORIGIN
         run rm -rf "$XDG_DATA_HOME/$DATA_NAME/assets"
         run cp -a "$PROJECT_DIR/assets" "$XDG_DATA_HOME/$DATA_NAME/assets"
         seed_effects_gallery "$XDG_DATA_HOME/$DATA_NAME/effects"
+        seed_plugin_registry "$XDG_DATA_HOME/$DATA_NAME/plugins-registry"
     fi
 }
 

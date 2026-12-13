@@ -227,6 +227,21 @@ if [ -d "$REL/share/canopy/scripts" ]; then
     cp -a "$REL/share/canopy/scripts/." "$STAGE/share/$DATA_NAME/scripts/"
 fi
 
+# The plugin registry snapshot. The runtime clones the registry from GitHub on
+# first use, and seeds its cache from this snapshot when there is no cache at all
+# (findBundleSnapshot() in dux-core/internal/plugins/registry.go) - without it a
+# machine with no network shows an empty plugin list and a git error. The .run
+# payload carries it; the xpkg has to as well, at the same share path the runtime
+# probes: share/<product>/plugins-registry next to bin/. The two payload layouts
+# stage it differently (the flagship under share/canopy/, Canopy-Go at share/), so
+# accept either and normalise it to the probed path.
+for _snap in "$REL/share/canopy/plugins-registry" "$REL/share/plugins-registry"; do
+    if [ -d "$_snap" ]; then
+        cp -a "$_snap" "$STAGE/share/$DATA_NAME/plugins-registry"
+        break
+    fi
+done
+
 # Toolkit and desktop-integration trees. These have to sit at share/ top level
 # because the shell, fontconfig, the icon cache and the display manager all look
 # there, not under the package's own share directory.
