@@ -75,19 +75,22 @@ function buildRepairScript(options) {
 const compositorDirs = {
     niri: "niri",
     hyprland: "hypr",
-    mango: "mango"
+    mango: "mango",
+    umbriel: "canopywc"
 };
 
 const configNames = {
     niri: "config.kdl",
     hyprland: "hyprland.lua",
-    mango: "config.conf"
+    mango: "config.conf",
+    umbriel: "config.toml"
 };
 
 const fragmentExtensions = {
     niri: "kdl",
     hyprland: "lua",
-    mango: "conf"
+    mango: "conf",
+    umbriel: "toml"
 };
 
 const kdlInclude = name => ({
@@ -115,32 +118,38 @@ const includeTable = {
     outputs: {
         niri: [kdlInclude("outputs")],
         hyprland: [luaInclude("outputs")],
-        mango: [confInclude("outputs")]
+        mango: [confInclude("outputs")],
+        umbriel: []
     },
     layout: {
         niri: [kdlInclude("layout")],
         hyprland: [luaInclude("layout")],
-        mango: [confInclude("layout")]
+        mango: [confInclude("layout")],
+        umbriel: []
     },
     input: {
         niri: [kdlInclude("input")],
         hyprland: [luaInclude("input")],
-        mango: [confInclude("input")]
+        mango: [confInclude("input")],
+        umbriel: []
     },
     windowrules: {
         niri: [kdlInclude("windowrules")],
         hyprland: [luaInclude("windowrules")],
-        mango: [confInclude("windowrules", "canopy/windowrules.conf")]
+        mango: [confInclude("windowrules", "canopy/windowrules.conf")],
+        umbriel: []
     },
     cursor: {
         niri: [kdlInclude("cursor")],
         hyprland: [luaInclude("cursor")],
-        mango: [confInclude("cursor")]
+        mango: [confInclude("cursor")],
+        umbriel: []
     },
     binds: {
         niri: [kdlInclude("binds")],
         hyprland: [luaInclude("binds"), luaInclude("binds-user")],
-        mango: [confInclude("binds", undefined, "source = ./canopy/binds.conf")]
+        mango: [confInclude("binds", undefined, "source = ./canopy/binds.conf")],
+        umbriel: []
     }
 };
 
@@ -157,10 +166,13 @@ function includeSpec(kind, compositor, configName) {
     const extension = fragmentExtensions[compositor];
     const fragmentNames = (fragmentNameTable[kind]?.[compositor] ?? [kind]).map(name => `${name}.${extension}`);
     const name = configName || configNames[compositor];
+    // Mahogany pulls fragments in with [include.optional].files (seeded by the
+    // installer), so there is nothing for the repair script to append.
+    const tomlIncludes = compositor !== "umbriel" && name.endsWith(".toml");
     return {
         configName: name,
         fragmentNames: fragmentNames,
-        includes: name.endsWith(".toml") ? fragmentNames.map(tomlInclude) : includes
+        includes: tomlIncludes ? fragmentNames.map(tomlInclude) : includes
     };
 }
 
@@ -190,6 +202,8 @@ function repairScriptFor(kind, compositor, configDir, backupFile, configName, ca
 }
 
 function resolveIncludeArgs(kind, compositor) {
+    if (compositor === "umbriel")
+        return null;
     const spec = includeSpec(kind, compositor);
     if (!spec)
         return null;

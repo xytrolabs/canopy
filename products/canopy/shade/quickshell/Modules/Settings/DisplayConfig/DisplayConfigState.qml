@@ -973,12 +973,16 @@ Singleton {
             return OutputModel.parseHyprlandOutputs(content);
         case "mango":
             return OutputModel.parseMangoOutputs(content);
+        case "umbriel":
+            return OutputModel.parseMahoganyOutputs(content);
         default:
             return {};
         }
     }
 
     function outputsConfigFile() {
+        if (CompositorService.isUmbriel && typeof MahoganyService !== "undefined")
+            return MahoganyService.outputsPath();
         const configDir = Paths.strip(StandardPaths.writableLocation(StandardPaths.ConfigLocation));
         const paths = ConfigIncludeResolve.includePaths("outputs", CompositorService.compositor, configDir);
         return paths ? paths.fragmentFiles[0] : "";
@@ -1064,6 +1068,32 @@ Singleton {
         case "mango":
             MangoService.generateOutputsConfig(outputsData, finish);
             break;
+        case "umbriel":
+            {
+                if (_cancelOutputWrite)
+                    _cancelOutputWrite();
+                let completed = false;
+                const complete = success => {
+                    if (completed)
+                        return;
+                    completed = true;
+                    root._cancelOutputWrite = null;
+                    if (!success) {
+                        finish(false);
+                        return;
+                    }
+                    // The live apply works but is not stored anywhere; write the
+                    // outputs fragment so the compositor restores it on restart
+                    // and reconnect.
+                    if (typeof MahoganyService !== "undefined")
+                        MahoganyService.writeOutputs(outputsData, finish);
+                    else
+                        finish(true);
+                };
+                _cancelOutputWrite = () => complete(false);
+                WlrOutputService.applyOutputsConfig(outputsData, outputs, complete);
+                break;
+            }
         default:
             {
                 if (_cancelOutputWrite)

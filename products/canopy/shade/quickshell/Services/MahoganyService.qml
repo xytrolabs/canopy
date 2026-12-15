@@ -35,7 +35,7 @@ QtObject {
     readonly property bool available: CompositorService.isUmbriel
 
     property bool _writing: false
-    property bool _pending: false
+    property var _queue: []
 
     function inputPath() {
         return fragmentDir + "/input.toml";
@@ -45,6 +45,9 @@ QtObject {
     }
     function layoutPath() {
         return fragmentDir + "/layout.toml";
+    }
+    function outputsPath() {
+        return fragmentDir + "/outputs.toml";
     }
 
     // ---------------------------------------------------------------- writers --
@@ -67,6 +70,18 @@ QtObject {
         write(layoutPath(), layoutFragment());
     }
 
+    // Persists the current outputs so the compositor restores them on the next
+    // output hotplug or session: the live wlr-output-management apply is not
+    // stored anywhere on its own.
+    function writeOutputs(outputsData, callback) {
+        if (!available) {
+            if (callback)
+                callback(false);
+            return;
+        }
+        write(outputsPath(), outputsFragment(outputsData), callback);
+    }
+
     function writeAll() {
         if (!available)
             return;
@@ -76,22 +91,28 @@ QtObject {
     }
 
     // One write at a time: three settings changed in a row would otherwise race
-    // three `cat >` calls against each other.
-    function write(path, content) {
-        if (_writing) {
-            _pending = true;
+    // three `cat >` calls against each other. Callbacks run once their write is
+    // done, in order.
+    function write(path, content, callback) {
+        _queue = _queue.concat([{ path: path, content: content, callback: callback }]);
+        drainQueue();
+    }
+
+    function drainQueue() {
+        if (_writing || _queue.length === 0)
             return;
-        }
+        const job = _queue[0];
+        _queue = _queue.slice(1);
         _writing = true;
-        const script = `mkdir -p "${fragmentDir}" && cat > "${path}.tmp" << 'CANOPY_EOF'\n${content}CANOPY_EOF\nmv -f "${path}.tmp" "${path}"`;
-        Proc.runCommand("mahogany-write-" + path, ["sh", "-c", script], (output, exitCode) => {
+        const script = `mkdir -p "${fragmentDir}" && cat > "${job.path}.tmp" << 'CANOPY_EOF'\n${job.content}CANOPY_EOF\nmv -f "${job.path}.tmp" "${job.path}"`;
+        Proc.runCommand("mahogany-write-" + job.path, ["sh", "-c", script], (output, exitCode) => {
             root._writing = false;
-            if (exitCode !== 0)
-                root.log.warn("failed to write", path, output);
-            if (root._pending) {
-                root._pending = false;
-                root.writeAll();
-            }
+            const ok = exitCode === 0;
+            if (!ok)
+                root.log.warn("failed to write", job.path, output);
+            if (job.callback)
+                job.callback(ok);
+            root.drainQueue();
         });
     }
 
@@ -210,6 +231,78 @@ QtObject {
         return lines.join("\n") + "\n";
     }
 
+    // [output."<name>"] tables. Keyed by connector so the rule matches the same
+    // physical output after a re-plug, with the profile identifier as fallback
+    // for outputs that are not currently connected.
+    function outputsFragment(outputsData) {
+        const lines = ["# Written by Canopy from the settings pages. Edits here are overwritten.", ""];
+        const live = (typeof WlrOutputService !== "undefined" && WlrOutputService.outputs) ? WlrOutputService.outputs : [];
+        const used = {};
+        for (const id in (outputsData || {})) {
+            const entry = outputsData[id] || {};
+            const baseName = outputConnectorName(id, entry, live);
+            let key = baseName;
+            let suffix = 2;
+            while (used[key])
+                key = baseName + " #" + (suffix++);
+            used[key] = true;
+
+            const fields = [];
+            const mode = outputModeString(entry);
+            const enabled = entry.enabled !== false && entry.disabled !== true && mode !== "";
+            fields.push(["enabled", enabled ? "true" : "false"]);
+            if (enabled) {
+                fields.push(["mode", quote(mode)]);
+                if (entry.logical) {
+                    fields.push(["position", "[" + Math.round(entry.logical.x ?? 0) + ", " + Math.round(entry.logical.y ?? 0) + "]"]);
+                    fields.push(["scale", real(entry.logical.scale ?? 1.0)]);
+                    fields.push(["transform", quote(compositorTransform(entry.logical.transform))]);
+                }
+                fields.push(["vrr", quote(entry.vrr_enabled ? "always" : "disabled")]);
+            }
+
+            lines.push("[output." + quote(key) + "]");
+            for (const field of fields)
+                lines.push(field[0] + " = " + field[1]);
+            lines.push("");
+        }
+        return lines.join("\n") + "\n";
+    }
+
+    function outputConnectorName(id, entry, live) {
+        for (const output of live) {
+            if (output && output.name === id)
+                return id;
+        }
+        if (entry.make && entry.model) {
+            const match = live.find(output => (output.make || "") === entry.make
+                && (output.model || "") === entry.model
+                && (!entry.serial || (output.serialNumber || "") === entry.serial));
+            if (match)
+                return match.name;
+        }
+        return id;
+    }
+
+    function outputModeString(entry) {
+        if (entry.configured_mode)
+            return entry.configured_mode;
+        const modes = entry.modes || [];
+        const index = entry.current_mode;
+        const mode = (index !== undefined && index >= 0) ? modes[index] : null;
+        if (!mode)
+            return "";
+        const mhz = mode.refresh_rate !== undefined ? mode.refresh_rate : (mode.refresh || 60000);
+        return mode.width + "x" + mode.height + "@" + (mhz / 1000).toFixed(3);
+    }
+
+    function compositorTransform(name) {
+        const names = ["Normal", "90", "180", "270", "Flipped", "Flipped90", "Flipped180", "Flipped270"];
+        const values = ["normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270"];
+        const index = names.indexOf(name);
+        return index < 0 ? "normal" : values[index];
+    }
+
     // ------------------------------------------------------------------ utils --
 
     function pushTable(lines, name, entries) {
@@ -231,6 +324,17 @@ QtObject {
             return "0.0";
         // TOML floats need a decimal point; an integer here is a type error.
         const text = parsed.toFixed(2);
+        return text;
+    }
+
+    // Scale keeps its full precision (wlr scales are fractions of 120).
+    function real(value) {
+        const parsed = Number(value);
+        if (!isFinite(parsed))
+            return "1.0";
+        let text = parsed.toFixed(6).replace(/0+$/, "");
+        if (text.endsWith("."))
+            text += "0";
         return text;
     }
 }

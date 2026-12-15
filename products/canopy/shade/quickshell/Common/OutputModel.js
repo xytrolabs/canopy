@@ -600,6 +600,83 @@ function mangoMonitorRuleLines(outputsData, existingText) {
     return lines;
 }
 
+function mahoganyTransformName(name) {
+    const index = NIRI_TRANSFORMS.indexOf(String(name));
+    return index < 0 ? "Normal" : TRANSFORM_NAMES[index];
+}
+
+// Reads the [output."<name>"] tables MahoganyService writes into outputs.toml.
+function parseMahoganyOutputs(content) {
+    const result = {};
+    let current = null;
+    for (const raw of String(content ?? "").split(/\r?\n/)) {
+        const line = raw.replace(/#.*$/, "").trim();
+        if (!line)
+            continue;
+        const table = line.match(/^\[output\.(?:"([^"]+)"|([A-Za-z0-9_.:-]+))\]$/);
+        if (table) {
+            const name = table[1] ?? table[2];
+            current = name;
+            result[name] = {
+                "name": name,
+                "disabled": false,
+                "logical": {
+                    "x": 0,
+                    "y": 0,
+                    "scale": 1.0,
+                    "transform": "Normal"
+                },
+                "modes": [],
+                "current_mode": -1,
+                "vrr_enabled": false,
+                "vrr_supported": true
+            };
+            continue;
+        }
+        if (line.startsWith("[")) {
+            current = null;
+            continue;
+        }
+        if (!current)
+            continue;
+        const eq = line.indexOf("=");
+        if (eq < 0)
+            continue;
+        const key = line.slice(0, eq).trim();
+        const value = line.slice(eq + 1).trim();
+        const output = result[current];
+        if (key === "enabled") {
+            output.disabled = value === "false";
+        } else if (key === "mode") {
+            const match = value.match(/^"(\d+)x(\d+)(?:@([\d.]+))?"$/);
+            if (match) {
+                const refresh = match[3] ? parseFloat(match[3]) : 60;
+                output.modes = [parsedMode(match[1], match[2], refresh)];
+                output.current_mode = 0;
+            }
+        } else if (key === "position") {
+            const match = value.match(/\[\s*(-?\d+)\s*,\s*(-?\d+)\s*\]/);
+            if (match) {
+                output.logical.x = parseInt(match[1]);
+                output.logical.y = parseInt(match[2]);
+            }
+        } else if (key === "scale") {
+            const scale = parseFloat(value);
+            if (isFinite(scale))
+                output.logical.scale = scale;
+        } else if (key === "transform") {
+            const match = value.match(/^"([^"]+)"$/);
+            if (match)
+                output.logical.transform = mahoganyTransformName(match[1]);
+        } else if (key === "vrr") {
+            const match = value.match(/^"([^"]+)"$/);
+            if (match)
+                output.vrr_enabled = match[1] !== "disabled";
+        }
+    }
+    return result;
+}
+
 function outputsFromWlr(wlrOutputs, liveMonitors) {
     const map = {};
     for (const output of wlrOutputs) {
