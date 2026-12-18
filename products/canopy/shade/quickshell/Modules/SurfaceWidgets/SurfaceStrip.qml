@@ -47,7 +47,31 @@ FocusScope {
                                 "height": slot.height
                             } : null);
         }
+        // Only assign when the geometry actually moved. The dock's width animates
+        // (reveal, magnification) and this runs on every width tick; a fresh array
+        // each time reassigns slotRects, which re-runs the dock's stripSpans binding
+        // and hands the island Repeater a new model - so every island rectangle was
+        // destroyed and rebuilt once per frame for a geometry that had not changed.
+        if (root.sameSlotRects(rects))
+            return;
         root.slotRects = rects;
+    }
+
+    function sameSlotRects(next) {
+        const prev = root.slotRects ?? [];
+        if (prev.length !== next.length)
+            return false;
+        for (let i = 0; i < next.length; i++) {
+            const a = prev[i];
+            const b = next[i];
+            if (a === b)
+                continue;
+            if (!a || !b)
+                return false;
+            if (a.x !== b.x || a.y !== b.y || a.width !== b.width || a.height !== b.height)
+                return false;
+        }
+        return true;
     }
 
     readonly property bool dragActive: draggingIndex >= 0 || draggingUnit !== ""

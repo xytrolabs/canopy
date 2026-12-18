@@ -403,6 +403,36 @@ done
 # must run this build, not a stale one that happened to be written later.
 [ -x "$root/bin/canopy-session" ] && ln -sfn "$root/bin/canopy-session" "$bindir/canopy-shade-session"
 
+# A system install does not remove the user-level install an earlier release left
+# under ~/.local, and ~/.local/bin comes before /usr/local/bin in a login shell's
+# PATH - so every command typed in a terminal still ran the older build. That is
+# the "some things just do nothing" report: the old canopy-ipc answers "No running
+# instances for ~/.local/share/canopy/shade-runtime/.../shell.qml", because the
+# shell it is looking for is the system one now. Repoint those symlinks at this
+# install; the old tree is left alone, nothing points into it any more.
+if [ "$(id -u)" -eq 0 ]; then
+    _user="${SUDO_USER:-}"
+    if [ -n "$_user" ] && [ "$_user" != "root" ]; then
+        _home="$(getent passwd "$_user" 2>/dev/null | cut -d: -f6)"
+        [ -n "$_home" ] || _home="$(awk -F: -v u="$_user" '$1 == u { print $6 }' /etc/passwd 2>/dev/null)"
+        _ubindir="$_home/.local/bin"
+        if [ -n "$_home" ] && [ -d "$_ubindir" ]; then
+            for exe in canopywc canopy-shade canopy-runtime canopy-session canopy-ipc canopy-autostart qs quickshell canopy-shade-session; do
+                _link="$_ubindir/$exe"
+                [ -L "$_link" ] || continue
+                case "$(readlink "$_link" 2>/dev/null)" in
+                    */.local/share/canopy/shade-runtime/*)
+                        if [ -e "$bindir/$exe" ]; then
+                            ln -sfn "$bindir/$exe" "$_link"
+                            say "   repointed $exe: $_link -> $bindir/$exe"
+                        fi
+                        ;;
+                esac
+            done
+        fi
+    fi
+fi
+
 # The icon, where icon themes look for it. The old install put a bitmap in
 # hicolor/scalable/apps beside a stale SVG, and a scalable SVG wins over any bitmap -
 # so every desktop kept drawing the older icon no matter how new the PNG was.

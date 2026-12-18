@@ -277,9 +277,15 @@ badge = "#7C5CFCFF"
 # the keyboard does not mean the volume keys should stop working, and that is what
 # "the sound keys work everywhere except in some apps" was. Held keys repeat,
 # which is what makes a volume ramp feel like a volume ramp.
-"XF86AudioRaiseVolume" = { action = "spawn canopy-ipc call audio increment 5", allow_when_locked = true, allow_when_inhibited = true }
-"XF86AudioLowerVolume" = { action = "spawn canopy-ipc call audio decrement 5", allow_when_locked = true, allow_when_inhibited = true }
-"XF86AudioMute" = { action = "spawn canopy-ipc call audio mute", allow_when_locked = true, allow_when_inhibited = true }
+#
+# Volume falls back to wpctl when the shell cannot be reached - during a restart,
+# or after a crash - because a key that does nothing at all for those seconds is
+# exactly what makes someone reach for the settings app instead of the keyboard.
+# The fallback is `||`, so it only runs when canopy-ipc failed: a shell that
+# answered never has its step applied twice.
+"XF86AudioRaiseVolume" = { action = "spawn sh -c 'canopy-ipc call audio increment 5 || wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+'", allow_when_locked = true, allow_when_inhibited = true }
+"XF86AudioLowerVolume" = { action = "spawn sh -c 'canopy-ipc call audio decrement 5 || wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%-'", allow_when_locked = true, allow_when_inhibited = true }
+"XF86AudioMute" = { action = "spawn sh -c 'canopy-ipc call audio mute || wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle'", allow_when_locked = true, allow_when_inhibited = true }
 "XF86AudioPlay" = { action = "spawn canopy-ipc call mpris playPause", allow_when_locked = true, allow_when_inhibited = true }
 "XF86AudioPause" = { action = "spawn canopy-ipc call mpris playPause", allow_when_locked = true, allow_when_inhibited = true }
 "XF86AudioNext" = { action = "spawn canopy-ipc call mpris next", allow_when_locked = true, allow_when_inhibited = true }
