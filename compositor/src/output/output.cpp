@@ -1132,6 +1132,53 @@ namespace mahogany {
     return wlr_output_layout_add_auto(m_server->outputLayout(), m_output);
   }
 
+  bool Output::outputStateMatchesLive() const {
+    if (m_output == nullptr) {
+      return false;
+    }
+    const OutputRule* rule = findOutputRule(config(), identity());
+    if (rule == nullptr || configuredEnabled() != m_desktopEnabled) {
+      return false;
+    }
+    // Colour management and bit depth can change the image description without
+    // touching geometry; leave those to the real apply unless nothing sets them.
+    if (rule->hdr != HdrMode::Off || rule->sdrWhite != 203.0F || rule->sdrTransfer != SdrTransfer::Gamma22
+        || rule->bitDepth != 8) {
+      return false;
+    }
+    if (configuredVrrEnabled() != (m_output->adaptive_sync_status == WLR_OUTPUT_ADAPTIVE_SYNC_ENABLED)) {
+      return false;
+    }
+    if (rule->scale.has_value()) {
+      if (std::fabs(static_cast<float>(*rule->scale) - m_output->scale) > 1e-4F) {
+        return false;
+      }
+    } else if (m_appliedConfiguredScale && std::fabs(m_defaultScale - m_output->scale) > 1e-4F) {
+      return false;
+    }
+    if (rule->transform.has_value() && static_cast<int>(m_output->transform) != *rule->transform) {
+      return false;
+    }
+    if (!m_desktopEnabled) {
+      // A disabled output has no mode or layout position to compare.
+      return true;
+    }
+    // Both the mode and the layout position are only predictable with an
+    // explicit rule; an absent one falls back to preferred-mode/auto placement.
+    if (!rule->mode.has_value() || rule->mode->width != m_output->width || rule->mode->height != m_output->height
+        || rule->mode->refreshMHz != m_output->refresh) {
+      return false;
+    }
+    const wlr_output_layout_output* layoutOutput = wlr_output_layout_get(m_server->outputLayout(), m_output);
+    if (layoutOutput == nullptr || !rule->position.has_value()) {
+      return false;
+    }
+    if (layoutOutput->x != (*rule->position)[0] || layoutOutput->y != (*rule->position)[1]) {
+      return false;
+    }
+    return true;
+  }
+
   bool Output::applyOutputState() {
     m_runtimeSdrWhite.reset();
     const bool previousDesktopEnabled = m_desktopEnabled;

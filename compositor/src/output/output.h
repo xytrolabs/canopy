@@ -101,6 +101,12 @@ namespace mahogany {
     unsigned effectEligible() const;
     void onGammaChanged(wlr_gamma_control_v1* control);
     [[nodiscard]] bool applyOutputState();
+    // True when the configured output policy already resolves to the live state,
+    // so re-applying it would only commit the same mode/scale and re-notify
+    // clients. A config reload that persists an unchanged policy (the shell
+    // writes the fragment right after its live apply) must be a no-op instead of
+    // disturbing mapped layer surfaces.
+    bool outputStateMatchesLive() const;
     // Adopt a successfully committed wlr-output-management state in two
     // phases. Logical state changes first so callbacks cannot revive a
     // disabled output, then layout membership changes after transient UI has

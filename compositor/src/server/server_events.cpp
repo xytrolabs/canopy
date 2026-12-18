@@ -828,7 +828,21 @@ namespace mahogany {
     if (effects.internalUi) {
       markDirty(Dirty::Cheatsheet);
     }
+    // A reload that re-states the live output policy (the shell writes its
+    // outputs fragment right after a successful live apply) must not re-commit
+    // modes, re-arrange layers, or re-notify scales: doing so disturbs mapped
+    // layer surfaces while nothing has actually changed.
+    bool outputStateChanged = false;
     if (effects.outputState) {
+      outputStateChanged = !m_outputEnableOverrides.empty() || m_outputs.empty();
+      for (const auto& output : m_outputs) {
+        if (!output->outputStateMatchesLive()) {
+          outputStateChanged = true;
+          break;
+        }
+      }
+    }
+    if (effects.outputState && outputStateChanged) {
       // A successful output-policy reload is the explicit boundary for
       // temporary output-management choices, including overrides retained for
       // a currently disconnected monitor.

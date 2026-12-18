@@ -29,6 +29,21 @@ Item {
         return doctorResults.results.filter(r => r.status === selectedFilter);
     }
 
+    // QML cannot parse a JavaScript block as the tail of a ternary, so the
+    // per-filter icon lives in a function instead of inline in the binding.
+    function emptyStateIcon() {
+        switch (selectedFilter) {
+        case "error":
+            return "check_circle";
+        case "warn":
+            return "thumb_up";
+        case "info":
+            return "info";
+        default:
+            return "verified";
+        }
+    }
+
     function runDoctor() {
         hasRun = false;
         loadError = "";
@@ -329,18 +344,7 @@ Item {
                 visible: root.filteredResults.length === 0
 
                 DIcon {
-                    name: root.loadError !== "" ? "error" : {
-                        switch (root.selectedFilter) {
-                        case "error":
-                            return "check_circle";
-                        case "warn":
-                            return "thumb_up";
-                        case "info":
-                            return "info";
-                        default:
-                            return "verified";
-                        }
-                    }
+                    name: root.loadError !== "" ? "error" : root.emptyStateIcon()
                     size: Math.round(Theme.iconSize * 1.67)
                     color: root.loadError !== "" ? Theme.error : Theme.surfaceVariantText
                     anchors.horizontalCenter: parent.horizontalCenter

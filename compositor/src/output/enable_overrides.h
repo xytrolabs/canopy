@@ -16,6 +16,7 @@ namespace mahogany {
     void remember(const OutputIdentity& identity, bool enabled);
     std::optional<bool> resolve(const OutputIdentity& identity);
     void clear() { m_entries.clear(); }
+    bool empty() const { return m_entries.empty(); }
 
   private:
     struct Entry {

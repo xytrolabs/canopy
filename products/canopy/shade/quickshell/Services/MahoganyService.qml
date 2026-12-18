@@ -104,7 +104,11 @@ QtObject {
         const job = _queue[0];
         _queue = _queue.slice(1);
         _writing = true;
-        const script = `mkdir -p "${fragmentDir}" && cat > "${job.path}.tmp" << 'CANOPY_EOF'\n${job.content}CANOPY_EOF\nmv -f "${job.path}.tmp" "${job.path}"`;
+        // Write through a temp file and only replace the target when the bytes
+        // differ. The compositor watches these fragments, so rewriting an
+        // identical file still fires a full config reload (and re-applies the
+        // output policy) for nothing.
+        const script = `mkdir -p "${fragmentDir}" && cat > "${job.path}.tmp" << 'CANOPY_EOF'\n${job.content}CANOPY_EOF\nif [ -f "${job.path}" ] && cmp -s "${job.path}.tmp" "${job.path}"; then rm -f "${job.path}.tmp"; else mv -f "${job.path}.tmp" "${job.path}"; fi`;
         Proc.runCommand("mahogany-write-" + job.path, ["sh", "-c", script], (output, exitCode) => {
             root._writing = false;
             const ok = exitCode === 0;
