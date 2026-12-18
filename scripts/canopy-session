@@ -48,6 +48,13 @@ SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)"
 product_of() {
     case "${0##*/}" in
         canopy-go-session) printf 'canopy-go\n'; return 0 ;;
+        # Willow Shell is a product of this tree, so its session binary is named
+        # after it the same way Canopy-Go's is. Without this line the Willow
+        # payload's session entry ran `canopy-session`, which matched the case
+        # below and resolved to "canopy" — so a Willow install used Canopy's
+        # config directory, Canopy's label and Canopy's identity, and the only
+        # thing that said "Willow" was the Name= line in the .desktop file.
+        willow-session) printf 'willow\n'; return 0 ;;
         canopy-session|canopy-shade-session) printf 'canopy\n'; return 0 ;;
     esac
     for marker in \
@@ -55,8 +62,10 @@ product_of() {
         "$SCRIPT_DIR/../PRODUCT" \
         "${XDG_DATA_HOME:-$HOME/.local/share}/canopy-go/PRODUCT" \
         "${XDG_DATA_HOME:-$HOME/.local/share}/canopy/PRODUCT" \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/willow/PRODUCT" \
         /usr/local/share/canopy-go/PRODUCT \
-        /usr/local/share/canopy/PRODUCT
+        /usr/local/share/canopy/PRODUCT \
+        /usr/local/share/willow/PRODUCT
     do
         if [ -f "$marker" ]; then
             tr -d ' \t\r\n' < "$marker"
@@ -599,7 +608,7 @@ if [ "$COMPOSITOR" = "canopywc" ] || [ "$COMPOSITOR" = "umbriel" ]; then
     # upgrade directions are repaired.
     _shared_wc="${XDG_CONFIG_HOME:-$HOME/.config}/canopywc/config.toml"
     _go_wc="${XDG_CONFIG_HOME:-$HOME/.config}/canopywc-go/config.toml"
-    if [ -f "$_shared_wc" ] && [ ! -e "$_go_wc" ] && grep -q 'canopy msg' "$_shared_wc" 2>/dev/null; then
+    if [ -f "$_shared_wc" ] && [ ! -e "$_go_wc" ] && grep -qE '^[[:space:]]*"[^"]+"[[:space:]]*=[[:space:]]*\{[^}]*spawn canopy msg|[[:space:]]"spawn canopy msg' "$_shared_wc" 2>/dev/null; then
         mkdir -p "$(dirname "$_go_wc")"
         if mv "$_shared_wc" "$_go_wc" 2>/dev/null; then
             printf 'canopy-session: moved %s to %s\n' "$_shared_wc" "$_go_wc"
@@ -613,11 +622,11 @@ if [ "$COMPOSITOR" = "canopywc" ] || [ "$COMPOSITOR" = "umbriel" ]; then
     WC_CONFIG="$WC_DIR/config.toml"
     if [ ! -f "$WC_CONFIG" ]; then
         for candidate in \
-            "$SCRIPT_DIR/../config/compositor.toml" \
             "$SCRIPT_DIR/../share/canopy$PRODUCT_SUFFIX/compositor.toml" \
             "${XDG_DATA_HOME:-$HOME/.local/share}/canopy$PRODUCT_SUFFIX/compositor.toml" \
             "/usr/local/share/canopy$PRODUCT_SUFFIX/compositor.toml" \
-            "/usr/share/canopy$PRODUCT_SUFFIX/compositor.toml"
+            "/usr/share/canopy$PRODUCT_SUFFIX/compositor.toml" \
+            "$SCRIPT_DIR/../config/compositor.toml"
         do
             if [ -f "$candidate" ]; then
                 mkdir -p "$WC_DIR"
@@ -634,11 +643,11 @@ if [ "$COMPOSITOR" = "canopywc" ] || [ "$COMPOSITOR" = "umbriel" ]; then
     # the seeding above and the keybind merge below, so both mean the same file.
     shipped_wc_config() {
         for _candidate in \
-            "$SCRIPT_DIR/../config/compositor.toml" \
             "$SCRIPT_DIR/../share/canopy$PRODUCT_SUFFIX/compositor.toml" \
             "${XDG_DATA_HOME:-$HOME/.local/share}/canopy$PRODUCT_SUFFIX/compositor.toml" \
             "/usr/local/share/canopy$PRODUCT_SUFFIX/compositor.toml" \
-            "/usr/share/canopy$PRODUCT_SUFFIX/compositor.toml"
+            "/usr/share/canopy$PRODUCT_SUFFIX/compositor.toml" \
+            "$SCRIPT_DIR/../config/compositor.toml"
         do
             if [ -f "$_candidate" ]; then printf '%s\n' "$_candidate"; return 0; fi
         done

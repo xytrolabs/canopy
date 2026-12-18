@@ -35,7 +35,11 @@ mkdir -p dist/bin
 OUT_ABS="$(pwd)/$OUT"
 
 # -trimpath keeps build paths out of the binary; -s -w drops symbols nobody ships.
-(cd "$SRC" && go build -trimpath -ldflags "-s -w" -o "$OUT_ABS" ./cmd/dms)
+# The version is stamped in from the release VERSION: without it the binary reports
+# the fork's default ("dev") and About shows a backend with no version at all.
+RUNTIME_VERSION="$(tr -d ' \t\r\n' < VERSION 2>/dev/null || true)"
+[ -n "$RUNTIME_VERSION" ] || RUNTIME_VERSION="dev"
+(cd "$SRC" && go build -trimpath -ldflags "-s -w -X main.Version=$RUNTIME_VERSION -X github.com/duxlabs-dev/dux-shell/core/internal/server.CLIVersion=$RUNTIME_VERSION" -o "$OUT_ABS" ./cmd/dms)
 
 [ -x "$OUT_ABS" ] || { echo "build-runtime: go build produced no binary" >&2; exit 1; }
 printf '   %s (%s)\n' "$OUT" "$(du -h "$OUT_ABS" | cut -f1)"

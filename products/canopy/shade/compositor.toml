@@ -248,8 +248,15 @@ badge = "#7C5CFCFF"
 "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
 "Mod+T" = { action = "window-toggle-floating", repeat = false }
 "Mod+P" = "window-move-to-output-next"
-"Alt+Tab" = "window-focus-next"
-"Alt+Shift+Tab" = "window-focus-previous"
+
+# Window switching. Alt+Tab opens Canopy's switcher and steps to the window after
+# the focused one, which is what Alt+Tab means to everyone: the overlay appears
+# already pointing at the other window. Mod+Tab does the same thing for people who
+# expect the Super chord, and Enter or a click commits.
+"Alt+Tab" = { action = "spawn canopy-ipc call window-switcher next", repeat = false }
+"Alt+Shift+Tab" = { action = "spawn canopy-ipc call window-switcher previous", repeat = false }
+"Mod+Tab" = { action = "spawn canopy-ipc call window-switcher next", repeat = false }
+"Mod+Shift+Tab" = { action = "spawn canopy-ipc call window-switcher previous", repeat = false }
 
 # Workspaces: switching, and sending the focused window along.
 "Mod+1" = "workspace-switch 1"
@@ -278,11 +285,6 @@ badge = "#7C5CFCFF"
 "XF86MonBrightnessDown" = { action = "spawn canopy-ipc call brightness decrement 5 ''", allow_when_locked = true }
 "XF86KbdBrightnessUp" = { action = "spawn canopy-ipc call kbd-backlight up", allow_when_locked = true }
 "XF86KbdBrightnessDown" = { action = "spawn canopy-ipc call kbd-backlight down", allow_when_locked = true }
-
-# Window switching. Alt+Tab walks focus in layout order; Mod+Tab opens Canopy's
-# switcher, which steps through the window list and focuses each as it goes.
-"Mod+Tab" = { action = "spawn canopy-ipc call window-switcher next", repeat = false }
-"Mod+Shift+Tab" = { action = "spawn canopy-ipc call window-switcher previous", repeat = false }
 
 # Screenshots. The capture backend decides the region: Print marks an area (the
 # shell's own capture when it is up, grim+slurp when it is not), and the shifted

@@ -248,11 +248,10 @@ FocusScope {
     // Contiguous runs in strip coordinates. A run with no geometry is skipped rather
     // than drawn at zero width, so an empty section simply is not there.
     //
-    // The outer ends of the run are extended by the dock's own padding, and only the
-    // joins between two sections are pulled inwards. Trimming every edge by the same
-    // amount - which is what this did - drew the first and last icon hanging over the
-    // surface by half an item gap, which reads as the icons being slightly offset
-    // inside the dock.
+    // The outer ends of a run are extended by the dock's own padding, and the seam
+    // between two runs is centred in the item gap that already separates the two
+    // icons: each run grows by the padding half of that gap and the remainder is the
+    // visible seam. Every slot stays inside its own island.
     readonly property var stripSpans: {
         const rects = widgetStrip.slotRects ?? [];
         const sections = dock.stripSections;
@@ -275,14 +274,19 @@ FocusScope {
         if (spans.length === 0)
             return spans;
         const pad = Math.max(0, dock.config.spacing);
-        // Half the item gap, capped: enough to separate two islands without eating
-        // the icons' own hover area.
-        const join = Math.min(Math.max(0, dock.config.itemSpacing ?? Theme.spacingS) / 2, 6);
+        // The two islands share the item gap that separates their neighbouring icons:
+        // part of it becomes padding inside each island, the rest is the visible seam.
+        // A span always has to *grow* past its outermost slot - shrinking it (which is
+        // what this did) cuts the first and last icon of every run in half, so a pinned
+        // app hung off the edge of the pins island.
+        const itemGap = Math.max(0, dock.config.itemSpacing ?? Theme.spacingS);
+        const seam = Math.min(itemGap / 2, 6);
+        const innerPad = Math.max(0, (itemGap - seam) / 2);
         for (let i = 0; i < spans.length; i++) {
             if (i > 0)
-                spans[i].start += join;
+                spans[i].start -= innerPad;
             if (i < spans.length - 1)
-                spans[i].end -= join;
+                spans[i].end += innerPad;
         }
         // The strip sits `pad` inside the dock on every side, so the outer ends reach
         // the dock's edge exactly.

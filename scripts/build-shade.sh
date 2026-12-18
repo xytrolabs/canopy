@@ -175,6 +175,13 @@ for f in LICENSE VENDOR.md FORK_CHANGES.md PINNED.md VENDOR.sha256; do
     [ -f "$SHADE/$f" ] && cp "$SHADE/$f" "$STAGE/share/canopy/shade/$f"
 done
 
+# The shell reports the version it finds next to its own QML tree (ShellVersionService
+# reads VERSION and CODENAME there), and About shows it. Written from the release here
+# rather than left to whatever the fork's copy says, so a sync of the upstream tree
+# cannot put a foreign version (or codename) back in front of the user.
+printf '%s\n' "$VERSION" > "$STAGE/share/canopy/shade/quickshell/VERSION"
+[ -s "$STAGE/share/canopy/shade/quickshell/CODENAME" ] || printf '%s\n' "Helium" > "$STAGE/share/canopy/shade/quickshell/CODENAME"
+
 # A QML error while a child is being created does not fail one widget, it stops the
 # rest of the file from being built: the bar is drawn and every widget on it is
 # inert, with nothing logged anywhere. Two of those have shipped already, so the
@@ -460,6 +467,23 @@ sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=$PRODUCT $bindir/$PRODUCT-session|; s
 if [ -f "$root/share/canopy/host-deps/canopy-host-deps" ]; then
     say ""
     sh "$root/share/canopy/host-deps/canopy-host-deps" || true
+    # A system install runs as root, which is the one place the installer can act
+    # on what the checker just reported instead of printing a command for the user
+    # to copy. Best effort: a package manager that fails or a distribution the
+    # table does not know never aborts an otherwise complete install.
+    if [ "$(id -u)" -eq 0 ] && [ -f "$root/share/canopy/host-deps/lib-distro.sh" ]; then
+        _dep_pkgs="$(sh "$root/share/canopy/host-deps/canopy-host-deps" --json 2>/dev/null | sed -n 's/.*"packages":"\([^"]*\)".*/\1/p')"
+        if [ -n "$_dep_pkgs" ]; then
+            # shellcheck disable=SC1090
+            . "$root/share/canopy/host-deps/lib-distro.sh"
+            _dep_cmd="$(canopy_install_cmd)"
+            if [ -n "$_dep_cmd" ]; then
+                say "   installing host dependencies: $_dep_cmd $_dep_pkgs"
+                # shellcheck disable=SC2086
+                $_dep_cmd $_dep_pkgs || say "   (some packages could not be installed; Canopy itself is installed)"
+            fi
+        fi
+    fi
 fi
 
 say ""
