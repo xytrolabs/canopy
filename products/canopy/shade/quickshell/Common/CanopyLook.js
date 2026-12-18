@@ -41,6 +41,8 @@ var PRESETS = [
             "position": 1,
             "mode": "compact",
             "sectionIslands": true,
+            "groupByApp": true,
+            "separatePinnedAndRunningApps": true,
             "margin": 8,
             "spacing": 6,
             "itemSpacing": 6,

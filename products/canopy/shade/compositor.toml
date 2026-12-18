@@ -272,19 +272,22 @@ badge = "#7C5CFCFF"
 "Mod+Escape" = { action = "session-quit", repeat = false }
 
 # Media and brightness, routed through the shell so its OSDs show. Allowed while
-# the screen is locked, because the lock screen shows them too. Held keys repeat,
+# the screen is locked, because the lock screen shows them too, and while a
+# focused client has inhibited shortcuts: a game or a remote desktop asking for
+# the keyboard does not mean the volume keys should stop working, and that is what
+# "the sound keys work everywhere except in some apps" was. Held keys repeat,
 # which is what makes a volume ramp feel like a volume ramp.
-"XF86AudioRaiseVolume" = { action = "spawn canopy-ipc call audio increment 5", allow_when_locked = true }
-"XF86AudioLowerVolume" = { action = "spawn canopy-ipc call audio decrement 5", allow_when_locked = true }
-"XF86AudioMute" = { action = "spawn canopy-ipc call audio mute", allow_when_locked = true }
-"XF86AudioPlay" = { action = "spawn canopy-ipc call mpris playPause", allow_when_locked = true }
-"XF86AudioPause" = { action = "spawn canopy-ipc call mpris playPause", allow_when_locked = true }
-"XF86AudioNext" = { action = "spawn canopy-ipc call mpris next", allow_when_locked = true }
-"XF86AudioPrev" = { action = "spawn canopy-ipc call mpris previous", allow_when_locked = true }
-"XF86MonBrightnessUp" = { action = "spawn canopy-ipc call brightness increment 5 ''", allow_when_locked = true }
-"XF86MonBrightnessDown" = { action = "spawn canopy-ipc call brightness decrement 5 ''", allow_when_locked = true }
-"XF86KbdBrightnessUp" = { action = "spawn canopy-ipc call kbd-backlight up", allow_when_locked = true }
-"XF86KbdBrightnessDown" = { action = "spawn canopy-ipc call kbd-backlight down", allow_when_locked = true }
+"XF86AudioRaiseVolume" = { action = "spawn canopy-ipc call audio increment 5", allow_when_locked = true, allow_when_inhibited = true }
+"XF86AudioLowerVolume" = { action = "spawn canopy-ipc call audio decrement 5", allow_when_locked = true, allow_when_inhibited = true }
+"XF86AudioMute" = { action = "spawn canopy-ipc call audio mute", allow_when_locked = true, allow_when_inhibited = true }
+"XF86AudioPlay" = { action = "spawn canopy-ipc call mpris playPause", allow_when_locked = true, allow_when_inhibited = true }
+"XF86AudioPause" = { action = "spawn canopy-ipc call mpris playPause", allow_when_locked = true, allow_when_inhibited = true }
+"XF86AudioNext" = { action = "spawn canopy-ipc call mpris next", allow_when_locked = true, allow_when_inhibited = true }
+"XF86AudioPrev" = { action = "spawn canopy-ipc call mpris previous", allow_when_locked = true, allow_when_inhibited = true }
+"XF86MonBrightnessUp" = { action = "spawn canopy-ipc call brightness increment 5 ''", allow_when_locked = true, allow_when_inhibited = true }
+"XF86MonBrightnessDown" = { action = "spawn canopy-ipc call brightness decrement 5 ''", allow_when_locked = true, allow_when_inhibited = true }
+"XF86KbdBrightnessUp" = { action = "spawn canopy-ipc call kbd-backlight up", allow_when_locked = true, allow_when_inhibited = true }
+"XF86KbdBrightnessDown" = { action = "spawn canopy-ipc call kbd-backlight down", allow_when_locked = true, allow_when_inhibited = true }
 
 # Screenshots. The capture backend decides the region: Print marks an area (the
 # shell's own capture when it is up, grim+slurp when it is not), and the shifted
@@ -294,7 +297,7 @@ badge = "#7C5CFCFF"
 "Mod+Shift+S" = { action = "spawn canopy-screenshot area", repeat = false }
 
 # Laptop hardware keys that wlroots forwards but nothing was bound to.
-"XF86AudioMicMute" = { action = "spawn canopy-ipc call audio micmute", allow_when_locked = true, repeat = false }
+"XF86AudioMicMute" = { action = "spawn canopy-ipc call audio micmute", allow_when_locked = true, allow_when_inhibited = true, repeat = false }
 
 # Toggles people reach for daily. The shell owns the state; these just ask it.
 "Mod+Shift+N" = { action = "spawn canopy-ipc call dnd toggle", repeat = false }

@@ -125,6 +125,18 @@ SUPERSEDED_MARKERS = (
     # pointed somewhere else is untouched.
     "canopy-ipc call brightness increment 5\"",
     "canopy-ipc call brightness decrement 5\"",
+    # `canopy msg …` is Canopy-Go's command line, and Shade has no such binary: a
+    # config that arrived from the Go shell keeps chords that run a program which is
+    # not installed, so the key is pressed, something is spawned, and nothing
+    # happens. The brightness and volume chords were the visible ones - a machine
+    # that came over from Canopy-Go had `spawn canopy msg brightness-up` for good.
+    # Still only replaces a chord the shipped file also defines, with the shipped
+    # action, so a Canopy-Go install (whose own shipped file says `canopy msg …`)
+    # keeps exactly what it had.
+    "spawn canopy msg ",
+    # `spawn canopy ` with no subcommand: the Go shell's own launcher/daemon entry
+    # point, which the Shade payload does not carry (`canopy` is not installed).
+    "spawn canopy ",
 )
 
 

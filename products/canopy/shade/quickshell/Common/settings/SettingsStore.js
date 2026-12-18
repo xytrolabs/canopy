@@ -845,12 +845,19 @@ function migrateCanopyLayout(settings) {
     }
 
     // Islands are a dock default rather than a stored value, so an absent key already
-    // means "on" - only an explicit false is a choice worth keeping.
+    // means "on" - only an explicit false is a choice worth keeping. The same goes for
+    // the grouping pair: a dock created before they defaulted to on has neither key,
+    // and a second window of an app appearing as a second icon is the bug people
+    // report as "app grouping is broken".
     for (const dock of Array.isArray(settings.dockConfigs) ? settings.dockConfigs : []) {
         if (!dock || typeof dock !== "object")
             continue;
         if (dock.sectionIslands === undefined)
             dock.sectionIslands = true;
+        if (dock.groupByApp === undefined)
+            dock.groupByApp = true;
+        if (dock.separatePinnedAndRunningApps === undefined)
+            dock.separatePinnedAndRunningApps = true;
     }
 
     if (settings.canopyLook === undefined)

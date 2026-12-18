@@ -38,8 +38,15 @@ function create(id, name) {
         editOnRightClick: false,
         showOnFullscreen: false,
         openOnOverview: false,
-        groupByApp: false,
-        separatePinnedAndRunningApps: false,
+        // Canopy's dock is the one its looks describe: one icon per application
+        // (a second window of an app you already have open is a dot under the same
+        // icon, not a second icon), and pinned apps kept apart from the running ones
+        // so the two read as the islands they are drawn as. Both were off, so a
+        // first login showed a dock where two windows of the same app were two
+        // icons sitting in the running island - which reads as grouping being
+        // broken rather than as a setting nobody could find.
+        groupByApp: true,
+        separatePinnedAndRunningApps: true,
         // Canopy: draw one surface per section (pinned / running / minimized) instead
         // of one slab, so the dock reads as a set of islands. Ignored for taskbars and
         // for the connected-frame chrome, which is one shape by definition.
