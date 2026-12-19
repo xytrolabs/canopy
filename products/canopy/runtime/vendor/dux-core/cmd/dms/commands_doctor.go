@@ -169,7 +169,10 @@ func (c category) String() string {
 
 const (
 	checkNameMaxLength = 21
-	doctorDocsURL      = site.Docs + "/canopy/cli-doctor"
+	// site.Docs already ends in /docs, and the reference page lives there - the
+	// doubled path this produced (…/docs/canopy/cli-doctor) was a 404 on every link
+	// the system check printed.
+	doctorDocsURL = site.Docs + "/cli-doctor"
 )
 
 type checkResult struct {
@@ -1723,7 +1726,48 @@ func checkConfigurationFiles() []checkResult {
 		}
 		results = append(results, checkResult{catConfigFiles, cf.name, status, message, cf.path, doctorDocsURL + "#config-files"})
 	}
-	return results
+        results = append(results, checkWindowManagerKeybinds()...)
+        return results
+}
+
+// checkWindowManagerKeybinds answers the report "the desktop starts but no shortcut
+// does anything". Its cause is almost never the desktop: it is a compositor config
+// with no [keybinds] table, which is what a first login produced when the shipped
+// config sat somewhere the session did not look. Nothing else notices - the desktop
+// runs perfectly, it just cannot be driven - so the check has to be explicit.
+func checkWindowManagerKeybinds() []checkResult {
+        configHome := utils.XDGConfigHome()
+        candidates := []string{
+                filepath.Join(configHome, "canopywc", "config.toml"),
+                filepath.Join(utils.XDGDataHome(), "canopy", "compositor.toml"),
+                "/usr/local/share/canopy/compositor.toml",
+                "/usr/share/canopy/compositor.toml",
+                "/etc/xdg/canopy/compositor.toml",
+        }
+
+        var found, bounds string
+        for _, path := range candidates {
+                data, err := os.ReadFile(path)
+                if err != nil {
+                        continue
+                }
+                if found == "" {
+                        found = path
+                }
+                if bytes.Contains(data, []byte("[keybinds]")) {
+                        bounds = path
+                        break
+                }
+        }
+
+        switch {
+        case bounds != "":
+                return []checkResult{{catConfigFiles, "Keybinds", statusOK, "Loaded from " + bounds, bounds, doctorDocsURL + "#config-files"}}
+        case found != "":
+                return []checkResult{{catConfigFiles, "Keybinds", statusError, "No [keybinds] table - every shortcut is dead", found, doctorDocsURL + "#config-files"}}
+        default:
+                return []checkResult{{catConfigFiles, "Keybinds", statusError, "No compositor config found - every shortcut is dead", strings.Join(candidates, ", "), doctorDocsURL + "#config-files"}}
+        }
 }
 
 func checkSystemdServices() []checkResult {

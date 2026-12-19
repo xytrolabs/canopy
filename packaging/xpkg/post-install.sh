@@ -122,13 +122,47 @@ fi
 # built against a different Qt than the system now has - which loads part of the
 # shell and stops, leaving a bar whose widgets do nothing. Asking here means the
 # packaging tool's own output names it, instead of the user finding it later.
+#
+# The *required* set is installed, not just listed: xpkg's own `deps` field names other
+# xpkg packages, so the distribution packages Canopy cannot run without - seatd for
+# input, Mesa's drivers for the compositor's GL context - had no way to arrive. A
+# fresh Arch install without them starts a desktop you cannot drive. Optional rows
+# (portals, PipeWire, NetworkManager) are still only reported: they change what the
+# desktop can do, not whether it works.
 for checker in /usr/local/share/canopy/host-deps/canopy-host-deps \
                /usr/share/canopy/host-deps/canopy-host-deps
 do
-    if [ -f "$checker" ]; then
-        sh "$checker" || true
-        break
+    [ -f "$checker" ] || continue
+
+    _lib=""
+    for _cand in /usr/local/share/canopy/host-deps/lib-distro.sh \
+                 /usr/share/canopy/host-deps/lib-distro.sh
+    do
+        [ -f "$_cand" ] && { _lib="$_cand"; break; }
+    done
+
+    # `"packages"` in the JSON is the space-separated list of what is missing at the
+    # requested level. Empty means there is nothing to install.
+    _pkgs="$(CANOPY_LIB_DISTRO="$_lib" sh "$checker" --required --json 2>/dev/null |
+             sed -n 's/.*"packages"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
+    if [ -n "$_lib" ]; then
+        # ...plus the layer no program-name probe can see: Mesa's drivers, libdrm and
+        # seatd. Without them the compositor starts and draws nothing.
+        _rt="$(. "$_lib" >/dev/null 2>&1 && canopy_runtime_pkgs 2>/dev/null || true)"
+        _pkgs="$_pkgs $_rt"
+        _pkgs="$(printf '%s\n' $_pkgs | sort -u | tr '\n' ' ')"
     fi
+    if [ -n "$(printf '%s' "$_pkgs" | tr -d ' ')" ] && [ -n "$_lib" ]; then
+        _cmd="$(. "$_lib" >/dev/null 2>&1 && canopy_install_cmd 2>/dev/null || true)"
+        if [ -n "$_cmd" ]; then
+            printf '   installing required host packages: %s\n' "$_pkgs"
+            # shellcheck disable=SC2086
+            $_cmd $_pkgs || printf '   (some packages could not be installed; Canopy itself is installed)\n'
+        fi
+    fi
+
+    CANOPY_LIB_DISTRO="$_lib" sh "$checker" || true
+    break
 done
 
 exit 0

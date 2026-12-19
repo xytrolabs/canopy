@@ -1,5 +1,19 @@
 [
   {
+    "version": "2026.12.20",
+    "codename": "Helium",
+    "summary": "A fresh Arch install had no keybinds at all: the package put the compositor config in /etc/xdg, and the session only looked in share. It looks there now, repairs a config that was seeded empty, and the system check has a row that says so out loud.",
+    "counts": { "features": 1, "fixes": 5 },
+    "highlights": [
+      "A package install keeps the compositor config in /etc/xdg/canopy/compositor.toml, and the session only looked under share/ - so it seeded an empty ~/.config/canopywc/config.toml and the desktop started with no [keybinds] table at all. Every shortcut was dead, and nothing was logged. The session reads both locations now, and the package ships the file in both.",
+      "A config that already got seeded empty is repaired: the keybind table is appended when the file has none, so those installs get their shortcuts back without touching anything else in the file.",
+      "The compositor warns, and shows a banner, when it loaded no keybinds instead of starting silently undrivable.",
+      "The system check has a Keybinds row: it names the file the shortcuts came from, or says plainly that every shortcut is dead.",
+      "The package install now installs the host packages Canopy cannot run without (dbus, xdg-utils, Mesa's drivers, libdrm, seatd) instead of only printing them.",
+      "Mod+E and Mod+Return work on a system that had neither xdg-utils nor a terminal: both are named as host dependencies, and the terminal chord falls back through /bin/sh's TERMINAL before it gives up."
+    ]
+  },
+  {
     "version": "2026.12.19",
     "codename": "Helium",
     "summary": "The welcome window now appears after every update — once per release, not once per release line — and it lists what actually changed, from this file, instead of a page of features from a year ago.",

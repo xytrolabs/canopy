@@ -626,6 +626,8 @@ if [ "$COMPOSITOR" = "canopywc" ] || [ "$COMPOSITOR" = "umbriel" ]; then
             "${XDG_DATA_HOME:-$HOME/.local/share}/canopy$PRODUCT_SUFFIX/compositor.toml" \
             "/usr/local/share/canopy$PRODUCT_SUFFIX/compositor.toml" \
             "/usr/share/canopy$PRODUCT_SUFFIX/compositor.toml" \
+            "/etc/xdg/canopy$PRODUCT_SUFFIX/compositor.toml" \
+            "${CANOPY_SYSCONFDIR:-/etc}/xdg/canopy$PRODUCT_SUFFIX/compositor.toml" \
             "$SCRIPT_DIR/../config/compositor.toml"
         do
             if [ -f "$candidate" ]; then
@@ -641,12 +643,20 @@ if [ "$COMPOSITOR" = "canopywc" ] || [ "$COMPOSITOR" = "umbriel" ]; then
 
     # Where this payload keeps the compositor defaults it ships. One resolver, used by
     # the seeding above and the keybind merge below, so both mean the same file.
+    #
+    # /etc/xdg is the one that matters for a package install: xpkg puts the compositor
+    # config at /etc/xdg/<product>/compositor.toml and the payload carries no
+    # share/<product>/compositor.toml at all, so a fresh Arch install found no shipped
+    # config, seeded an empty file, and the compositor started with no [keybinds] table
+    # - every shortcut dead, with nothing logged anywhere.
     shipped_wc_config() {
         for _candidate in \
             "$SCRIPT_DIR/../share/canopy$PRODUCT_SUFFIX/compositor.toml" \
             "${XDG_DATA_HOME:-$HOME/.local/share}/canopy$PRODUCT_SUFFIX/compositor.toml" \
             "/usr/local/share/canopy$PRODUCT_SUFFIX/compositor.toml" \
             "/usr/share/canopy$PRODUCT_SUFFIX/compositor.toml" \
+            "/etc/xdg/canopy$PRODUCT_SUFFIX/compositor.toml" \
+            "${CANOPY_SYSCONFDIR:-/etc}/xdg/canopy$PRODUCT_SUFFIX/compositor.toml" \
             "$SCRIPT_DIR/../config/compositor.toml"
         do
             if [ -f "$_candidate" ]; then printf '%s\n' "$_candidate"; return 0; fi

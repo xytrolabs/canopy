@@ -229,7 +229,7 @@ badge = "#7C5CFCFF"
 "Mod+K" = { action = "cheatsheet-toggle", repeat = false }
 
 # Applications
-"Mod+Return" = { action = "spawn sh -c 'xdg-terminal-exec 2>/dev/null || alacritty 2>/dev/null || kitty 2>/dev/null || foot'", repeat = false }
+"Mod+Return" = { action = "spawn sh -c '$TERMINAL 2>/dev/null || xdg-terminal-exec 2>/dev/null || foot 2>/dev/null || alacritty 2>/dev/null || kitty 2>/dev/null || xterm'", repeat = false }
 "Mod+E" = { action = "spawn xdg-open .", repeat = false }
 "Mod+R" = { action = "spawn canopy-ipc call dock reveal", repeat = false }
 "Alt+F4" = { action = "window-close", repeat = false }

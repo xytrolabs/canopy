@@ -292,6 +292,17 @@ if [ -f "$REL/share/canopy/compositor.toml" ]; then
 else
     install -m644 "$REL/config/compositor.toml" "$STAGE/etc/xdg/$DATA_NAME/compositor.toml"
 fi
+# ... and also at the path the session looks in first, which is where the .run
+# payload keeps it. A package install used to have the config in /etc/xdg only, and
+# canopy-session did not look there - so a fresh Arch install seeded an empty
+# ~/.config/canopywc/config.toml and the compositor started with no [keybinds] table
+# at all. Every shortcut was dead and nothing was logged. Both paths exist now: the
+# session finds this one, /etc/xdg stays for anything that reads XDG config dirs.
+#
+# Copied from the staged file, never from config/: config/compositor.toml is
+# Canopy-Go's (it autostarts `canopy` and binds `spawn canopy msg`), and putting that
+# in a Shade payload is the bug a previous release had to fix.
+install -m644 "$STAGE/etc/xdg/$DATA_NAME/compositor.toml" "$STAGE/share/$DATA_NAME/compositor.toml"
 [ -f "$REL/config/mimeapps.list" ] && install -m644 "$REL/config/mimeapps.list" \
     "$STAGE/etc/xdg/mimeapps.list"
 

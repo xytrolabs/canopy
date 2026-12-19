@@ -503,7 +503,15 @@ if [ -f "$root/share/canopy/host-deps/canopy-host-deps" ]; then
     # table does not know never aborts an otherwise complete install.
     if [ "$(id -u)" -eq 0 ] && [ -f "$root/share/canopy/host-deps/lib-distro.sh" ]; then
         _dep_pkgs="$(sh "$root/share/canopy/host-deps/canopy-host-deps" --json 2>/dev/null | sed -n 's/.*"packages":"\([^"]*\)".*/\1/p')"
-        if [ -n "$_dep_pkgs" ]; then
+        if [ -f "$root/share/canopy/host-deps/lib-distro.sh" ]; then
+            # shellcheck disable=SC1090
+            . "$root/share/canopy/host-deps/lib-distro.sh"
+            # ...plus the layer no program-name probe can see: Mesa's drivers, libdrm
+            # and seatd. Without them the compositor starts and draws nothing.
+            _dep_pkgs="$_dep_pkgs $(canopy_runtime_pkgs)"
+            _dep_pkgs="$(printf '%s\n' $_dep_pkgs | sort -u | tr '\n' ' ')"
+        fi
+        if [ -n "$(printf '%s' "$_dep_pkgs" | tr -d ' ')" ]; then
             # shellcheck disable=SC1090
             . "$root/share/canopy/host-deps/lib-distro.sh"
             _dep_cmd="$(canopy_install_cmd)"

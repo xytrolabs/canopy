@@ -182,7 +182,12 @@ canopy_pkgs() {
             # "libseat": naming it directly breaks the install.
             printf '%s\n' "seatd libdrm mesa" ;;
         arch:optional)
-            printf '%s\n' "xorg-xwayland pipewire wireplumber networkmanager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk" ;;
+            # xdg-utils: Mod+E opens the file manager through xdg-open, and a bare Arch
+            # does not ship it. foot: Mod+Return falls back through alacritty/kitty to a
+            # terminal that is actually in the repositories, and a desktop whose "open a
+            # terminal" key does nothing reads as broken keybinds rather than as a
+            # missing package.
+            printf '%s\n' "xdg-utils foot xorg-xwayland pipewire wireplumber networkmanager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk" ;;
         arch:shade)
             # Empty: the QML engine and its Qt6 runtime travel in the payload. It
             # used to name `quickshell`, which is packaged on Arch and nowhere
@@ -199,7 +204,7 @@ canopy_pkgs() {
         fedora:required)
             printf '%s\n' "seatd libdrm mesa-libgbm mesa-libEGL mesa-dri-drivers" ;;
         fedora:optional)
-            printf '%s\n' "xorg-x11-server-Xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+            printf '%s\n' "xdg-utils foot xorg-x11-server-Xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         # Not packaged for Fedora; the caller prints the build-from-source hint.
         fedora:shade)
             printf '\n' ;;
@@ -220,7 +225,7 @@ canopy_pkgs() {
             # one that is actually in the archive, and it is a polkit agent like
             # any other. Naming the Arch package here is what made a Debian
             # install fail with "Unable to locate package polkit-gnome".
-            printf '%s\n' "xwayland pipewire wireplumber network-manager bluez upower polkitd lxpolkit xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+            printf '%s\n' "xdg-utils foot xwayland pipewire wireplumber network-manager bluez upower polkitd lxpolkit xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         # Not packaged for Debian or Ubuntu; the caller prints the build hint.
         debian:shade)
             printf '\n' ;;
@@ -235,7 +240,7 @@ canopy_pkgs() {
             # spellings are listed and the filter keeps whichever exists.
             printf '%s\n' "seatd libdrm2 libgbm1 Mesa-libEGL1 Mesa-dri-drivers Mesa-dri" ;;
         suse:optional)
-            printf '%s\n' "xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+            printf '%s\n' "xdg-utils foot xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         # Not packaged for openSUSE; the caller prints the build hint.
         suse:shade)
             printf '\n' ;;
@@ -395,13 +400,15 @@ canopy_host_deps() {
     # from the one this release was tested against.
     printf '%s\n' \
         "required|dbus-daemon|dbus|dbus-daemon|dbus|dbus-1|the session bus every service the shell talks to lives on" \
+        "required|xdg-open|xdg-utils|xdg-utils|xdg-utils|xdg-utils|opening files, folders and links; Mod+E and every \\"open\\" in the desktop use it" \
         "recommended|Xwayland|xorg-xwayland|xorg-x11-server-Xwayland|xwayland|xwayland|X11 application support" \
         "recommended|nmcli|networkmanager|NetworkManager|network-manager|NetworkManager|network status, Wi-Fi and VPN" \
         "recommended|bluetoothctl|bluez|bluez|bluez|bluez|Bluetooth" \
         "recommended|pipewire|pipewire|pipewire|pipewire|pipewire|audio playback and capture" \
         "recommended|wireplumber|wireplumber|wireplumber|wireplumber|wireplumber|audio session policy; sound is silent without it" \
         "recommended|upower|upower|upower|upower|upower|battery state" \
-        "recommended|pkexec|polkit|polkit|lxpolkit,polkit-1-auth-agent,policykit-1-gnome|polkit|administrator prompts from the desktop"
+        "recommended|pkexec|polkit|polkit|lxpolkit,polkit-1-auth-agent,policykit-1-gnome|polkit|administrator prompts from the desktop" \
+        "recommended|foot|foot|foot|foot|foot|a terminal for Mod+Return; any terminal already installed wins"
 }
 
 # canopy_host_field FAMILY LINE -> the package name for that family.
@@ -429,6 +436,19 @@ canopy_host_pkg_for() {
 # empty answer is the correct one.
 canopy_qs_pkg() {
     printf '\n'
+}
+
+# canopy_runtime_pkgs -> the packages the compositor needs from the *system* and that
+# cannot travel in the payload.
+#
+# The table below is probed by program name, which works for anything Canopy spawns.
+# It cannot see a GPU driver: Mesa's drivers are files, not commands, and a desktop
+# with no driver starts, draws nothing and looks broken. These are the names for
+# that layer. They are returned as-is; the caller installs them alongside whatever
+# the checker reported, so a fresh system gets a compositor that can actually
+# create a GL context.
+canopy_runtime_pkgs() {
+    canopy_pkgs required
 }
 
 # canopy_pkg_first_available "a,b,c" -> the first name this distribution carries.

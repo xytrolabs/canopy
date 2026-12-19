@@ -194,6 +194,26 @@ def shipped_entries(shipped: list[str]) -> list[tuple[str, list[str]]]:
     return entries
 
 
+def append_keybinds_table(shipped: list[str], user: list[str]) -> str:
+    """Append the shipped [keybinds] table to a config that has none."""
+    sections = split_sections(shipped)
+    table = find_section(sections, KEYBINDS)
+    if table is None:
+        return "".join(user)
+
+    _, start, end = table
+    block: list[str] = []
+    if user and user[-1].strip() != "":
+        block.append("\n")
+    if len(user) == 0:
+        block.append("# Canopy's keybinds. Edit or remove any of these; a release that adds one\n"
+                     "# only appends, it never rewrites a chord you have already set.\n")
+    block.extend(shipped[start:end])
+    if block and block[-1].strip() != "":
+        block.append("\n")
+    return "".join(user + block)
+
+
 def merge(shipped_text: str, user_text: str) -> tuple[str, list[str], list[str]]:
     shipped = shipped_text.splitlines(keepends=True)
     user = user_text.splitlines(keepends=True)
@@ -201,7 +221,16 @@ def merge(shipped_text: str, user_text: str) -> tuple[str, list[str], list[str]]
     user_sections = split_sections(user)
     keybinds = find_section(user_sections, KEYBINDS)
     if keybinds is None:
-        return user_text, [], []
+        # No [keybinds] table at all. That is not "the user removed them": it is what
+        # a first login produced when the shipped compositor config could not be
+        # found (an install that only put it in /etc/xdg), and an empty file carries
+        # nothing worth keeping. The whole table is appended, so those machines get
+        # their shortcuts back instead of staying silent for good - the session
+        # creates config.toml exactly once and never re-seeds it.
+        appended = append_keybinds_table(shipped, user)
+        if appended == "".join(user):
+            return user_text, [], []
+        return appended, [chord for chord, _ in shipped_entries(shipped)], []
 
     repaired = repair_shipped_dead(user, keybinds, shipped)
     existing = chords(user, keybinds)
