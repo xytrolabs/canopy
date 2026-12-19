@@ -1,5 +1,15 @@
 [
   {
+    "version": "2026.12.25",
+    "codename": "Helium",
+    "summary": "The Canopy look is what a fresh profile actually starts with, and the shipped translation catalogs no longer carry another project's name.",
+    "counts": { "fixes": 2 },
+    "highlights": [
+      "A fresh profile records that it is running the Canopy look, but its dock started from the shell's own spacing instead of the look's numbers - so the setting said one thing and the dock did another until somebody re-picked the preset. The dock's defaults are the Canopy look's values now.",
+      "The translation catalogs no longer hold entries for messages that named another project. The strings the shell shows were rewritten a release ago; these were the dead keys left behind, shipped in every locale."
+    ]
+  },
+  {
     "version": "2026.12.24",
     "codename": "Helium",
     "summary": "The settings search no longer answers to another project's vocabulary, and the release before this one is the one with the dock and changelog fixes.",

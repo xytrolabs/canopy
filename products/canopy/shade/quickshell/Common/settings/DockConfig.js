@@ -30,8 +30,12 @@ function create(id, name) {
         // has ever been checked by eye runs inline.
         widgetExpansion: "inline",
         iconSize: 42,
-        spacing: 8,
-        itemSpacing: 8,
+        // These are the Canopy look's own numbers (Common/CanopyLook.js). A fresh
+        // profile records that it is running the Canopy look, so the values it starts
+        // with have to be that look's values - otherwise the setting says one thing and
+        // the dock does another until somebody re-picks the preset.
+        spacing: 6,
+        itemSpacing: 6,
         margin: 8,
         bottomGap: 0,
         transparency: 1,

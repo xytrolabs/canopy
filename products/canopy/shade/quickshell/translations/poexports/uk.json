@@ -332,9 +332,6 @@
   "A modern desktop shell for Wayland": {
     "A modern desktop shell for Wayland": "Сучасна оболонка стільниці для Wayland"
   },
-  "A newer dms binary is installed.": {
-    "A newer dms binary is installed.": "Встановлено новішу бінарну версію dms"
-  },
   "A notification must match every condition": {
     "A notification must match every condition": "Сповіщення має відповідати кожній умові"
   },
@@ -2269,9 +2266,6 @@
   },
   "Daily screen time limit reached": {
     "Daily screen time limit reached": "Досягнуто щоденного ліміту екранного часу"
-  },
-  "Canopy": {
-    "Canopy": "Canopy"
   },
   "Canopy": {
     "Canopy": "Canopy"
@@ -9505,9 +9499,6 @@
   },
   "Update plugin": {
     "Update plugin": "Оновити розширення"
-  },
-  "Update the dms package with your package manager, then restart the shell.": {
-    "Update the dms package with your package manager, then restart the shell.": "Оновіть пакет dms за допомогою вашого менеджера пакетів, а потім перезапустіть оболонку"
   },
   "Updates, clipboard, %1": {
     "Updates, clipboard, %1": "Оновлення, буфер обміну, %1"

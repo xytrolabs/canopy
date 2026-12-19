@@ -805,13 +805,6 @@
     "comment": "greeter welcome page tagline"
   },
   {
-    "term": "A newer dms binary is installed.",
-    "translation": "",
-    "context": "A newer dms binary is installed.",
-    "reference": "",
-    "comment": "software updates row subtitle, the running shell is older than the installed binary"
-  },
-  {
     "term": "A notification must match every condition",
     "translation": "",
     "context": "A notification must match every condition",
@@ -22699,13 +22692,6 @@
     "context": "Update plugin",
     "reference": "",
     "comment": ""
-  },
-  {
-    "term": "Update the dms package with your package manager, then restart the shell.",
-    "translation": "",
-    "context": "Update the dms package with your package manager, then restart the shell.",
-    "reference": "",
-    "comment": "shown when the running shell is older than the installed dms binary"
   },
   {
     "term": "Updates, clipboard, %1",

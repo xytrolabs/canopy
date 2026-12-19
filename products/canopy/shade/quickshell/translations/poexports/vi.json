@@ -332,9 +332,6 @@
   "A modern desktop shell for Wayland": {
     "A modern desktop shell for Wayland": "Một desktop shell hiện đại cho Wayland"
   },
-  "A newer dms binary is installed.": {
-    "A newer dms binary is installed.": "Đã cài đặt bản nhị phân dms mới hơn."
-  },
   "A notification must match every condition": {
     "A notification must match every condition": "Thông báo phải khớp với mọi điều kiện"
   },
@@ -2269,9 +2266,6 @@
   },
   "Daily screen time limit reached": {
     "Daily screen time limit reached": "Đã đạt giới hạn thời gian sử dụng hằng ngày"
-  },
-  "Canopy": {
-    "Canopy": "Canopy"
   },
   "Canopy": {
     "Canopy": "Canopy"
@@ -9505,9 +9499,6 @@
   },
   "Update plugin": {
     "Update plugin": "Cập nhật plugin"
-  },
-  "Update the dms package with your package manager, then restart the shell.": {
-    "Update the dms package with your package manager, then restart the shell.": "Hãy cập nhật gói dms bằng trình quản lý gói của bạn, sau đó khởi động lại shell."
   },
   "Updates, clipboard, %1": {
     "Updates, clipboard, %1": "Cập nhật, clipboard, %1"

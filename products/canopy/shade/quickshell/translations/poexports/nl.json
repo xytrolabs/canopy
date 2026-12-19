@@ -332,9 +332,6 @@
   "A modern desktop shell for Wayland": {
     "A modern desktop shell for Wayland": "Een moderne desktopshell voor Wayland"
   },
-  "A newer dms binary is installed.": {
-    "A newer dms binary is installed.": "Er is een nieuwere dms-binary geïnstalleerd."
-  },
   "A notification must match every condition": {
     "A notification must match every condition": "Een melding moet aan elke voorwaarde voldoen"
   },
@@ -2269,9 +2266,6 @@
   },
   "Daily screen time limit reached": {
     "Daily screen time limit reached": "Dagelijkse schermtijdlimiet bereikt"
-  },
-  "Canopy": {
-    "Canopy": "Canopy"
   },
   "Canopy": {
     "Canopy": "Canopy"
@@ -9505,9 +9499,6 @@
   },
   "Update plugin": {
     "Update plugin": "Plug-in bijwerken"
-  },
-  "Update the dms package with your package manager, then restart the shell.": {
-    "Update the dms package with your package manager, then restart the shell.": "Werk het dms-pakket bij met je pakketbeheerder en herstart daarna de shell."
   },
   "Updates, clipboard, %1": {
     "Updates, clipboard, %1": "Updates, klembord, %1"
