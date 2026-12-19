@@ -1,5 +1,14 @@
 [
   {
+    "version": "2026.12.24",
+    "codename": "Helium",
+    "summary": "The settings search no longer answers to another project's vocabulary, and the release before this one is the one with the dock and changelog fixes.",
+    "counts": { "fixes": 1 },
+    "highlights": [
+      "Settings search keywords no longer carry another project's names. Typing an upstream product name into the settings search used to match the island, the dot and the wallpaper colour sections, so the last place that described this desktop as something else was the search box."
+    ]
+  },
+  {
     "version": "2026.12.23",
     "codename": "Helium",
     "summary": "Dock islands sit around their own icons instead of leaning at each other, the divider inside the running island is gone, and the changelog describes Canopy instead of the shell it forked.",

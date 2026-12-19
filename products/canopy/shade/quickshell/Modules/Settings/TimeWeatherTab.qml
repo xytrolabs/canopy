@@ -391,7 +391,7 @@ Item {
 
             SettingsDropdownRow {
                 tab: "time"
-                tags: ["calendar", "backend", "daemon", "khal", "dankcalendar", "events"]
+                tags: ["calendar", "backend", "daemon", "khal", "calendar", "events"]
                 settingKey: "calendarBackend"
                 text: I18n.tr("Calendar backend")
                 readonly property var _backendValues: ["auto", "khal", "dankcal"]

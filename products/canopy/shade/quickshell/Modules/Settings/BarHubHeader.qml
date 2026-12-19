@@ -206,7 +206,7 @@ Column {
 
     SettingsSplitRow {
         settingKey: "dotEnabled"
-        tags: ["dot", "dankdot", "companion", "floating", "island", "enable"]
+        tags: ["dot", "canopydot", "companion", "floating", "island", "enable"]
         iconName: "blur_on"
         iconColor: root.dotEnabled ? Theme.primary : Theme.onSurfaceVariant
         title: I18n.tr("Dot", "bar layout: free-floating dot that opens island activities")

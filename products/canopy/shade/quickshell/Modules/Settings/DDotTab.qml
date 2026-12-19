@@ -48,7 +48,7 @@ Item {
     SettingsPage {
         SettingsCard {
             settingKey: "dotSize"
-            tags: ["dot", "dankdot", "size", "diameter", "idle", "fade"]
+            tags: ["dot", "canopydot", "size", "diameter", "idle", "fade"]
             iconName: "blur_on"
             title: I18n.tr("General")
 
