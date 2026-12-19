@@ -292,6 +292,17 @@ FocusScope {
         // the dock's edge exactly.
         spans[0].start -= pad;
         spans[spans.length - 1].end += pad;
+        // Land on whole device pixels, and only ever outwards. At scale 1 everything
+        // here is already integral; at 1.25 or 1.5 the slots sit on fractions, and a
+        // 0.4px difference between an icon's edge and its island's edge is exactly the
+        // "icons are not aligned in the dock" that a nested session at scale 1 can
+        // never reproduce. Rounding outwards means an island can only be a hair too
+        // big, never a hair too small - too small is what clips an icon.
+        const dpr = dock._dpr > 0 ? dock._dpr : 1;
+        for (let i = 0; i < spans.length; i++) {
+            spans[i].start = Math.floor(spans[i].start * dpr) / dpr;
+            spans[i].end = Math.ceil(spans[i].end * dpr) / dpr;
+        }
         return spans;
     }
 
@@ -968,12 +979,20 @@ FocusScope {
                         // and the extension that reaches the dock's edge (see
                         // stripSpans), so nothing is trimmed here.
                         readonly property real spanLength: Math.max(4, modelData.end - modelData.start)
+                        // The span's length is already a whole number of device pixels,
+                        // but its *origin* still has to land on one: at scale 1 an
+                        // integer logical x is an integer device x, and at 1.5 it is
+                        // not. Snapping here is what keeps an island's edge on the same
+                        // pixel grid as the icon it is drawn behind.
+                        readonly property real _dpr: dock._dpr > 0 ? dock._dpr : 1
+                        readonly property real _spanX: widgetStrip.x + modelData.start
+                        readonly property real _spanY: widgetStrip.y + modelData.start
 
                         // Full dock height, not the strip's: the strip is the icon
                         // lane inside the dock's padding, so sizing an island from it
                         // drew a shorter rectangle floating in the dock's space.
-                        x: dock.isVertical ? dockBackground.x : widgetStrip.x + modelData.start
-                        y: dock.isVertical ? widgetStrip.y + modelData.start : dockBackground.y
+                        x: dock.isVertical ? dockBackground.x : Math.round(_spanX * _dpr) / _dpr
+                        y: dock.isVertical ? Math.round(_spanY * _dpr) / _dpr : dockBackground.y
                         width: dock.isVertical ? dockBackground.width : spanLength
                         height: dock.isVertical ? spanLength : dockBackground.height
                         // Capped at half the *short* side, so the ends become true

@@ -175,12 +175,20 @@ for f in LICENSE VENDOR.md FORK_CHANGES.md PINNED.md VENDOR.sha256; do
     [ -f "$SHADE/$f" ] && cp "$SHADE/$f" "$STAGE/share/canopy/shade/$f"
 done
 
-# The shell reports the version it finds next to its own QML tree (ShellVersionService
-# reads VERSION and CODENAME there), and About shows it. Written from the release here
-# rather than left to whatever the fork's copy says, so a sync of the upstream tree
-# cannot put a foreign version (or codename) back in front of the user.
+# The shell reports the version it finds next to its own QML tree, and every feature
+# that keys on "which release is this" reads it: the welcome window's once-per-release
+# marker, the changelog, the About page. Written from the release here rather than left
+# to whatever the fork's own copy says - a sync of the upstream tree, or a merge that
+# drops this block, silently makes every later release report the same version, and
+# then the welcome window shows once and never again.
 printf '%s\n' "$VERSION" > "$STAGE/share/canopy/shade/quickshell/VERSION"
-[ -s "$STAGE/share/canopy/shade/quickshell/CODENAME" ] || printf '%s\n' "Helium" > "$STAGE/share/canopy/shade/quickshell/CODENAME"
+if [ ! -s "$STAGE/share/canopy/shade/quickshell/CODENAME" ]; then
+    printf '%s\n' "${CANOPY_CODENAME:-Helium}" > "$STAGE/share/canopy/shade/quickshell/CODENAME"
+fi
+if [ "$(cat "$STAGE/share/canopy/shade/quickshell/VERSION")" != "$VERSION" ]; then
+    say "error: the staged shell does not report the release version $VERSION" >&2
+    exit 1
+fi
 
 # A QML error while a child is being created does not fail one widget, it stops the
 # rest of the file from being built: the bar is drawn and every widget on it is
@@ -225,7 +233,7 @@ PY
 cat > "$STAGE/share/wayland-sessions/$PRODUCT.desktop" <<EOF
 [Desktop Entry]
 Name=$PRODUCT_LABEL
-Comment=$PRODUCT_LABEL desktop environment — everything the desktop needs, in one session
+Comment=$PRODUCT_LABEL desktop — the Shade shell on the Mahogany compositor
 Exec=env CANOPY_PRODUCT=$PRODUCT /usr/local/bin/$PRODUCT-session
 TryExec=/usr/local/bin/$PRODUCT-session
 Type=Application
@@ -303,19 +311,6 @@ sh "$PROJECT_DIR/scripts/bundle-quickshell.sh" "$STAGE" "$SHADE/quickshell"
 # bundle already, so leaving them to the distribution was the last reason a
 # complete install could still have a dead screenshot key.
 sh "$PROJECT_DIR/scripts/bundle-tools.sh" "$STAGE"
-
-# A snapshot of the plugin registry, so a machine with no network still has a
-# plugin list to show. The runtime clones the registry on first use, and on a
-# machine that is offline - or behind a DNS that never answers - that clone
-# fails and the first-run wizard says "Couldn't load plugins" with a raw git
-# error. The snapshot is the same layout the clone produces (plugins/*.json),
-# and the runtime only uses it when there is no cache at all: a stale clone is
-# still better than a bundled one, and the next successful pull replaces it.
-if [ -d "$PROJECT_DIR/products/canopy/plugins-registry/plugins" ]; then
-    mkdir -p "$STAGE/share/canopy/plugins-registry"
-    cp -a "$PROJECT_DIR/products/canopy/plugins-registry/plugins" "$STAGE/share/canopy/plugins-registry/"
-    say "   plugin registry snapshot: $(ls "$STAGE/share/canopy/plugins-registry/plugins"/*.json 2>/dev/null | wc -l | tr -d ' ') plugins"
-fi
 
 # $ORIGIN/../lib so the compositor finds its bundle wherever it is extracted.
 #
@@ -403,36 +398,6 @@ done
 # must run this build, not a stale one that happened to be written later.
 [ -x "$root/bin/canopy-session" ] && ln -sfn "$root/bin/canopy-session" "$bindir/canopy-shade-session"
 
-# A system install does not remove the user-level install an earlier release left
-# under ~/.local, and ~/.local/bin comes before /usr/local/bin in a login shell's
-# PATH - so every command typed in a terminal still ran the older build. That is
-# the "some things just do nothing" report: the old canopy-ipc answers "No running
-# instances for ~/.local/share/canopy/shade-runtime/.../shell.qml", because the
-# shell it is looking for is the system one now. Repoint those symlinks at this
-# install; the old tree is left alone, nothing points into it any more.
-if [ "$(id -u)" -eq 0 ]; then
-    _user="${SUDO_USER:-}"
-    if [ -n "$_user" ] && [ "$_user" != "root" ]; then
-        _home="$(getent passwd "$_user" 2>/dev/null | cut -d: -f6)"
-        [ -n "$_home" ] || _home="$(awk -F: -v u="$_user" '$1 == u { print $6 }' /etc/passwd 2>/dev/null)"
-        _ubindir="$_home/.local/bin"
-        if [ -n "$_home" ] && [ -d "$_ubindir" ]; then
-            for exe in canopywc canopy-shade canopy-runtime canopy-session canopy-ipc canopy-autostart qs quickshell canopy-shade-session; do
-                _link="$_ubindir/$exe"
-                [ -L "$_link" ] || continue
-                case "$(readlink "$_link" 2>/dev/null)" in
-                    */.local/share/canopy/shade-runtime/*)
-                        if [ -e "$bindir/$exe" ]; then
-                            ln -sfn "$bindir/$exe" "$_link"
-                            say "   repointed $exe: $_link -> $bindir/$exe"
-                        fi
-                        ;;
-                esac
-            done
-        fi
-    fi
-fi
-
 # The icon, where icon themes look for it. The old install put a bitmap in
 # hicolor/scalable/apps beside a stale SVG, and a scalable SVG wins over any bitmap -
 # so every desktop kept drawing the older icon no matter how new the PNG was.
@@ -497,31 +462,6 @@ sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=$PRODUCT $bindir/$PRODUCT-session|; s
 if [ -f "$root/share/canopy/host-deps/canopy-host-deps" ]; then
     say ""
     sh "$root/share/canopy/host-deps/canopy-host-deps" || true
-    # A system install runs as root, which is the one place the installer can act
-    # on what the checker just reported instead of printing a command for the user
-    # to copy. Best effort: a package manager that fails or a distribution the
-    # table does not know never aborts an otherwise complete install.
-    if [ "$(id -u)" -eq 0 ] && [ -f "$root/share/canopy/host-deps/lib-distro.sh" ]; then
-        _dep_pkgs="$(sh "$root/share/canopy/host-deps/canopy-host-deps" --json 2>/dev/null | sed -n 's/.*"packages":"\([^"]*\)".*/\1/p')"
-        if [ -f "$root/share/canopy/host-deps/lib-distro.sh" ]; then
-            # shellcheck disable=SC1090
-            . "$root/share/canopy/host-deps/lib-distro.sh"
-            # ...plus the layer no program-name probe can see: Mesa's drivers, libdrm
-            # and seatd. Without them the compositor starts and draws nothing.
-            _dep_pkgs="$_dep_pkgs $(canopy_runtime_pkgs)"
-            _dep_pkgs="$(printf '%s\n' $_dep_pkgs | sort -u | tr '\n' ' ')"
-        fi
-        if [ -n "$(printf '%s' "$_dep_pkgs" | tr -d ' ')" ]; then
-            # shellcheck disable=SC1090
-            . "$root/share/canopy/host-deps/lib-distro.sh"
-            _dep_cmd="$(canopy_install_cmd)"
-            if [ -n "$_dep_cmd" ]; then
-                say "   installing host dependencies: $_dep_cmd $_dep_pkgs"
-                # shellcheck disable=SC2086
-                $_dep_cmd $_dep_pkgs || say "   (some packages could not be installed; Canopy itself is installed)"
-            fi
-        fi
-    fi
 fi
 
 say ""

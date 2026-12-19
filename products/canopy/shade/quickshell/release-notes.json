@@ -1,5 +1,19 @@
 [
   {
+    "version": "2026.12.21",
+    "codename": "Helium",
+    "summary": "Super+Tab opens the window switcher again, the dock's islands land on whole device pixels, and a fresh install starts from the dock configuration that actually works.",
+    "counts": { "fixes": 6 },
+    "highlights": [
+      "Super+Tab and Alt+Tab did nothing because the window switcher called a show() its modal base class does not have: every press threw an error and the overlay never appeared. It uses the real open()/close() now.",
+      "Dock islands are snapped to whole device pixels, outwards. At scale 1 this is invisible; at 1.25 or 1.5 it is the difference between an icon sitting on its island and hanging over its edge by half a pixel - which a nested session at scale 1 can never reproduce.",
+      "The dock no longer expands widgets into popouts from inside itself (inline, not popout).",
+      "The launcher shows the app grid instead of an OS logo, which a fresh install has no icon for.",
+      "Each display's dock lists that display's windows, and the dock follows the current workspace, as the working configuration does.",
+      "A package install now also brings an icon theme and desktop-file-utils: without a theme every application icon falls back to a placeholder of a different size, which is the other way a fresh dock looks misaligned."
+    ]
+  },
+  {
     "version": "2026.12.20",
     "codename": "Helium",
     "summary": "A fresh Arch install had no keybinds at all: the package put the compositor config in /etc/xdg, and the session only looked in share. It looks there now, repairs a config that was seeded empty, and the system check has a row that says so out loud.",

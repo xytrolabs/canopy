@@ -180,7 +180,13 @@ canopy_pkgs() {
         arch:required)
             # libseat is provided by seatd on Arch, not by a package called
             # "libseat": naming it directly breaks the install.
-            printf '%s\n' "seatd libdrm mesa" ;;
+            #
+            # The icon theme is required for the same reason a font is: the dock, the
+            # launcher and the settings app draw application icons by name, and a bare
+            # Arch has no theme to resolve them against. They then fall back to
+            # placeholder glyphs that are a different size than the slot, which is what
+            # "the dock icons are not aligned" looks like on a fresh install.
+            printf '%s\n' "seatd libdrm mesa adwaita-icon-theme hicolor-icon-theme" ;;
         arch:optional)
             # xdg-utils: Mod+E opens the file manager through xdg-open, and a bare Arch
             # does not ship it. foot: Mod+Return falls back through alacritty/kitty to a
@@ -202,7 +208,7 @@ canopy_pkgs() {
 
         # -------------------------------------------------------------- fedora
         fedora:required)
-            printf '%s\n' "seatd libdrm mesa-libgbm mesa-libEGL mesa-dri-drivers" ;;
+            printf '%s\n' "seatd libdrm mesa-libgbm mesa-libEGL mesa-dri-drivers adwaita-icon-theme hicolor-icon-theme" ;;
         fedora:optional)
             printf '%s\n' "xdg-utils foot xorg-x11-server-Xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         # Not packaged for Fedora; the caller prints the build-from-source hint.
@@ -218,7 +224,7 @@ canopy_pkgs() {
         debian:required)
             # libgl1-mesa-dri is the actual GL driver. Without it libEGL loads and
             # then finds no driver, which looks exactly like a broken compositor.
-            printf '%s\n' "seatd libdrm2 libgbm1 libegl1 libgl1-mesa-dri" ;;
+            printf '%s\n' "seatd libdrm2 libgbm1 libegl1 libgl1-mesa-dri adwaita-icon-theme hicolor-icon-theme" ;;
         debian:optional)
             # polkit-gnome does not exist in Debian. The agent was
             # policykit-1-gnome until bullseye and is gone since; lxpolkit is the
@@ -238,7 +244,7 @@ canopy_pkgs() {
         suse:required)
             # openSUSE has renamed the Mesa driver package more than once; both
             # spellings are listed and the filter keeps whichever exists.
-            printf '%s\n' "seatd libdrm2 libgbm1 Mesa-libEGL1 Mesa-dri-drivers Mesa-dri" ;;
+            printf '%s\n' "seatd libdrm2 libgbm1 Mesa-libEGL1 Mesa-dri-drivers Mesa-dri adwaita-icon-theme hicolor-icon-theme" ;;
         suse:optional)
             printf '%s\n' "xdg-utils foot xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         # Not packaged for openSUSE; the caller prints the build hint.
@@ -408,7 +414,8 @@ canopy_host_deps() {
         "recommended|wireplumber|wireplumber|wireplumber|wireplumber|wireplumber|audio session policy; sound is silent without it" \
         "recommended|upower|upower|upower|upower|upower|battery state" \
         "recommended|pkexec|polkit|polkit|lxpolkit,polkit-1-auth-agent,policykit-1-gnome|polkit|administrator prompts from the desktop" \
-        "recommended|foot|foot|foot|foot|foot|a terminal for Mod+Return; any terminal already installed wins"
+        "recommended|foot|foot|foot|foot|foot|a terminal for Mod+Return; any terminal already installed wins" \
+        "required|update-desktop-database|desktop-file-utils|desktop-file-utils|desktop-file-utils|desktop-file-utils|the dock, launcher and file dialogs read the application database it builds"
 }
 
 # canopy_host_field FAMILY LINE -> the package name for that family.

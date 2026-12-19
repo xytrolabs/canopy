@@ -24,7 +24,11 @@ function create(id, name) {
         mode: "compact",
         middleClickAction: "close",
         taskbarAlign: "center",
-        widgetExpansion: "popout",
+        // Inline, not popout. A dock is a row of icons; "popout" lets a widget open
+        // its own floating surface from inside the dock, and the strip then has to
+        // reserve the room for a surface that is not there. Every configuration that
+        // has ever been checked by eye runs inline.
+        widgetExpansion: "inline",
         iconSize: 42,
         spacing: 8,
         itemSpacing: 8,
@@ -52,14 +56,19 @@ function create(id, name) {
         // for the connected-frame chrome, which is one shape by definition.
         sectionIslands: true,
         restoreSpecialWorkspaceOnClick: false,
-        isolateDisplays: false,
+        // Each display's dock lists that display's windows. Off, a dock on the laptop
+        // screen shows windows living on the external monitor and offers to focus
+        // them, which reads as the dock having the wrong apps in it.
+        isolateDisplays: true,
         indicatorStyle: "circle",
         borderEnabled: false,
         borderColor: "surfaceText",
         borderOpacity: 1,
         borderThickness: 1,
         launcherEnabled: true,
-        launcherLogoMode: "os",
+        // The app grid, not a distributor logo. A bare install has no OS logo to
+        // resolve, so "os" draws a placeholder glyph next to the apps.
+        launcherLogoMode: "apps",
         launcherLogoCustomPath: "",
         launcherLogoColorOverride: "",
         launcherLogoSizeOffset: 0,
@@ -85,7 +94,12 @@ function create(id, name) {
             {
                 id: id + "_apps",
                 widgetId: "appsDock",
-                enabled: true
+                enabled: true,
+                // One dock shows the windows you can see. Following the current
+                // workspace is what the working configuration does, and it is also
+                // what a person expects from a dock: an icon per app you are using
+                // now, not a list of everything open on five desktops.
+                runningAppsCurrentWorkspace: true
             },
             {
                 id: id + "_trash",
