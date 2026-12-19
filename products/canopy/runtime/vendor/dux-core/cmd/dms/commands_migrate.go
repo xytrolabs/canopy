@@ -12,7 +12,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const migrateDuxCommand = "dms migrate dux"
+const migrateDuxCommand = "canopy-runtime migrate dux"
 
 var (
 	migrateDryRun    bool
@@ -27,7 +27,7 @@ var migrateCmd = &cobra.Command{
 var migrateDuxCmd = &cobra.Command{
 	Use:   "dux",
 	Short: "Move Canopy package repositories to the Dux Labs owner",
-	Long: `Move the DMS package repositories from the legacy AvengeMedia owner to Dux Labs.
+	Long: `Move the Canopy package repositories from the legacy AvengeMedia owner to Dux Labs.
 
 Adds the Dux Labs repository for every legacy one found, then removes the legacy
 one. On openSUSE the installed packages are switched to the new repositories,

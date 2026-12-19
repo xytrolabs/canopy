@@ -372,7 +372,7 @@ func checkXDGMenuPrefix() []checkResult {
 	return xdgMenuPrefixResult(os.Getenv("XDG_MENU_PREFIX"), shellUnderSystemd, sessionEnvValue)
 }
 
-// Compositor environment blocks never reach dms.service or anything DMS launches.
+// Compositor environment blocks never reach canopy.service or anything DMS launches.
 func xdgMenuPrefixResult(menuPrefix string, shellUnderSystemd bool, sessionEnv func(string) string) []checkResult {
 	url := doctorDocsURL + "#xdg-menu-prefix"
 	if menuPrefix != "" {
@@ -1736,7 +1736,7 @@ func checkSystemdServices() []checkResult {
 	dmsState := dmsServiceState()
 	wanted := config.SessionWanted()
 	if !dmsState.exists {
-		results = append(results, checkResult{catServices, "Canopy service", statusInfo, "Not installed", "Optional user service (dms.service)", doctorDocsURL + "#services"})
+		results = append(results, checkResult{catServices, "Canopy service", statusInfo, "Not installed", "Optional user service (canopy.service)", doctorDocsURL + "#services"})
 	} else {
 		status, message := statusOK, dmsState.enabled
 		if dmsState.active != "" {

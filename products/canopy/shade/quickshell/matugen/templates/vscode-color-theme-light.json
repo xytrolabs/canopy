@@ -122,22 +122,22 @@
     "panelTitle.inactiveForeground": "{{colors.outline.light.hex}}",
     "terminal.background": "{{colors.background.light.hex}}",
     "terminal.foreground": "{{colors.on_surface.light.hex}}",
-    "terminal.ansiBlack": "{{dank16.color0.light.hex}}",
-    "terminal.ansiRed": "{{dank16.color1.light.hex}}",
-    "terminal.ansiGreen": "{{dank16.color2.light.hex}}",
-    "terminal.ansiYellow": "{{dank16.color3.light.hex}}",
-    "terminal.ansiBlue": "{{dank16.color4.light.hex}}",
-    "terminal.ansiMagenta": "{{dank16.color5.light.hex}}",
-    "terminal.ansiCyan": "{{dank16.color6.light.hex}}",
-    "terminal.ansiWhite": "{{dank16.color7.light.hex}}",
-    "terminal.ansiBrightBlack": "{{dank16.color8.light.hex}}",
-    "terminal.ansiBrightRed": "{{dank16.color9.light.hex}}",
-    "terminal.ansiBrightGreen": "{{dank16.color10.light.hex}}",
-    "terminal.ansiBrightYellow": "{{dank16.color11.light.hex}}",
-    "terminal.ansiBrightBlue": "{{dank16.color12.light.hex}}",
-    "terminal.ansiBrightMagenta": "{{dank16.color13.light.hex}}",
-    "terminal.ansiBrightCyan": "{{dank16.color14.light.hex}}",
-    "terminal.ansiBrightWhite": "{{dank16.color15.light.hex}}",
+    "terminal.ansiBlack": "{{canopy16.color0.light.hex}}",
+    "terminal.ansiRed": "{{canopy16.color1.light.hex}}",
+    "terminal.ansiGreen": "{{canopy16.color2.light.hex}}",
+    "terminal.ansiYellow": "{{canopy16.color3.light.hex}}",
+    "terminal.ansiBlue": "{{canopy16.color4.light.hex}}",
+    "terminal.ansiMagenta": "{{canopy16.color5.light.hex}}",
+    "terminal.ansiCyan": "{{canopy16.color6.light.hex}}",
+    "terminal.ansiWhite": "{{canopy16.color7.light.hex}}",
+    "terminal.ansiBrightBlack": "{{canopy16.color8.light.hex}}",
+    "terminal.ansiBrightRed": "{{canopy16.color9.light.hex}}",
+    "terminal.ansiBrightGreen": "{{canopy16.color10.light.hex}}",
+    "terminal.ansiBrightYellow": "{{canopy16.color11.light.hex}}",
+    "terminal.ansiBrightBlue": "{{canopy16.color12.light.hex}}",
+    "terminal.ansiBrightMagenta": "{{canopy16.color13.light.hex}}",
+    "terminal.ansiBrightCyan": "{{canopy16.color14.light.hex}}",
+    "terminal.ansiBrightWhite": "{{canopy16.color15.light.hex}}",
     "terminal.selectionBackground": "{{colors.primary_container.light.hex}}99",
     "gitDecoration.modifiedResourceForeground": "{{colors.primary.light.hex}}",
     "gitDecoration.addedResourceForeground": "{{colors.secondary.light.hex}}",
@@ -193,7 +193,7 @@
         "storage.type"
       ],
       "settings": {
-        "foreground": "{{dank16.color4.light.hex}}"
+        "foreground": "{{canopy16.color4.light.hex}}"
       }
     },
     {
@@ -203,7 +203,7 @@
         "string punctuation.section.embedded source"
       ],
       "settings": {
-        "foreground": "{{dank16.color2.light.hex}}"
+        "foreground": "{{canopy16.color2.light.hex}}"
       }
     },
     {
@@ -215,7 +215,7 @@
         "constant.character"
       ],
       "settings": {
-        "foreground": "{{dank16.color12.light.hex}}"
+        "foreground": "{{canopy16.color12.light.hex}}"
       }
     },
     {
@@ -259,13 +259,13 @@
     {
       "scope": ["source.yaml string.unquoted", "source.yaml string.quoted"],
       "settings": {
-        "foreground": "{{dank16.color3.light.hex}}"
+        "foreground": "{{canopy16.color3.light.hex}}"
       }
     },
     {
       "scope": ["constant.language.boolean.yaml", "constant.language.null.yaml"],
       "settings": {
-        "foreground": "{{dank16.color1.light.hex}}"
+        "foreground": "{{canopy16.color1.light.hex}}"
       }
     },
     {
@@ -277,13 +277,13 @@
     {
       "scope": ["string.quoted.single.basic.line.toml", "string.quoted.double.basic.line.toml"],
       "settings": {
-        "foreground": "{{dank16.color2.light.hex}}"
+        "foreground": "{{canopy16.color2.light.hex}}"
       }
     },
     {
       "scope": ["constant.language.boolean.toml", "constant.numeric.toml"],
       "settings": {
-        "foreground": "{{dank16.color1.light.hex}}"
+        "foreground": "{{canopy16.color1.light.hex}}"
       }
     },
     {
@@ -303,7 +303,7 @@
         "support.function"
       ],
       "settings": {
-        "foreground": "{{dank16.color13.light.hex}}"
+        "foreground": "{{canopy16.color13.light.hex}}"
       }
     },
     {
@@ -314,7 +314,7 @@
         "support.type"
       ],
       "settings": {
-        "foreground": "{{dank16.color11.light.hex}}"
+        "foreground": "{{canopy16.color11.light.hex}}"
       }
     },
     {
@@ -326,7 +326,7 @@
         "support.constant"
       ],
       "settings": {
-        "foreground": "{{dank16.color4.light.hex}}"
+        "foreground": "{{canopy16.color4.light.hex}}"
       }
     },
     {
@@ -412,7 +412,7 @@
         "markup.inline.raw"
       ],
       "settings": {
-        "foreground": "{{dank16.color4.light.hex}}"
+        "foreground": "{{canopy16.color4.light.hex}}"
       }
     }
   ],
@@ -421,7 +421,7 @@
       "foreground": "{{colors.on_surface.light.hex}}"
     },
     "variable.readonly": {
-      "foreground": "{{dank16.color1.light.hex}}"
+      "foreground": "{{canopy16.color1.light.hex}}"
     },
     "parameter": {
       "foreground": "{{colors.on_surface.light.hex}}"
@@ -430,46 +430,46 @@
       "foreground": "{{colors.secondary.light.hex}}"
     },
     "function": {
-      "foreground": "{{dank16.color13.light.hex}}"
+      "foreground": "{{canopy16.color13.light.hex}}"
     },
     "method": {
-      "foreground": "{{dank16.color13.light.hex}}"
+      "foreground": "{{canopy16.color13.light.hex}}"
     },
     "type": {
-      "foreground": "{{dank16.color11.light.hex}}"
+      "foreground": "{{canopy16.color11.light.hex}}"
     },
     "class": {
-      "foreground": "{{dank16.color11.light.hex}}"
+      "foreground": "{{canopy16.color11.light.hex}}"
     },
     "struct": {
-      "foreground": "{{dank16.color11.light.hex}}"
+      "foreground": "{{canopy16.color11.light.hex}}"
     },
     "interface": {
-      "foreground": "{{dank16.color11.light.hex}}"
+      "foreground": "{{canopy16.color11.light.hex}}"
     },
     "enum": {
-      "foreground": "{{dank16.color11.light.hex}}"
+      "foreground": "{{canopy16.color11.light.hex}}"
     },
     "typeParameter": {
-      "foreground": "{{dank16.color11.light.hex}}"
+      "foreground": "{{canopy16.color11.light.hex}}"
     },
     "enumMember": {
-      "foreground": "{{dank16.color13.light.hex}}"
+      "foreground": "{{canopy16.color13.light.hex}}"
     },
     "namespace": {
       "foreground": "{{colors.on_surface.light.hex}}"
     },
     "string": {
-      "foreground": "{{dank16.color2.light.hex}}"
+      "foreground": "{{canopy16.color2.light.hex}}"
     },
     "number": {
-      "foreground": "{{dank16.color12.light.hex}}"
+      "foreground": "{{canopy16.color12.light.hex}}"
     },
     "comment": {
       "foreground": "{{colors.outline.light.hex}}"
     },
     "keyword": {
-      "foreground": "{{dank16.color4.light.hex}}"
+      "foreground": "{{canopy16.color4.light.hex}}"
     },
     "operator": {
       "foreground": "{{colors.on_surface.light.hex}}"

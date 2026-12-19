@@ -10,8 +10,8 @@ import qs.Modules.Settings.Widgets
 Column {
     id: root
 
-    readonly property string migrateDocsUrl: Site.docs + "/canopy/cli-migrate"
-    readonly property string compositorDocsUrl: Site.docs + "/canopy/compositors"
+    readonly property string migrateDocsUrl: Site.docs + "/cli-doctor.html#package-repos"
+    readonly property string compositorDocsUrl: Site.docs + "/cli-doctor.html#compositor"
 
     readonly property var features: [
         {
@@ -125,7 +125,7 @@ Column {
             "accent": "yellow",
             "title": "Canopy suite",
             "subtitle": "Folder colors and previews in Canopy Files, calendar blur, and new dgop sensors",
-            "target": Site.docs + "/dfiles"
+            "target": Site.docs
         },
         {
             "icon": "deployed_code",

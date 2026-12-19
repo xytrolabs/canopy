@@ -24,7 +24,7 @@ var versionCmd = &cobra.Command{
 var ipcCmd = &cobra.Command{
 	Use:   "ipc",
 	Short: "Send IPC commands to running Canopy shell",
-	Long: `Send IPC commands to the running DMS shell.
+	Long: `Send IPC commands to the running Canopy desktop.
 
   dms ipc call <target> <function> [args...]   invoke a command
   dms ipc list                                 list all targets and functions
@@ -771,7 +771,7 @@ func getCommonCommands() []*cobra.Command {
 		sysmonHelperCmd,
 		pluginsCmd,
 		registryCmd,
-		dank16Cmd,
+		canopy16Cmd,
 		brightnessCmd,
 		iccCmd,
 		dpmsCmd,

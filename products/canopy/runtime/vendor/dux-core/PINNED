@@ -1,0 +1,4 @@
+dux-shell core — pinned at tag v2.1.2 (commit 43255a46ea01e9d0de1fe8ce9897c0d71566b2a8)
+Source: https://github.com/duxlabs-dev/dux-shell
+Licence: see LICENSE in this directory.
+Built by: scripts/build-runtime.sh -> bin/canopy-runtime

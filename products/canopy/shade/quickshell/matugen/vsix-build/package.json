@@ -1,8 +1,8 @@
 {
-  "name": "dms-theme",
+  "name": "canopy-theme",
   "displayName": "Canopy Theme",
-  "description": "Dynamic theme using matugen & dank16 terminal colors - auto-updated by Canopy",
-  "publisher": "DankLinux",
+  "description": "Dynamic theme using matugen & canopy16 terminal colors - auto-updated by Canopy",
+  "publisher": "XytroLabs",
   "version": "0.0.3",
   "icon": "canopylogo.png",
   "engines": {
@@ -12,11 +12,10 @@
     "Themes"
   ],
   "keywords": [
-    "dms",
-    "dank",
+    "canopy",
+    "xytro",
     "material",
-    "dankshell",
-    "danklinux"
+    "theme"
   ],
   "repository": {
     "type": "git",
@@ -25,21 +24,21 @@
   "contributes": {
     "themes": [
       {
-        "label": "Dynamic Base16 DankShell",
+        "label": "Canopy Dynamic",
         "uiTheme": "vs-dark",
-        "path": "./themes/dankshell-default.json",
+        "path": "./themes/canopy-default.json",
         "_watch": true
       },
       {
-        "label": "Dynamic Base16 DankShell (Dark)",
+        "label": "Canopy Dynamic (Dark)",
         "uiTheme": "vs-dark",
-        "path": "./themes/dankshell-dark.json",
+        "path": "./themes/canopy-dark.json",
         "_watch": true
       },
       {
-        "label": "Dynamic Base16 DankShell (Light)",
+        "label": "Canopy Dynamic (Light)",
         "uiTheme": "vs",
-        "path": "./themes/dankshell-light.json",
+        "path": "./themes/canopy-light.json",
         "_watch": true
       }
     ]

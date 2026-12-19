@@ -14,16 +14,16 @@ var systemdCompositorFlag string
 var systemdCmd = &cobra.Command{
 	Use:   "systemd",
 	Short: "Start Canopy as a systemd user service with the compositor session",
-	Long: `Manage dms.service for the compositor session.
+	Long: `Manage canopy.service for the compositor session.
 
-enable makes the compositor's own session unit want dms.service, so DMS starts
+enable makes the compositor's own session unit want canopy.service, so Canopy starts
 with that compositor only: hyprland-session.target, niri.service or
 mango-session.target. The compositor is the running one, or --compositor.`,
 }
 
 var systemdEnableCmd = &cobra.Command{
 	Use:   "enable",
-	Short: "Start dms.service with the compositor session",
+	Short: "Start canopy.service with the compositor session",
 	Args:  cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		wm, err := systemdCompositor()
@@ -34,7 +34,7 @@ var systemdEnableCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		fmt.Printf("dms.service starts with %s\n", unit)
+		fmt.Printf("canopy.service starts with %s\n", unit)
 		now, _ := cmd.Flags().GetBool("now")
 		if !now {
 			return nil
@@ -42,14 +42,14 @@ var systemdEnableCmd = &cobra.Command{
 		if err := runSystemctl("--user", "start", dmsSystemdUnit); err != nil {
 			return err
 		}
-		fmt.Println("dms.service started")
+		fmt.Println("canopy.service started")
 		return nil
 	},
 }
 
 var systemdDisableCmd = &cobra.Command{
 	Use:   "disable",
-	Short: "Stop starting dms.service with any compositor session",
+	Short: "Stop starting canopy.service with any compositor session",
 	Args:  cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		removed, err := config.DisableSession()
@@ -57,9 +57,9 @@ var systemdDisableCmd = &cobra.Command{
 			return err
 		}
 		if len(removed) == 0 {
-			fmt.Println("dms.service was not wanted by any compositor session")
+			fmt.Println("canopy.service was not wanted by any compositor session")
 		} else {
-			fmt.Printf("dms.service no longer starts with %s\n", strings.Join(removed, ", "))
+			fmt.Printf("canopy.service no longer starts with %s\n", strings.Join(removed, ", "))
 		}
 		now, _ := cmd.Flags().GetBool("now")
 		if !now {
@@ -71,15 +71,15 @@ var systemdDisableCmd = &cobra.Command{
 
 var systemdStatusCmd = &cobra.Command{
 	Use:   "status",
-	Short: "Show which compositor sessions start dms.service",
+	Short: "Show which compositor sessions start canopy.service",
 	Args:  cobra.NoArgs,
 	Run: func(cmd *cobra.Command, args []string) {
 		state := getServiceState("canopy", true)
 		if !state.exists {
-			fmt.Println("dms.service: not installed")
+			fmt.Println("canopy.service: not installed")
 			return
 		}
-		fmt.Printf("dms.service: %s", state.enabled)
+		fmt.Printf("canopy.service: %s", state.enabled)
 		if state.active != "" {
 			fmt.Printf(", %s", state.active)
 		}
@@ -96,7 +96,7 @@ var systemdStatusCmd = &cobra.Command{
 func systemdLifecycleCmd(verb string) *cobra.Command {
 	return &cobra.Command{
 		Use:   verb,
-		Short: strings.ToUpper(verb[:1]) + verb[1:] + " dms.service",
+		Short: strings.ToUpper(verb[:1]) + verb[1:] + " canopy.service",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runSystemctl("--user", verb, dmsSystemdUnit)
@@ -128,7 +128,7 @@ func systemdCompositor() (deps.WindowManager, error) {
 
 func init() {
 	systemdEnableCmd.Flags().StringVar(&systemdCompositorFlag, "compositor", "", "hyprland, niri or mango (default: the running one)")
-	systemdEnableCmd.Flags().Bool("now", false, "Also start dms.service")
-	systemdDisableCmd.Flags().Bool("now", false, "Also stop dms.service")
+	systemdEnableCmd.Flags().Bool("now", false, "Also start canopy.service")
+	systemdDisableCmd.Flags().Bool("now", false, "Also stop canopy.service")
 	systemdCmd.AddCommand(systemdEnableCmd, systemdDisableCmd, systemdStatusCmd, systemdLifecycleCmd("start"), systemdLifecycleCmd("stop"), systemdLifecycleCmd("restart"))
 }

@@ -60,7 +60,7 @@ Singleton {
         onEventsByDateChanged: root.mergeEvents()
     }
 
-    CalendarDankBackend {
+    CalendarBackend {
         id: dankBackend
         enabled: root.backendPref === "dankcal" || root.backendPref === "auto"
         preferred: root.backendPref === "dankcal"

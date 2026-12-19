@@ -61,43 +61,43 @@ toolbar .toolbarbutton-1 {
 }
 
 .identity-color-blue {
-  --identity-tab-color: {{dank16.color12.default.hex}} !important;
-  --identity-icon-color: {{dank16.color12.default.hex}} !important;
+  --identity-tab-color: {{canopy16.color12.default.hex}} !important;
+  --identity-icon-color: {{canopy16.color12.default.hex}} !important;
 }
 
 .identity-color-turquoise {
-  --identity-tab-color: {{dank16.color6.default.hex}} !important;
-  --identity-icon-color: {{dank16.color6.default.hex}} !important;
+  --identity-tab-color: {{canopy16.color6.default.hex}} !important;
+  --identity-icon-color: {{canopy16.color6.default.hex}} !important;
 }
 
 .identity-color-green {
-  --identity-tab-color: {{dank16.color10.default.hex}} !important;
-  --identity-icon-color: {{dank16.color10.default.hex}} !important;
+  --identity-tab-color: {{canopy16.color10.default.hex}} !important;
+  --identity-icon-color: {{canopy16.color10.default.hex}} !important;
 }
 
 .identity-color-yellow {
-  --identity-tab-color: {{dank16.color11.default.hex}} !important;
-  --identity-icon-color: {{dank16.color11.default.hex}} !important;
+  --identity-tab-color: {{canopy16.color11.default.hex}} !important;
+  --identity-icon-color: {{canopy16.color11.default.hex}} !important;
 }
 
 .identity-color-orange {
-  --identity-tab-color: {{dank16.color3.default.hex}} !important;
-  --identity-icon-color: {{dank16.color3.default.hex}} !important;
+  --identity-tab-color: {{canopy16.color3.default.hex}} !important;
+  --identity-icon-color: {{canopy16.color3.default.hex}} !important;
 }
 
 .identity-color-red {
-  --identity-tab-color: {{dank16.color9.default.hex}} !important;
-  --identity-icon-color: {{dank16.color9.default.hex}} !important;
+  --identity-tab-color: {{canopy16.color9.default.hex}} !important;
+  --identity-icon-color: {{canopy16.color9.default.hex}} !important;
 }
 
 .identity-color-pink {
-  --identity-tab-color: {{dank16.color13.default.hex}} !important;
-  --identity-icon-color: {{dank16.color13.default.hex}} !important;
+  --identity-tab-color: {{canopy16.color13.default.hex}} !important;
+  --identity-icon-color: {{canopy16.color13.default.hex}} !important;
 }
 
 .identity-color-purple {
-  --identity-tab-color: {{dank16.color5.default.hex}} !important;
-  --identity-icon-color: {{dank16.color5.default.hex}} !important;
+  --identity-tab-color: {{canopy16.color5.default.hex}} !important;
+  --identity-icon-color: {{canopy16.color5.default.hex}} !important;
 }
 
 #zen-appcontent-navbar-container {

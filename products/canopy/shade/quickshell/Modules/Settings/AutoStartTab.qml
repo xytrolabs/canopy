@@ -388,7 +388,7 @@ Item {
                 iconName: "menu_book"
                 title: I18n.tr("Docs")
                 subtitle: Site.domain
-                url: Site.docs + "/canopy/autostart#target-not-active"
+                url: Site.docs + "/cli-doctor.html#services"
             }
 
             SettingsCard {

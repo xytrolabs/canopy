@@ -84,8 +84,8 @@ Singleton {
     signal screenTransitionNeeded
     signal themeGenerationStarting
 
-    readonly property var dank16: {
-        const raw = matugenColors?.dank16;
+    readonly property var canopy16: {
+        const raw = matugenColors?.canopy16;
         if (!raw)
             return null;
 
