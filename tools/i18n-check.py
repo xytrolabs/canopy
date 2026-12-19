@@ -11,8 +11,8 @@ Static i18n checks for canopy.
      string construction (e.g. prefix + variable) are reported separately as "possibly
      dynamic". Use --fail-on-unused to exit 1.
 
-  3) --raw: flag likely user-visible string literals in src/ui/ and src/shell/ that are
-     not wrapped in i18n::tr. Two tiers:
+  3) --raw: flag likely user-visible string literals in the shell tree
+     (products/canopy-go/src/ui and .../shell) that are not wrapped in i18n::tr. Two tiers:
        (a) setter calls: setText, setPlaceholder, setTitle, … (always included)
        (b) any multi-word "…" literal in real code (add --setters-only to skip this tier)
      Suppress a line with: // check-i18n:ignore-line
@@ -27,7 +27,7 @@ Usage:
   python3 tools/i18n-check.py --raw --setters-only         # raw, setter calls only
   python3 tools/i18n-check.py --all                        # everything
   python3 tools/i18n-check.py --all --fail-on-raw --fail-on-unused  # strict CI
-  python3 tools/i18n-check.py --exclude src/shell/test/test_panel.cpp
+  python3 tools/i18n-check.py --exclude products/canopy-go/src/shell/test/test_panel.cpp
 """
 
 from __future__ import annotations
@@ -41,8 +41,8 @@ from typing import Iterable
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TRANSLATIONS = ROOT / "assets" / "translations" / "en.json"
-DEFAULT_SRC = ROOT / "src"
-DEFAULT_RAW_ROOTS = ("src/ui", "src/shell")
+DEFAULT_SRC = ROOT / "products" / "canopy-go" / "src"
+DEFAULT_RAW_ROOTS = ("products/canopy-go/src/ui", "products/canopy-go/src/shell")
 
 # i18n::tr("a.b.c", ...) or i18n::tr("a.b.c")
 TR_RE = re.compile(r'i18n::tr\s*\(\s*"([^"]+)"')
@@ -103,7 +103,7 @@ _IGNORE_LITERAL_LOWER = frozenset(
 )
 
 DEFAULT_EXCLUDE_GLOBS = (
-    "src/shell/test/test_panel.cpp",  # internal UI lab; lots of intentional English
+    "products/canopy-go/src/shell/test/test_panel.cpp",  # internal UI lab; lots of intentional English
 )
 
 
@@ -387,7 +387,7 @@ def main() -> int:
         nargs="*",
         metavar="REL_PATH",
         default=list(DEFAULT_RAW_ROOTS),
-        help="Repo-relative dirs for raw UI literal scan (default: src/ui src/shell)",
+        help="Repo-relative dirs for raw UI literal scan (default: products/canopy-go/src/{ui,shell})",
     )
     ap.add_argument(
         "--exclude",

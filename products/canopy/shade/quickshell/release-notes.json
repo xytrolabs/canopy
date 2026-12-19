@@ -1,5 +1,18 @@
 [
   {
+    "version": "2026.12.22",
+    "codename": "Helium",
+    "summary": "The installer now installs what a desktop needs, a package install finds its compositor config, and the release scripts that were silently rolled back are back in the build.",
+    "counts": { "fixes": 5 },
+    "highlights": [
+      "A package install keeps its compositor config in /etc/xdg/canopy/compositor.toml, and the session seeded from share/ only - so a fresh Arch install started with an empty [keybinds] table and every shortcut was dead. The session reads both locations, the package ships the file in both, and the compositor now says so when it read no keybinds at all instead of starting silently.",
+      "The installer installs the runtime dependencies a bare system is missing (seatd, libdrm, mesa and an icon theme, plus xdg-open and update-desktop-database), so a desktop that starts actually has a session bus, a GPU and icons.",
+      "An older user-level install is no longer shadowed: ~/.local/bin comes before /usr/local/bin in a login shell's PATH, so a stale symlink there made every command in a terminal - and every keybind that calls one - run the previous release. The installer repoints those links at the build it just installed.",
+      "The plugin registry snapshot ships in the payload, so a first run with no network shows a plugin list instead of a raw git error.",
+      "Dock island edges are snapped per edge: the outer ends land on the dock's own edge, the inner ones round away from the icon. At 1.25 or 1.5 the old rule could leave an icon a fraction of a pixel over its island's edge, which looks exactly like icons that are not aligned."
+    ]
+  },
+  {
     "version": "2026.12.21",
     "codename": "Helium",
     "summary": "Super+Tab opens the window switcher again, the dock's islands land on whole device pixels, and a fresh install starts from the dock configuration that actually works.",

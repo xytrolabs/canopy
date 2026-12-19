@@ -32,7 +32,7 @@ gap = 8
 [appearance]
 # Fluent corner scale, the same numbers the shell's tokens use: 8 for windows
 # and cards, 12 for flyouts, 16 for full surfaces.
-corner_radius = 4
+corner_radius = 8
 border_width = 1
 outer_border_width = 0
 # Ask clients for server-side decorations, so every window gets one Canopy

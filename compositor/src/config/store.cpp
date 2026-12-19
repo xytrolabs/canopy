@@ -22,15 +22,33 @@ namespace mahogany {
 
     constexpr Logger kLog("config");
 
+    // Canopy and Canopy-Go are two desktops that share one compositor, and each
+    // ships its own keybinds, bar layout and rules. They therefore need their own
+    // configuration directory: with a single one, the product installed second
+    // found the other's file, seeded nothing (a config already existed) and ran on
+    // the other product's bindings.
+    //
+    // The session launcher exports CANOPY_PRODUCT, so the suffix follows the
+    // desktop that started the compositor rather than the binary. Unset means
+    // Canopy, which keeps every existing install on the path it already uses.
+    std::string_view configDirectoryName() {
+      const char* product = std::getenv("CANOPY_PRODUCT");
+      if (product != nullptr && std::string_view(product) == "canopy-go") {
+        return "canopywc-go";
+      }
+      return "canopywc";
+    }
+
     std::filesystem::path userConfigPath() {
+      const std::string relative = std::string(configDirectoryName()) + "/config.toml";
       if (const char* xdgConfigHome = std::getenv("XDG_CONFIG_HOME");
           xdgConfigHome != nullptr && xdgConfigHome[0] != '\0') {
-        return std::filesystem::path(xdgConfigHome) / "canopywc/config.toml";
+        return std::filesystem::path(xdgConfigHome) / relative;
       }
       if (const char* home = std::getenv("HOME"); home != nullptr && home[0] != '\0') {
-        return std::filesystem::path(home) / ".config/canopywc/config.toml";
+        return std::filesystem::path(home) / ".config" / relative;
       }
-      return std::filesystem::path(".config/canopywc/config.toml");
+      return std::filesystem::path(".config") / relative;
     }
 
     enum class ConfigPathKind {
@@ -64,6 +82,7 @@ namespace mahogany {
 
     std::vector<std::filesystem::path> defaultConfigCandidates() {
       std::vector<std::filesystem::path> candidates{userConfigPath()};
+      const std::string relative = std::string(configDirectoryName()) + "/config.toml";
       const char* configuredDirs = std::getenv("XDG_CONFIG_DIRS");
       const std::string_view configDirs = configuredDirs != nullptr && configuredDirs[0] != '\0'
           ? std::string_view(configuredDirs)
@@ -73,7 +92,7 @@ namespace mahogany {
         const size_t separator = configDirs.find(':', offset);
         const std::string_view directory = configDirs.substr(offset, separator - offset);
         if (!directory.empty()) {
-          candidates.push_back(std::filesystem::path(directory) / "canopywc/config.toml");
+          candidates.push_back(std::filesystem::path(directory) / relative);
         }
         if (separator == std::string_view::npos) {
           break;
@@ -81,7 +100,7 @@ namespace mahogany {
         offset = separator + 1;
       }
 
-      candidates.push_back(std::filesystem::path(kDataDir) / "canopywc/config.toml");
+      candidates.push_back(std::filesystem::path(kDataDir) / relative);
       return candidates;
     }
 

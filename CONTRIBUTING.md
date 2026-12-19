@@ -93,8 +93,8 @@ D-Bus wire-protocol string literals, such as `player["bus_name"]`, stay snake_ca
 
 ### Source Conventions
 
-- `src/` is the include root; project includes are relative to it (`#include "app/application.h"`).
-- A single `meson.build` lists every source directly; there are no per-directory build files.
+- `products/canopy-go/src/` is the include root; project includes are relative to it (`#include "app/application.h"`). It was `src/` before the two-product split; the shell tree moved, the include paths did not.
+- A single `meson.build` at the repository root lists every source directly; there are no per-directory build files.
 - Headers and sources are co-located; there is no separate `include/` tree.
 
 ### Comments
@@ -121,7 +121,7 @@ The documentation site is generated from these files by `tools/sync-docs.sh`, wh
 
 ### Vendored code
 
-Do not patch vendored code under `third_party/` for Noctalia behavior; local edits are lost when the dependency is refreshed. Put compatibility code in Noctalia-owned sources under `src/`, or fix the issue upstream and update the vendored snapshot from upstream.
+Do not patch vendored code under `third_party/` for Noctalia behavior; local edits are lost when the dependency is refreshed. Put compatibility code in Noctalia-owned sources under `products/canopy-go/src/`, or fix the issue upstream and update the vendored snapshot from upstream.
 
 ### Palette colors
 
@@ -180,7 +180,7 @@ python3 tools/i18n-check.py
 ## Project Layout
 
 ```text
-src/
+products/canopy-go/src/
   main.cpp          Entry point
   app/              Application bootstrap, main loop, poll sources
   auth/             PAM and fingerprint authentication

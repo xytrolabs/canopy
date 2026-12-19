@@ -1361,6 +1361,20 @@ namespace mahogany {
           "general.xwayland is enabled, but the Xwayland server could not be created; X11 applications will not work";
       diagnostics.push_back(std::move(diagnostic));
     }
+    // A config with no keybinds is not a preference, it is a desktop nobody can drive.
+    // The one way to get here legitimately is a hand-trimmed file, but the way it
+    // actually happened is an install that seeded an empty config because the shipped
+    // one was somewhere the session did not look - and that produced no message at
+    // all, so "my shortcuts are dead" had nothing to point at.
+    if (config().keybinds.empty()) {
+      ConfigDiagnostic diagnostic;
+      diagnostic.severity = ConfigDiagnostic::Severity::Warning;
+      diagnostic.message =
+          "no keybinds are configured; Canopy could not read a [keybinds] table. Run 'canopy-runtime doctor', or "
+          "re-run the installer to restore the defaults";
+      diagnostics.push_back(std::move(diagnostic));
+      kLog.warn("no keybinds configured: no [keybinds] table was read from any config file");
+    }
     m_configBanner->show(diagnostics);
   }
 

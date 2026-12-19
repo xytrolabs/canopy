@@ -233,7 +233,7 @@ PY
 cat > "$STAGE/share/wayland-sessions/$PRODUCT.desktop" <<EOF
 [Desktop Entry]
 Name=$PRODUCT_LABEL
-Comment=$PRODUCT_LABEL desktop — the Shade shell on the Mahogany compositor
+Comment=$PRODUCT_LABEL desktop environment — everything the desktop needs, in one session
 Exec=env CANOPY_PRODUCT=$PRODUCT /usr/local/bin/$PRODUCT-session
 TryExec=/usr/local/bin/$PRODUCT-session
 Type=Application
@@ -311,6 +311,18 @@ sh "$PROJECT_DIR/scripts/bundle-quickshell.sh" "$STAGE" "$SHADE/quickshell"
 # bundle already, so leaving them to the distribution was the last reason a
 # complete install could still have a dead screenshot key.
 sh "$PROJECT_DIR/scripts/bundle-tools.sh" "$STAGE"
+
+# A snapshot of the plugin registry, so a machine with no network still has a plugin
+# list to show. The runtime clones the registry on first use, and on a machine that is
+# offline - or behind a DNS that never answers - that clone fails and the first-run
+# wizard says "Couldn't load plugins" with a raw git error. The snapshot is the same
+# layout the clone produces (plugins/*.json), and the runtime only uses it when there
+# is no cache at all: a stale clone is still better than a bundled one.
+if [ -d "$PROJECT_DIR/products/canopy/plugins-registry/plugins" ]; then
+    mkdir -p "$STAGE/share/canopy/plugins-registry"
+    cp -a "$PROJECT_DIR/products/canopy/plugins-registry/plugins" "$STAGE/share/canopy/plugins-registry/"
+    say "   plugin registry snapshot: $(ls "$STAGE/share/canopy/plugins-registry/plugins"/*.json 2>/dev/null | wc -l | tr -d ' ') plugins"
+fi
 
 # $ORIGIN/../lib so the compositor finds its bundle wherever it is extracted.
 #
@@ -398,6 +410,36 @@ done
 # must run this build, not a stale one that happened to be written later.
 [ -x "$root/bin/canopy-session" ] && ln -sfn "$root/bin/canopy-session" "$bindir/canopy-shade-session"
 
+# A system install does not remove the user-level install an earlier release left
+# under ~/.local, and ~/.local/bin comes before /usr/local/bin in a login shell's
+# PATH - so every command typed in a terminal still ran the older build. That is the
+# "some things just do nothing" report: the old canopy-ipc answers "No running
+# instances for ~/.local/share/canopy/shade-runtime/.../shell.qml", because the shell
+# it is looking for is the system one now. Repoint those symlinks at this install; the
+# old tree is left alone, nothing points into it any more.
+if [ "$(id -u)" -eq 0 ]; then
+    _user="${SUDO_USER:-}"
+    if [ -n "$_user" ] && [ "$_user" != "root" ]; then
+        _home="$(getent passwd "$_user" 2>/dev/null | cut -d: -f6)"
+        [ -n "$_home" ] || _home="$(awk -F: -v u="$_user" '$1 == u { print $6 }' /etc/passwd 2>/dev/null)"
+        _ubindir="$_home/.local/bin"
+        if [ -n "$_home" ] && [ -d "$_ubindir" ]; then
+            for exe in canopywc canopy-shade canopy-runtime canopy-session canopy-ipc canopy-autostart qs quickshell canopy-shade-session; do
+                _link="$_ubindir/$exe"
+                [ -L "$_link" ] || continue
+                case "$(readlink "$_link" 2>/dev/null)" in
+                    */.local/share/canopy/shade-runtime/*)
+                        if [ -e "$bindir/$exe" ]; then
+                            ln -sfn "$bindir/$exe" "$_link"
+                            say "   repointed $exe: $_link -> $bindir/$exe"
+                        fi
+                        ;;
+                esac
+            done
+        fi
+    fi
+fi
+
 # The icon, where icon themes look for it. The old install put a bitmap in
 # hicolor/scalable/apps beside a stale SVG, and a scalable SVG wins over any bitmap -
 # so every desktop kept drawing the older icon no matter how new the PNG was.
@@ -462,6 +504,29 @@ sed -i "s|^Exec=.*|Exec=env CANOPY_PRODUCT=$PRODUCT $bindir/$PRODUCT-session|; s
 if [ -f "$root/share/canopy/host-deps/canopy-host-deps" ]; then
     say ""
     sh "$root/share/canopy/host-deps/canopy-host-deps" || true
+    # A system install runs as root, which is the one place the installer can act on
+    # what the checker just reported instead of printing a command for the user to
+    # copy. Best effort: a package manager that fails, or a distribution the table does
+    # not know, never aborts an otherwise complete install.
+    #
+    # The set is what the checker says is missing *plus* `canopy_runtime_pkgs`: Mesa's
+    # drivers, libdrm and seatd have no program name to probe, and without them the
+    # compositor starts and draws nothing.
+    if [ "$(id -u)" -eq 0 ] && [ -f "$root/share/canopy/host-deps/lib-distro.sh" ]; then
+        _dep_pkgs="$(sh "$root/share/canopy/host-deps/canopy-host-deps" --json 2>/dev/null | sed -n 's/.*"packages":"\([^"]*\)".*/\1/p')"
+        # shellcheck disable=SC1090
+        . "$root/share/canopy/host-deps/lib-distro.sh"
+        _dep_pkgs="$_dep_pkgs $(canopy_runtime_pkgs)"
+        _dep_pkgs="$(printf '%s\n' $_dep_pkgs | sort -u | tr '\n' ' ')"
+        if [ -n "$(printf '%s' "$_dep_pkgs" | tr -d ' ')" ]; then
+            _dep_cmd="$(canopy_install_cmd)"
+            if [ -n "$_dep_cmd" ]; then
+                say "   installing host dependencies: $_dep_cmd $_dep_pkgs"
+                # shellcheck disable=SC2086
+                $_dep_cmd $_dep_pkgs || say "   (some packages could not be installed; Canopy itself is installed)"
+            fi
+        fi
+    fi
 fi
 
 say ""

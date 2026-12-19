@@ -152,9 +152,9 @@ fi
 # list to show. The runtime seeds its cache from it when there is no cache at all
 # (findBundleSnapshot() probes share/<product>/plugins-registry next to bin/).
 if [ -d "$PROJECT_DIR/products/canopy/plugins-registry/plugins" ]; then
-    mkdir -p "$STAGE/share/plugins-registry"
-    cp -a "$PROJECT_DIR/products/canopy/plugins-registry/plugins" "$STAGE/share/plugins-registry/"
-    say "   plugin registry snapshot: $(ls "$STAGE/share/plugins-registry/plugins"/*.json 2>/dev/null | wc -l | tr -d ' ') plugins"
+    mkdir -p "$STAGE/share/canopy/plugins-registry"
+    cp -a "$PROJECT_DIR/products/canopy/plugins-registry/plugins" "$STAGE/share/canopy/plugins-registry/"
+    say "   plugin registry snapshot: $(ls "$STAGE/share/canopy/plugins-registry/plugins"/*.json 2>/dev/null | wc -l | tr -d ' ') plugins"
 fi
 cp "$PROJECT_DIR/README.md" "$STAGE/share/README.md" 2>/dev/null || true
 cp "$PROJECT_DIR/LICENSE" "$STAGE/share/LICENSE" 2>/dev/null || true

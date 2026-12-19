@@ -13,26 +13,11 @@ DModal {
 
     layerNamespace: "canopy:clipboard"
 
-    // The compositor can only reach the shell through IPC, so every surface a key
-    // should open needs a target of its own. `qs ipc call clipboard toggle`.
-    IpcHandler {
-        target: "clipboard"
-
-        function toggle(): string {
-            clipboardHistoryModal.toggle();
-            return clipboardHistoryModal.shouldBeVisible ? "Clipboard opened" : "Clipboard closed";
-        }
-
-        function show(): string {
-            clipboardHistoryModal.show();
-            return "Clipboard opened";
-        }
-
-        function hide(): string {
-            clipboardHistoryModal.hide();
-            return "Clipboard closed";
-        }
-    }
+    // No IpcHandler here. `clipboard` is registered once, in CanopyShellIPC.qml, and
+    // it has to be: two handlers for one target is not a merge, Quickshell keeps the
+    // first and drops the second with a warning, so this block was dead code that
+    // looked like the thing that opened the clipboard. The keybind reaches the same
+    // popout through PopoutService.toggleClipboardHistory().
 
     function toggle() {
         if (shouldBeVisible) {

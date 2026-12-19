@@ -113,12 +113,13 @@ _clang_tidy m=mode *args:
     #!/usr/bin/env bash
     set -euo pipefail
     meson compile -C "build-{{m}}" generated-headers
-    src_root="$(realpath src)"
+    src_root="$(realpath products/canopy-go/src)"
     # compile_commands.json stores build-relative paths, so clang-tidy emits header
-    # diagnostics as ../src/...; the header-filter must match that form (an absolute
-    # ^${src_root} anchor never matches, silently dropping every header diagnostic).
-    # ../src/ also excludes vendored third_party/*/src/* headers.
-    run-clang-tidy -quiet -use-color -p "build-{{m}}" -j "$(nproc)" -header-filter='\.\./src/.*' {{args}} "^${src_root}/.*"
+    # diagnostics as ../products/canopy-go/src/...; the header-filter must match that
+    # form (an absolute ^${src_root} anchor never matches, silently dropping every
+    # header diagnostic). The path filter also excludes vendored third_party/*/src/*
+    # headers.
+    run-clang-tidy -quiet -use-color -p "build-{{m}}" -j "$(nproc)" -header-filter='\.\./products/canopy-go/src/.*' {{args}} "^${src_root}/.*"
 
 lint m=mode: (_ensure-configured m)
     just _clang_tidy {{m}} '-warnings-as-errors=*'

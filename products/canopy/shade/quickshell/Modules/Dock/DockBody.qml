@@ -289,21 +289,26 @@ FocusScope {
                 spans[i].end += innerPad;
         }
         // The strip sits `pad` inside the dock on every side, so the outer ends reach
-        // the dock's edge exactly.
+        // the dock's edge exactly. The device-pixel snapping happens where the island is
+        // drawn (see the island Repeater): the *inner* edges have to round outwards and
+        // the *outer* ones have to land on the dock's own edge, which is a different
+        // rule for each end, so it cannot be done once here.
         spans[0].start -= pad;
         spans[spans.length - 1].end += pad;
-        // Land on whole device pixels, and only ever outwards. At scale 1 everything
-        // here is already integral; at 1.25 or 1.5 the slots sit on fractions, and a
-        // 0.4px difference between an icon's edge and its island's edge is exactly the
-        // "icons are not aligned in the dock" that a nested session at scale 1 can
-        // never reproduce. Rounding outwards means an island can only be a hair too
-        // big, never a hair too small - too small is what clips an icon.
-        const dpr = dock._dpr > 0 ? dock._dpr : 1;
-        for (let i = 0; i < spans.length; i++) {
-            spans[i].start = Math.floor(spans[i].start * dpr) / dpr;
-            spans[i].end = Math.ceil(spans[i].end * dpr) / dpr;
-        }
         return spans;
+    }
+
+    // Snap a coordinate to the device pixel grid. "floor"/"ceil" round away from the
+    // value so a span never loses coverage of the icon it belongs to; "round" is for an
+    // edge that has to coincide with another surface (the dock's own edge).
+    function snapToDevice(value, mode) {
+        const dpr = _dpr > 0 ? _dpr : 1;
+        const scaled = value * dpr;
+        if (mode === "floor")
+            return Math.floor(scaled) / dpr;
+        if (mode === "ceil")
+            return Math.ceil(scaled) / dpr;
+        return Math.round(scaled) / dpr;
     }
 
     readonly property real surfaceTopLeftRadius: usesConnectedFrameChrome && (dock.config.position === SettingsData.Position.Top || dock.config.position === SettingsData.Position.Left) ? 0 : surfaceRadius
@@ -975,24 +980,26 @@ FocusScope {
 
                     Rectangle {
                         required property var modelData
-                        // The span already carries the inset that separates two islands
-                        // and the extension that reaches the dock's edge (see
-                        // stripSpans), so nothing is trimmed here.
-                        readonly property real spanLength: Math.max(4, modelData.end - modelData.start)
-                        // The span's length is already a whole number of device pixels,
-                        // but its *origin* still has to land on one: at scale 1 an
-                        // integer logical x is an integer device x, and at 1.5 it is
-                        // not. Snapping here is what keeps an island's edge on the same
-                        // pixel grid as the icon it is drawn behind.
-                        readonly property real _dpr: dock._dpr > 0 ? dock._dpr : 1
-                        readonly property real _spanX: widgetStrip.x + modelData.start
-                        readonly property real _spanY: widgetStrip.y + modelData.start
+                        required property int index
+
+                        // The span is in strip coordinates; the island is drawn in the
+                        // dock's, so both ends are converted once and snapped once.
+                        readonly property bool firstIsland: index === 0
+                        readonly property bool lastIsland: index === (dock.stripSpans.length - 1)
+                        readonly property real sceneStart: widgetStrip.x + modelData.start
+                        readonly property real sceneEnd: widgetStrip.x + modelData.end
+                        // Inner edges round away from the icon so two islands can never
+                        // leave a hairline over an icon; outer edges land on the dock's
+                        // own edge, which is what a rounded dock corner is drawn against.
+                        readonly property real snappedStart: dock.snapToDevice(sceneStart, firstIsland ? "round" : "floor")
+                        readonly property real snappedEnd: dock.snapToDevice(sceneEnd, lastIsland ? "round" : "ceil")
+                        readonly property real spanLength: Math.max(4, snappedEnd - snappedStart)
 
                         // Full dock height, not the strip's: the strip is the icon
                         // lane inside the dock's padding, so sizing an island from it
                         // drew a shorter rectangle floating in the dock's space.
-                        x: dock.isVertical ? dockBackground.x : Math.round(_spanX * _dpr) / _dpr
-                        y: dock.isVertical ? Math.round(_spanY * _dpr) / _dpr : dockBackground.y
+                        x: dock.isVertical ? dockBackground.x : snappedStart
+                        y: dock.isVertical ? snappedStart : dockBackground.y
                         width: dock.isVertical ? dockBackground.width : spanLength
                         height: dock.isVertical ? spanLength : dockBackground.height
                         // Capped at half the *short* side, so the ends become true

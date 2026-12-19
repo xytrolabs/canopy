@@ -67,7 +67,10 @@ usr/share/applications/dev.canopy.Canopy.desktop
 usr/share/applications/dev.canopy.Canopy.Annotator.desktop
 usr/share/icons/hicolor/scalable/apps/canopy.svg
 usr/share/fonts/canopy/            Space Grotesk, Inter, JetBrains Mono
-usr/share/wayland-sessions/canopy.desktop
+usr/share/wayland-sessions/<product>.desktop
+                                   canopy.desktop for Canopy, canopy-go.desktop for
+                                   Canopy-Go: the name follows $PRODUCT so both can
+                                   be listed by one display manager
 usr/share/xdg-desktop-portal/canopy-portals.conf
 etc/xdg/canopy/config.toml         shell defaults      (backup=)
 etc/xdg/canopy/compositor.toml     compositor defaults (backup=)

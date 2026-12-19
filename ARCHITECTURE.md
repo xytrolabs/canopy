@@ -2,6 +2,11 @@
 
 This file describes how Noctalia is put together and the invariants reviewers enforce. For code style, testing, commit conventions, and the project layout, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+Paths written as `src/...` below are relative to the shell product that owns them:
+`products/canopy-go/src/` for the C++ shell (Shade-Go). Canopy's shell, Shade, is
+QML under `products/canopy/` and has its own architecture as the DMS fork lands.
+The compositor is separate and shared: `compositor/`.
+
 ## Event Loop
 
 The main loop is poll based (`MainLoop` plus the `PollSource` interface). Every event source (Wayland, D-Bus, inotify, timers) exposes file descriptors that are polled together.

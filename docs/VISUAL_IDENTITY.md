@@ -110,12 +110,27 @@ Reuse the attached-panel machinery, which already solves the hard part:
   direction for bar-attached panels; a permanently-visible notch is the same
   geometry path with the reveal pinned at 1.
 
-### Interaction: collapsed by default, expands on click (2026-11-23)
+### Interaction: hover the tab's column, click to pin (2026-11-23)
 
-The notch is not a permanent fixture. A small arrow sits in the bar's end lane;
-clicking it drops the notch out of the bar's bottom edge, and clicking again
-retracts it. Collapsed by default, so the bar is a clean strip and the status
-cluster is one click away instead of always occupying a surface.
+The notch is not a permanent fixture, but it is not a button either. Three ways
+in, in order of how quickly they read:
+
+- **Hover** the bar directly above where the tab hangs. It slides out of the
+  bar's bottom edge and stays out while the pointer is in that column — including
+  the band below the bar, so moving down onto the tab does not dismiss it.
+- **Click** the tab to pin it open. The tab is its own control: an `InputArea`
+  spans it and sends `notch-toggle`, and the hosted widgets are hit-tested first,
+  so clicking an icon still does the icon's job. Clicking the tab again unpins.
+- `canopy msg notch-toggle` (or `notch-open` / `notch-close`) from a keybind or a
+  script.
+
+The reveal is scoped to the notch on purpose. An earlier version keyed it off
+`pointerInside`, which is true anywhere on a surface that spans the screen, so the
+tab sprang out on any pass across the bar — the status cluster behaving like a
+whole-bar affordance is what made it feel greedy. A widget bound to `notch-toggle`
+counts as a handle too (`widgetTogglesNotch`), so anyone who wants an arrow in the
+end lane gets hover-reveal on it for free; the shipped defaults do not place one,
+because two controls for the same thing on a bar this small is clutter.
 
 Geometry that follows from this:
 
@@ -128,7 +143,18 @@ Geometry that follows from this:
 - The exclusive zone stays at the bar thickness, so opening the notch does not
   push windows down.
 - The input region gains the notch rect only while expanded, so the transparent
-  band below the bar stays click-through.
+  band below the bar stays click-through — on both the plain and the auto-hide
+  (sliding bar) paths.
+
+Animation (2026-11-23, `Bar::animateNotchReveal`): one progress value per
+instance, 0 to 1, drives the drawn tab height, the click band and the widget
+opacity. Opening runs `Style::animNormal` with `EaseOutCubic`, closing the
+shorter `Style::animFast`; an interrupted slide reverses from wherever it is.
+The hosted widgets sit at their final depth and are clipped by the tab, so they
+emerge from under the bar instead of squashing; their opacity holds back for the
+first third so the shape lands before the icons. The surface input region is
+re-sent every frame of the slide, because the compositor only knows the last
+region sent and a retracted tab must not leave a dead strip over the bar.
 
 State: `notch_expanded_by_default` (false), plus the existing `notch_width`,
 `notch_depth`, `notch_radius`, `notch_concave`.
@@ -141,8 +167,9 @@ Build order:
 
 1. Config fields (done: `BarConfig::notch`, width, depth, radius, concave).
 2. Surface height includes the notch depth; notch node drawn with a static height.
-3. Animate height on toggle; arrow button in the end lane; input-region gating.
-4. Move the status widgets in; delete `[bar.tray]`.
+3. Animate height on toggle; arrow button in the end lane; input-region gating
+   (done, plus the tab itself as a toggle).
+4. Move the status widgets in; delete `[bar.tray]` (done).
 
 Steps 1-2 produce an empty notch shape, which is the fastest way to judge the
 silhouette before any widget moves.

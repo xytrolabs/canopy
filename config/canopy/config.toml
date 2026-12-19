@@ -142,15 +142,34 @@ capsule             = false
 
 start  = ["launcher", "wordmark", "workspaces", "active_window"]
 center = []
-# The side island already carries network, bluetooth and battery, so the menu
-# bar does not repeat them: media, clock, quick settings and power only.
+# Status lives in the notch (below) rather than in a second surface, so the menu
+# bar carries only what is left: media, the clock, quick settings, the notch
+# handle and power.
 end    = ["media", "clock", "control-center", "session"]
+
+# The status notch: a tab hanging from the bar's bottom edge, sized to what it
+# holds. It carries the cluster the left island used to duplicate, which is why
+# that island is disabled further down. `notch_width = 0` fits the contents;
+# `notch_auto_hide` keeps it retracted until the pointer reaches the bar or the
+# handle in the end lane (or the tab itself) is clicked.
+notch               = true
+notch_width         = 0.0
+notch_depth         = 40.0
+notch_radius        = 12
+notch_concave       = false
+notch_auto_hide     = true
+notch_expanded_by_default = false
+notch_widgets       = ["tray", "network", "bluetooth", "battery"]
 
 # ── System Tray — vertical pill, left edge ────────────────────────────────────
 # Canopy's own surface: launcher, settings and the quick system controls in one
 # slim pill instead of a second row of duplicated indicators.
 
 [bar.tray]
+# Replaced by the status notch on the main bar: the same cluster hangs off the
+# top bar's bottom edge instead of living in a second left-edge island. Set
+# `enabled = true` to bring the island back; it would then duplicate the notch.
+enabled             = false
 position            = "left"
 # Thickness is the pill's cross size, so it is sized to the widget row rather
 # than to a fixed slab: the island hugs what is inside it.
