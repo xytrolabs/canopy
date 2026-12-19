@@ -1691,6 +1691,14 @@ Item {
             return `WELCOME_PAGE_SUCCESS: ${num}`;
         }
 
+        // The release notes for the version that is running. The window opens by
+        // itself once per update; this is how you get it back after dismissing it,
+        // without waiting for the next release.
+        function notes(): string {
+            ChangelogService.showChangelog();
+            return "WELCOME_NOTES_SUCCESS";
+        }
+
         target: "welcome"
     }
 

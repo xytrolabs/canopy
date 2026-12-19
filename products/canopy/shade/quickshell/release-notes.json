@@ -1,0 +1,91 @@
+[
+  {
+    "version": "2026.12.19",
+    "codename": "Helium",
+    "summary": "The welcome window now appears after every update — once per release, not once per release line — and it lists what actually changed, from this file, instead of a page of features from a year ago.",
+    "counts": { "features": 2, "fixes": 4 },
+    "highlights": [
+      "The welcome window is triggered per version, so installing an update always shows it. It used to key on the release line (2026.12), so the first update of the month was the only one you ever saw.",
+      "Its contents come from release-notes.json, shipped inside the install and written per release, so it describes the version you are running.",
+      "Offline, or with the update service unavailable, the window still has something to say: it reads the notes from disk instead of waiting for the release feed.",
+      "Settings > About > Changelog still shows the published feed, with these notes as a fallback."
+    ]
+  },
+  {
+    "version": "2026.12.18",
+    "codename": "Helium",
+    "summary": "The startup command written into Hyprland's config no longer names a program that is not installed.",
+    "counts": { "fixes": 2 },
+    "highlights": [
+      "The snippet written into hyprland.lua ran `dms run`; it runs `canopy-runtime run`.",
+      "Install progress no longer says dms."
+    ]
+  },
+  {
+    "version": "2026.12.17",
+    "codename": "Helium",
+    "summary": "The console banner spells CANOPY, not DMS.",
+    "counts": { "fixes": 1 },
+    "highlights": [
+      "`canopy-runtime --help` and every run of the backend used to print DMS in block letters."
+    ]
+  },
+  {
+    "version": "2026.12.16",
+    "codename": "Helium",
+    "summary": "The desktop stopped using another project's names for things it owns: the palette, the theme templates, the user service, the D-Bus paths and the VS Code theme are Canopy's, and the documentation the desktop links to now exists on xytro.site.",
+    "counts": { "features": 1, "fixes": 5 },
+    "highlights": [
+      "The palette namespace is canopy16, and the theme templates are canopy.json, canopy-zed.json and canopy-emacs.el. The KDE colour scheme is CanopyMatugen and the VS Code theme is XytroLabs/canopy-theme (the old extension folder is still recognised).",
+      "The user service is canopy.service, the dependency packages carry is Canopy, and the NetworkManager hotspot is \"Canopy Hotspot\".",
+      "The CLI no longer calls itself dms, tells you to run dms setup, or reports a dms.service row.",
+      "https://xytro.site/canopy/docs now exists, with a reference for every row the system check prints. The links in Settings and in the welcome window pointed at paths that were not published.",
+      "The install list on the website said ~/.config/dms; settings live in ~/.config/canopy."
+    ]
+  },
+  {
+    "version": "2026.12.14",
+    "codename": "Helium",
+    "summary": "The dock stopped rebuilding its islands on every animation frame, and the volume keys still work while the desktop is restarting.",
+    "counts": { "fixes": 3 },
+    "highlights": [
+      "The dock republished its slot geometry on every width change, rebuilding every island rectangle once per frame while it animated. It only does that when the geometry actually moves.",
+      "Volume keys fall back to wpctl when the desktop's IPC is unreachable, so they keep working during a restart or after a crash.",
+      "A system install repoints ~/.local/bin symlinks left by an older user install. They came first on PATH, so commands you typed ran the old build."
+    ]
+  },
+  {
+    "version": "2026.12.13",
+    "codename": "Helium",
+    "summary": "Brightness keys that came from Canopy-Go are repaired, the media keys are allowed through apps that grab the keyboard, and the dock groups by app by default.",
+    "counts": { "fixes": 3 },
+    "highlights": [
+      "A config that still carried `spawn canopy msg ...` kept those chords forever — the program is not installed, so the key was pressed and nothing happened. It is replaced with the shipped action.",
+      "Media and brightness keys set allow_when_inhibited, so a game or a remote desktop holding the keyboard no longer takes them.",
+      "The dock groups an app's windows under one icon and keeps pinned apps apart, as every Canopy look describes."
+    ]
+  },
+  {
+    "version": "2026.12.12",
+    "codename": "Helium",
+    "summary": "A brand-new install had a config the compositor rejected, so no shortcut worked, and the dock drew its icons hanging off their islands.",
+    "counts": { "fixes": 5 },
+    "highlights": [
+      "The default compositor config defined Mod+Tab twice; the parser rejected the whole file and every keybind in it was dead.",
+      "The installer only printed the host packages it needed. It installs them now.",
+      "A first session seeded the wrong compositor config and tried to start a program the install does not carry.",
+      "Dock section islands shrank each run instead of growing it, so the first and last icon of a run sat half outside its island.",
+      "The shell reported the upstream fork's version and codename instead of Canopy's."
+    ]
+  },
+  {
+    "version": "2026.12.11",
+    "codename": "Helium",
+    "summary": "Writing the display configuration no longer makes the desktop stop responding to clicks.",
+    "counts": { "fixes": 2 },
+    "highlights": [
+      "Saving outputs.toml triggered a reload that re-committed the output policy and rescaled layer surfaces even when the display state already matched, which swallowed clicks.",
+      "The shell only reloads its own colour fragment when the file actually changed."
+    ]
+  }
+]

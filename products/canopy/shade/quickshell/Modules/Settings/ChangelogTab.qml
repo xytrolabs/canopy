@@ -15,7 +15,12 @@ Item {
 
     readonly property var releases: SystemUpdateService.releases?.releases ?? []
     property int selectedIndex: Math.max(0, releases.indexOf(SystemUpdateService.notesRelease))
-    readonly property var selectedRelease: releases.length > selectedIndex ? releases[selectedIndex] : null
+    readonly property var feedRelease: releases.length > selectedIndex ? releases[selectedIndex] : null
+    // The published feed only covers releases that have been published. A build that
+    // shipped its own notes - every Canopy release does - shows those instead of an
+    // empty page, which is the difference between "release notes are unavailable"
+    // and "here is what changed in the version you are running".
+    readonly property var selectedRelease: feedRelease ?? ChangelogService.localRelease
     readonly property bool feedMissing: releases.length === 0
 
     SettingsPage {
@@ -66,6 +71,17 @@ Item {
 
             SettingsRow {
                 visible: !root.feedMissing
+                paddingV: SettingsMetrics.heroPadding
+                body: ReleaseNotesCard {
+                    width: parent.width
+                    release: root.selectedRelease
+                }
+            }
+
+            // Nothing loaded from the feed, but this build does carry notes for the
+            // version it is running: show them rather than hiding the card.
+            SettingsRow {
+                visible: root.feedMissing && root.selectedRelease !== null
                 paddingV: SettingsMetrics.heroPadding
                 body: ReleaseNotesCard {
                     width: parent.width
