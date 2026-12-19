@@ -99,7 +99,7 @@ func (cd *ConfigDeployer) deployMangoConfig(terminalCommand string, useSystemd b
 
 	dmsDir := filepath.Join(configDir, utils.ProductDir)
 	if err := os.MkdirAll(dmsDir, 0o755); err != nil {
-		result.Error = fmt.Errorf("failed to create dms directory: %w", err)
+		result.Error = fmt.Errorf("failed to create the Canopy config directory: %w", err)
 		return result, result.Error
 	}
 
@@ -131,7 +131,7 @@ func (cd *ConfigDeployer) deployMangoConfig(terminalCommand string, useSystemd b
 	}
 
 	if err := cd.deployMangoDmsConfigs(dmsDir, terminalCommand, existing, timestamp); err != nil {
-		result.Error = fmt.Errorf("failed to deploy dms configs: %w", err)
+		result.Error = fmt.Errorf("failed to deploy the Canopy configs: %w", err)
 		return result, result.Error
 	}
 
