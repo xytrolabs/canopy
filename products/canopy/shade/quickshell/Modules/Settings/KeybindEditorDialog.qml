@@ -77,7 +77,7 @@ DDialog {
     readonly property string saveTooltip: I18n.tr("Also saves the screenshot to disk", "keybind screenshot option tooltip")
 
     readonly property var typeTooltips: ({
-            "canopy": I18n.tr("Canopy shell actions (launcher, clipboard, etc.)"),
+            "canopy": I18n.tr("Canopy actions (launcher, clipboard, etc.)"),
             "compositor": I18n.tr("Compositor actions (focus, move, etc.)", "keybind action type tooltip"),
             "spawn": I18n.tr("Run a program (e.g., firefox, kitty)"),
             "shell": I18n.tr("Run a shell command (e.g., notify-send)")

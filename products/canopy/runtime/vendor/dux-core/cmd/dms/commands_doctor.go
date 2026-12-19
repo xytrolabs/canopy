@@ -169,7 +169,7 @@ func (c category) String() string {
 
 const (
 	checkNameMaxLength = 21
-	doctorDocsURL      = site.Docs + "/dms/cli-doctor"
+	doctorDocsURL      = site.Docs + "/canopy/cli-doctor"
 )
 
 type checkResult struct {
@@ -278,7 +278,7 @@ func checkSystemInfo() []checkResult {
 				}
 				details = "Supported for runtime (install via NixOS module or Flake)"
 			case osRelease["PRETTY_NAME"] != "":
-				message = fmt.Sprintf("%s (not supported by dms setup)", osRelease["PRETTY_NAME"])
+				message = fmt.Sprintf("%s (not supported by canopy-runtime setup)", osRelease["PRETTY_NAME"])
 				details = "Canopy may work but automatic installation is not available"
 			}
 		}
@@ -380,14 +380,14 @@ func xdgMenuPrefixResult(menuPrefix string, shellUnderSystemd bool, sessionEnv f
 			return []checkResult{{catEnvironment, "XDG_MENU_PREFIX", statusWarn, fmt.Sprintf("%s (menu file not found)", menuPrefix), fmt.Sprintf("Dolphin 'Open with…' dialog may be empty. Ensure %sapplications.menu exists in ~/.config/menus or /etc/xdg/menus.", menuPrefix), url}}
 		}
 		if shellUnderSystemd && sessionEnv("XDG_MENU_PREFIX") == "" {
-			return []checkResult{{catEnvironment, "XDG_MENU_PREFIX", statusWarn, fmt.Sprintf("%s (not in the systemd user environment)", menuPrefix), fmt.Sprintf("dms.service and apps launched from Canopy only see the systemd user environment. Set XDG_MENU_PREFIX=%s in ~/.config/environment.d/ as well; a compositor environment block does not reach them.", menuPrefix), url}}
+			return []checkResult{{catEnvironment, "XDG_MENU_PREFIX", statusWarn, fmt.Sprintf("%s (not in the systemd user environment)", menuPrefix), fmt.Sprintf("The Canopy service and the apps it launches only see the systemd user environment. Set XDG_MENU_PREFIX=%s in ~/.config/environment.d/ as well; a session environment block does not reach them.", menuPrefix), url}}
 		}
 		return []checkResult{{catEnvironment, "XDG_MENU_PREFIX", statusInfo, menuPrefix, "", url}}
 	}
 	if _, err := exec.LookPath("keditfiletype"); err == nil {
 		hint := "Dolphin file associations and 'Open with…' dialog may be empty. Set XDG_MENU_PREFIX=plasma- in your compositor's environment block."
 		if shellUnderSystemd {
-			hint = "Dolphin file associations and 'Open with…' dialog may be empty. dms.service and apps launched from Canopy only see the systemd user environment, so set XDG_MENU_PREFIX=plasma- in ~/.config/environment.d/; a compositor environment block does not reach them."
+			hint = "Dolphin file associations and 'Open with…' dialog may be empty. The Canopy service and the apps it launches only see the systemd user environment, so set XDG_MENU_PREFIX=plasma- in ~/.config/environment.d/; a session environment block does not reach them."
 		}
 		return []checkResult{{catEnvironment, "XDG_MENU_PREFIX", statusWarn, "Not set", hint, url}}
 	}
@@ -518,7 +518,7 @@ func checkQtPlatformThemePluginFor(varName, value, major string, qt qtInstall) c
 	if qt.plugins == "" {
 		return checkResult{
 			catEnvironment, name, statusInfo, "Cannot verify (no qmake/qtpaths)",
-			"Install a Qt development package to let dms doctor check the plugin against the path Qt actually searches.",
+			"Install a Qt development package to let canopy-runtime doctor check the plugin against the path Qt actually searches.",
 			url,
 		}
 	}
@@ -723,7 +723,7 @@ func checkVersions(qsMissingFeatures bool) (results []checkResult, qsSemver stri
 	}
 
 	results = []checkResult{
-		{catVersions, "Canopy CLI", statusOK, formatVersion(Version), dmsCliDetails, doctorDocsURL + "#dms-cli"},
+		{catVersions, "Canopy CLI", statusOK, formatVersion(Version), dmsCliDetails, doctorDocsURL + "#cli"},
 	}
 
 	qsVersion, qsStatus, qsPath, qsDetails, qsSemver := getQuickshellVersionInfo(qsMissingFeatures)
@@ -734,9 +734,9 @@ func checkVersions(qsMissingFeatures bool) (results []checkResult, qsSemver stri
 
 	dmsVersion, dmsPath := getDMSShellVersion()
 	if dmsVersion != "" {
-		results = append(results, checkResult{catVersions, "Canopy Shell", statusOK, dmsVersion, dmsPath, doctorDocsURL + "#dms-shell"})
+		results = append(results, checkResult{catVersions, "Canopy Desktop", statusOK, dmsVersion, dmsPath, doctorDocsURL + "#desktop"})
 	} else {
-		results = append(results, checkResult{catVersions, "Canopy Shell", statusError, "Not installed or not detected", "Run 'dms setup' to install", doctorDocsURL + "#dms-shell"})
+		results = append(results, checkResult{catVersions, "Canopy Desktop", statusError, "Not installed or not detected", "Run 'canopy-runtime setup' to install", doctorDocsURL + "#desktop"})
 	}
 
 	return results, qsSemver
@@ -807,16 +807,16 @@ func checkDMSInstallation() []checkResult {
 	dmsPath := resolveDoctorShellPath()
 
 	if dmsPath == "" {
-		return []checkResult{{catInstallation, "Canopy Configuration", statusError, "Not found", "shell.qml not found in any config path", doctorDocsURL + "#dms-configuration"}}
+		return []checkResult{{catInstallation, "Canopy Configuration", statusError, "Not found", "shell.qml not found in any config path", doctorDocsURL + "#configuration"}}
 	}
 
-	results = append(results, checkResult{catInstallation, "Canopy Configuration", statusOK, "Found", dmsPath, doctorDocsURL + "#dms-configuration"})
+	results = append(results, checkResult{catInstallation, "Canopy Configuration", statusOK, "Found", dmsPath, doctorDocsURL + "#configuration"})
 
 	shellQml := filepath.Join(dmsPath, "shell.qml")
 	if _, err := os.Stat(shellQml); err != nil {
-		results = append(results, checkResult{catInstallation, "shell.qml", statusError, "Missing", shellQml, doctorDocsURL + "#dms-configuration"})
+		results = append(results, checkResult{catInstallation, "shell.qml", statusError, "Missing", shellQml, doctorDocsURL + "#configuration"})
 	} else {
-		results = append(results, checkResult{catInstallation, "shell.qml", statusOK, "Present", shellQml, doctorDocsURL + "#dms-configuration"})
+		results = append(results, checkResult{catInstallation, "shell.qml", statusOK, "Present", shellQml, doctorDocsURL + "#configuration"})
 	}
 
 	if doctorVerbose {
@@ -829,7 +829,7 @@ func checkDMSInstallation() []checkResult {
 		case strings.Contains(dmsPath, ".config"):
 			installType = "User config"
 		}
-		results = append(results, checkResult{catInstallation, "Install Type", statusInfo, installType, dmsPath, doctorDocsURL + "#dms-configuration"})
+		results = append(results, checkResult{catInstallation, "Install Type", statusInfo, installType, dmsPath, doctorDocsURL + "#configuration"})
 	}
 
 	return results
@@ -1736,7 +1736,7 @@ func checkSystemdServices() []checkResult {
 	dmsState := dmsServiceState()
 	wanted := config.SessionWanted()
 	if !dmsState.exists {
-		results = append(results, checkResult{catServices, "dms.service", statusInfo, "Not installed", "Optional user service", doctorDocsURL + "#services"})
+		results = append(results, checkResult{catServices, "Canopy service", statusInfo, "Not installed", "Optional user service (dms.service)", doctorDocsURL + "#services"})
 	} else {
 		status, message := statusOK, dmsState.enabled
 		if dmsState.active != "" {
@@ -1764,16 +1764,16 @@ func checkSystemdServices() []checkResult {
 		}
 		if wm, ok := config.RunningCompositor(); ok && status != statusOK {
 			if unit := config.SessionUnitName(wm); !slices.Contains(wanted, unit) {
-				details = fmt.Sprintf("Nothing starts dms.service with %s. Run 'dms systemd enable'.", unit)
+				details = fmt.Sprintf("Nothing starts the Canopy service with %s. Run 'canopy-runtime systemd enable'.", unit)
 			}
 		}
-		results = append(results, checkResult{catServices, "dms.service", status, message, details, doctorDocsURL + "#services"})
+		results = append(results, checkResult{catServices, "Canopy service", status, message, details, doctorDocsURL + "#services"})
 	}
 
 	if dmsState.exists && dmsState.enabled == "enabled" {
 		gsState := getServiceState("graphical-session.target", true)
 		if gsState.exists && gsState.active != "active" {
-			results = append(results, checkResult{catServices, "graphical-session.target", statusWarn, "Inactive", "Compositor session never activated it, so dms.service cannot autostart. On Hyprland, hyprland-session.target must exist and be started by the compositor.", doctorDocsURL + "#services"})
+			results = append(results, checkResult{catServices, "graphical-session.target", statusWarn, "Inactive", "The session never activated it, so the Canopy service cannot autostart.", doctorDocsURL + "#services"})
 		}
 	}
 

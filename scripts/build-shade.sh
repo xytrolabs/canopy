@@ -225,7 +225,7 @@ PY
 cat > "$STAGE/share/wayland-sessions/$PRODUCT.desktop" <<EOF
 [Desktop Entry]
 Name=$PRODUCT_LABEL
-Comment=$PRODUCT_LABEL desktop — the Shade shell on the Mahogany compositor
+Comment=$PRODUCT_LABEL desktop environment — everything the desktop needs, in one session
 Exec=env CANOPY_PRODUCT=$PRODUCT /usr/local/bin/$PRODUCT-session
 TryExec=/usr/local/bin/$PRODUCT-session
 Type=Application

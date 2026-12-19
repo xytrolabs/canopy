@@ -110,7 +110,7 @@ PRODUCT="$(tr -d ' \t\r\n' < "$REL/PRODUCT" 2>/dev/null || true)"
 [ -n "$PRODUCT" ] || PRODUCT=canopy
 case "$PRODUCT" in
     canopy)
-        PRODUCT_DESC="Canopy desktop environment - Shade shell, Mahogany compositor, session and greeter"
+        PRODUCT_DESC="Canopy desktop environment - panel, dock, launcher, settings and session"
         ;;
     canopy-go)
         PRODUCT_DESC="Canopy-Go desktop environment - Shade-Go (C++ shell), Mahogany compositor, session and greeter"

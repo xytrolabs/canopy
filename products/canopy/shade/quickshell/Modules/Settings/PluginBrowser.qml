@@ -106,6 +106,43 @@ RegistryBrowserWindow {
         }
     ]
 
+    // Capability names are the registry's own vocabulary and several of them carry
+    // the name of the shell this one was forked from (`dankbar-widget` for a bar
+    // widget, `dash-tab` for a tab in the dash). They are what a plugin's manifest
+    // has to say to be installed, so the keys stay as they are - but the badge a
+    // person reads should say what the plugin does, not where the key was coined.
+    function capabilityLabel(capability) {
+        switch (capability) {
+        case "dankbar-widget":
+        case "dank-widget":
+            return I18n.tr("Bar widget", "plugin capability label");
+        case "control-center":
+            return I18n.tr("Control Center", "plugin capability label");
+        case "control-center-widget":
+            return I18n.tr("Control Center widget", "plugin capability label");
+        case "launcher":
+            return I18n.tr("Launcher", "plugin capability label");
+        case "daemon":
+            return I18n.tr("Background service", "plugin capability label");
+        case "desktop-widget":
+            return I18n.tr("Desktop widget", "plugin capability label");
+        case "dash-tab":
+            return I18n.tr("Dash tab", "plugin capability label");
+        case "dash-card":
+            return I18n.tr("Dash card", "plugin capability label");
+        case "lyrics-provider":
+            return I18n.tr("Lyrics provider", "plugin capability label");
+        case "weather-provider":
+            return I18n.tr("Weather provider", "plugin capability label");
+        case "ipc":
+            return I18n.tr("IPC", "plugin capability label");
+        case "shell":
+            return I18n.tr("Command", "plugin capability label, the plugin runs a command");
+        default:
+            return capability;
+        }
+    }
+
     readonly property var sortChipOptions: [
         {
             id: "hideInstalled",
@@ -1621,7 +1658,7 @@ RegistryBrowserWindow {
 
                                 PluginBadge {
                                     required property string modelData
-                                    label: modelData
+                                    label: root.capabilityLabel(modelData)
                                     tone: Theme.primary
                                 }
                             }

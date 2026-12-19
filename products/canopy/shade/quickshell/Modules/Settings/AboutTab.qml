@@ -63,10 +63,13 @@ Item {
                 ircUrl: "https://web.libera.chat/gamja/?channels=#labwc"
             };
         case CompositorService.isUmbriel:
+            // Canopy's own desktop: the row is the Canopy website, not a pointer at
+            // one of the pieces inside it. A desktop environment is not a stack of
+            // named components the person is expected to keep track of.
             return {
                 logo: "canopylogo.png",
                 url: "https://xytro.site/canopy",
-                label: "Mahogany — Canopy's compositor"
+                label: I18n.tr("Canopy website")
             };
         case CompositorService.isNiri:
             return {
@@ -123,7 +126,7 @@ Item {
         SettingsCard {
             SettingsRow {
                 body: StyledText {
-                    text: I18n.tr('Canopy is a modern, highly customizable desktop shell that looks great out of the box, without sacrificing the freedom to make it your own.<br/><br/>Mahogany (the compositor) and Shade (the shell, on Quickshell and Go) bring panels, widgets, system controls and more into one desktop.', 'about page blurb, %1 is a Quickshell link, %2 is a Go link').arg(`<a href="https://quickshell.org" style="text-decoration:none; color:${Theme.primary};">Quickshell</a>`).arg(`<a href="https://go.dev" style="text-decoration:none; color:${Theme.primary};">Go</a>`)
+                    text: I18n.tr('Canopy is a modern, highly customizable desktop environment that looks great out of the box, without sacrificing the freedom to make it your own.<br/><br/>The panel, the dock, the launcher, notifications, system controls and settings all belong to one desktop - everything you need to use your computer, and nothing you have to put together first.', 'about page blurb')
                     textFormat: Text.RichText
                     font.pixelSize: Theme.fontSizeMedium
                     linkColor: Theme.primary
@@ -232,7 +235,7 @@ Item {
         SettingsCard {
             visible: CanopyService.isConnected
             iconName: "dns"
-            title: I18n.tr("Backend", "noun, settings label for the backend service in use")
+            title: I18n.tr("Core", "noun, settings label for the Canopy core service in use")
 
             SettingsRow {
                 title: I18n.tr("Version")

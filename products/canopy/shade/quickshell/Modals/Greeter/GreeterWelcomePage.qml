@@ -143,7 +143,7 @@ Item {
 
                     StyledText {
                         width: parent.width
-                        text: I18n.tr("A modern desktop shell for Wayland", "greeter welcome page tagline")
+                        text: I18n.tr("A modern desktop environment for Wayland", "greeter welcome page tagline")
                         font.pixelSize: Theme.fontSizeLarge
                         color: hero.contentColor
                         horizontalAlignment: Text.AlignHCenter

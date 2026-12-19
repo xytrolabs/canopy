@@ -1,6 +1,6 @@
 # DMS Quickshell Interface
 
-QML-based desktop shell interface for Canopy providing panels, widgets, and overlays.
+Canopy's desktop interface: panels, widgets, overlays and settings.
 
 **See [root README](../README.md) for project overview and installation.**
 
