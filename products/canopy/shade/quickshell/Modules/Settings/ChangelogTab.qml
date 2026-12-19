@@ -13,15 +13,30 @@ Item {
         modules: ["releases"]
     }
 
-    readonly property var releases: SystemUpdateService.releases?.releases ?? []
-    property int selectedIndex: Math.max(0, releases.indexOf(SystemUpdateService.notesRelease))
+    // The notes this build ships, which is what a Canopy release is. The published
+    // feed is the *update service's* release history - it describes the upstream shell
+    // this one forked, not Canopy - so it is only ever a fallback for a build that
+    // shipped no notes of its own. It used to be consulted first, and then the settings
+    // page for a Canopy release described somebody else's release.
+    readonly property var localNotes: ChangelogService.notes ?? []
+    readonly property bool haveLocalNotes: localNotes.length > 0
+    readonly property var feedReleases: SystemUpdateService.releases?.releases ?? []
+    readonly property var releases: haveLocalNotes ? localNotes : (ChangelogService.notesLoaded ? feedReleases : [])
+    readonly property bool usingFeed: !haveLocalNotes && feedReleases.length > 0
+    // The version somebody is running is the one they want to read about, not whatever
+    // the newest entry happens to be.
+    readonly property int runningIndex: {
+        const version = ChangelogService.currentVersion;
+        if (!version)
+            return 0;
+        const index = releases.findIndex(r => r?.version === version);
+        return index >= 0 ? index : 0;
+    }
+    property int selectedIndex: runningIndex
+    onRunningIndexChanged: selectedIndex = runningIndex
     readonly property var feedRelease: releases.length > selectedIndex ? releases[selectedIndex] : null
-    // The published feed only covers releases that have been published. A build that
-    // shipped its own notes - every Canopy release does - shows those instead of an
-    // empty page, which is the difference between "release notes are unavailable"
-    // and "here is what changed in the version you are running".
     readonly property var selectedRelease: feedRelease ?? ChangelogService.localRelease
-    readonly property bool feedMissing: releases.length === 0
+    readonly property bool noNotes: ChangelogService.notesLoaded && releases.length === 0 && selectedRelease === null
 
     SettingsPage {
         SettingsCard {
@@ -31,10 +46,10 @@ Item {
 
             // Reachable with an empty feed via search or `settings openWith`.
             SettingsRow {
-                visible: root.feedMissing
+                visible: root.noNotes
                 iconName: "cloud_off"
                 title: I18n.tr("Release notes are unavailable", "empty state title when no release notes are loaded")
-                subtitle: I18n.tr("They load with the next update check. Release notes are also published on GitHub.", "release notes empty state description")
+                subtitle: I18n.tr("Release notes are also published with every release.", "release notes empty state description")
 
                 DButton {
                     anchors.verticalCenter: parent.verticalCenter
@@ -58,7 +73,7 @@ Item {
             }
 
             SettingsRow {
-                visible: !root.feedMissing
+                visible: root.releases.length > 1
                 body: DFilterChips {
                     width: parent.width
                     model: root.releases.map(r => "v" + r.version)
@@ -70,18 +85,27 @@ Item {
             }
 
             SettingsRow {
-                visible: !root.feedMissing
+                visible: root.feedRelease !== null
                 paddingV: SettingsMetrics.heroPadding
                 body: ReleaseNotesCard {
                     width: parent.width
-                    release: root.selectedRelease
+                    release: root.feedRelease
                 }
+            }
+
+            // Says where the text came from, so a build without notes of its own does
+            // not read as if Canopy shipped somebody else's changelog.
+            SettingsRow {
+                visible: root.usingFeed
+                iconName: "info"
+                title: I18n.tr("Published by the update service", "changelog source note while the shipped notes are missing")
+                subtitle: I18n.tr("This build shipped no notes for its own version, so these come from the release feed.", "changelog source note description")
             }
 
             // Nothing loaded from the feed, but this build does carry notes for the
             // version it is running: show them rather than hiding the card.
             SettingsRow {
-                visible: root.feedMissing && root.selectedRelease !== null
+                visible: root.feedRelease === null && root.selectedRelease !== null
                 paddingV: SettingsMetrics.heroPadding
                 body: ReleaseNotesCard {
                     width: parent.width

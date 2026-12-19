@@ -14,6 +14,11 @@ FocusScope {
     readonly property real crossOverflow: surfaceContext.host?.stripOverflow ?? 0
     property real availableSize: width
     property real spacing: Theme.spacingXS
+    // Extra space inserted *after* slot i, on top of `spacing`. The dock uses it to
+    // open a wider gap at a section boundary, so each island can carry the same
+    // padding on every edge instead of an outer edge padded and an inner one shaved
+    // to fit the ordinary icon gap.
+    property var spacingAfter: []
     property bool fillAvailable: false
     property string align: "start"
     property int layoutRevision: 0
@@ -118,7 +123,7 @@ FocusScope {
             const extra = scales ? (scale - 1.0) * allocatedSizes[index] * expansionRatio : 0;
             result[index] = offset + extra / 2;
             if (participating[index])
-                offset += allocatedSizes[index] + extra + spacing;
+                offset += allocatedSizes[index] + extra + spacing + (root.spacingAfter[index] ?? 0);
         }
         return result;
     }
@@ -241,7 +246,23 @@ FocusScope {
     }
     readonly property var flexible: model.map(item => item.widgetId === "flexibleSpacer" && item.enabled !== false)
     readonly property var participating: sizes.map((size, index) => size > 0 || flexible[index])
-    readonly property real gapSpace: Math.max(0, participating.filter(Boolean).length - 1) * spacing
+    readonly property real gapSpace: Math.max(0, participating.filter(Boolean).length - 1) * spacing + extraGapSpace
+    // Only the gaps that actually separate two participating slots count, or a
+    // boundary next to a hidden item would widen the dock for space nothing occupies.
+    readonly property real extraGapSpace: {
+        layoutRevision;
+        let last = -1;
+        for (let i = 0; i < participating.length; i++) {
+            if (participating[i])
+                last = i;
+        }
+        let total = 0;
+        for (let i = 0; i < last; i++) {
+            if (participating[i])
+                total += root.spacingAfter[i] ?? 0;
+        }
+        return total;
+    }
     readonly property var allocatedSizes: DockConfig.allocation(sizes, flexible, fillAvailable ? Math.max(0, availableSize - gapSpace) : 0, 0)
     // Scales depend only on the pointer in the rest frame (strip origin latched before the dock grows)
     // and on unaligned rest positions, so the displaced layout cannot feed back into them.

@@ -349,8 +349,12 @@ function reorderWidgets(widgets, order, ids) {
     };
 }
 
-function surfaceItems(widgets, apps, order) {
+function surfaceItems(widgets, apps, order, hideSeparators) {
     const items = [];
+    // Section islands are the separation: a divider entry between two sections draws a
+    // second, redundant line *inside* the running island (the boundary is already the
+    // gap between two surfaces), so the model leaves it out when islands are on.
+    const skips = item => hideSeparators === true && item?.type === "separator";
     const byId = new Map(widgets.map(widget => [widget.id, widget]));
     const appsWidget = widgets.find(widget => widget.widgetId === "appsDock" && widget.enabled !== false);
     const slotTypes = Object.values(APP_SLOT_TYPES);
@@ -386,6 +390,8 @@ function surfaceItems(widgets, apps, order) {
                 return;
             }
             if (app.isInOverflow || isPinnedApp(app) || slotTypes.includes(app.type))
+                return;
+            if (skips(app))
                 return;
             if (app.type === "separator" && !isPinnedApp(items[items.length - 1]?.appData ?? {}))
                 return;

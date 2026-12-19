@@ -16,6 +16,11 @@ Singleton {
     // else's product.
     readonly property string docs: site + "/docs"
     readonly property string api: "https://api.duxlabs.dev"
-    readonly property string plugins: "https://plugins." + domain
+    // The registry this desktop actually ships and reads. The About page used to send
+    // people to the upstream project's plugin site, which is not where Canopy's plugins
+    // come from - the browser reads the registry in this repository (a snapshot of it
+    // rides along in the payload). Nothing in the shell fetches a plugin list from here,
+    // so this is a link, not a dependency.
+    readonly property string plugins: repo + "/tree/main/products/canopy/plugins-registry"
     readonly property string wallpaperCreator: "https://wallpaper." + domain
 }

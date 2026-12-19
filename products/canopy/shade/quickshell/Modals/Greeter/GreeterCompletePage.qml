@@ -525,7 +525,10 @@ Item {
                         iconName: "palette"
                         title: I18n.tr("Themes", "greeter themes link")
                         isExternal: true
-                        onClicked: Qt.openUrlExternally(Site.web + "/plugins?tab=themes")
+                        // Canopy's own plugin registry, which is the list this desktop
+                        // installs from - the button used to open the upstream project's
+                        // plugin page, a site this project does not publish.
+                        onClicked: Qt.openUrlExternally(Site.plugins)
                     }
                 }
             }

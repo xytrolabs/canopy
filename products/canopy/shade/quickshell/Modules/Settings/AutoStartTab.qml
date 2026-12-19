@@ -387,7 +387,9 @@ Item {
                 visible: root.autostartTargetInactive
                 iconName: "menu_book"
                 title: I18n.tr("Docs")
-                subtitle: Site.domain
+                // The row names Canopy's documentation, not the host its API happens to
+                // live on: the label used to read like somebody else's product.
+                subtitle: Site.docs.replace(/^https?:\/\//, "").replace(/\/$/, "")
                 url: Site.docs + "/cli-doctor.html#services"
             }
 

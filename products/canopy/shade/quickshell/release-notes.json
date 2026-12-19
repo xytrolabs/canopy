@@ -1,5 +1,17 @@
 [
   {
+    "version": "2026.12.23",
+    "codename": "Helium",
+    "summary": "Dock islands sit around their own icons instead of leaning at each other, the divider inside the running island is gone, and the changelog describes Canopy instead of the shell it forked.",
+    "counts": { "fixes": 4 },
+    "highlights": [
+      "Every dock island now carries the same padding on all four edges. The gap between two islands is widened for that by the strip itself, so an island with one icon - the launcher, with nothing pinned - is centred on its icon instead of being padded on the outside and shaved on the inside, which made it read as pulled towards its neighbour.",
+      "The divider inside the running island is gone. With section islands on, the boundary between pinned and running is already the gap between two surfaces, so the separator entry drew a second line with nothing left to separate.",
+      "Settings keeps the changelog Canopy ships: the notes for the version you are running, not the update service's release history. The updater's \"Release notes\" row used to show another project's version and codename, and the page itself opened on its release.",
+      "The last links that named another project now open Canopy's own pages: the plugin list on the About page, the greeter's plugin link, and the documentation label on the autostart page."
+    ]
+  },
+  {
     "version": "2026.12.22",
     "codename": "Helium",
     "summary": "The installer now installs what a desktop needs, a package install finds its compositor config, and the release scripts that were silently rolled back are back in the build.",

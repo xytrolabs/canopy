@@ -214,7 +214,7 @@ FocusScope {
     readonly property var stripAppSource: appProvider.item?.stripItem ?? null
     readonly property var stripModel: DockConfig.surfaceItems(dock.config.widgets, (stripAppSource?.items ?? []).map(item => stripAppSource.overflowExpanded ? Object.assign({}, item, {
                     isInOverflow: false
-                }) : item), dock.config.order)
+                }) : item), dock.config.order, dock.sectionIslands)
 
     // One section per entry: pinned, or everything else (a running app, or a plain
     // widget such as the launcher).
@@ -248,10 +248,11 @@ FocusScope {
     // Contiguous runs in strip coordinates. A run with no geometry is skipped rather
     // than drawn at zero width, so an empty section simply is not there.
     //
-    // The outer ends of a run are extended by the dock's own padding, and the seam
-    // between two runs is centred in the item gap that already separates the two
-    // icons: each run grows by the padding half of that gap and the remainder is the
-    // visible seam. Every slot stays inside its own island.
+    // A run is exactly the slots it holds, plus the dock's own padding on both ends.
+    // Because the strip widens the gap between two sections (stripBoundaryExtra), the
+    // inner ends of two neighbouring islands can carry that same padding and still
+    // leave a seam between them: an island is the same distance from its icons on every
+    // side, so a one-icon island is not squashed towards its neighbour.
     readonly property var stripSpans: {
         const rects = widgetStrip.slotRects ?? [];
         const sections = dock.stripSections;
@@ -273,29 +274,36 @@ FocusScope {
         }
         if (spans.length === 0)
             return spans;
+        // Every island carries the same padding on all four edges. The gap between
+        // two islands is widened for that in the strip itself (stripBoundaryExtra),
+        // so the padding never has to be shaved on the inner edge - which is what made
+        // a one-icon island sit off-centre and look pulled towards its neighbour.
         const pad = Math.max(0, dock.config.spacing);
-        // The two islands share the item gap that separates their neighbouring icons:
-        // part of it becomes padding inside each island, the rest is the visible seam.
-        // A span always has to *grow* past its outermost slot - shrinking it (which is
-        // what this did) cuts the first and last icon of every run in half, so a pinned
-        // app hung off the edge of the pins island.
-        const itemGap = Math.max(0, dock.config.itemSpacing ?? Theme.spacingS);
-        const seam = Math.min(itemGap / 2, 6);
-        const innerPad = Math.max(0, (itemGap - seam) / 2);
         for (let i = 0; i < spans.length; i++) {
-            if (i > 0)
-                spans[i].start -= innerPad;
-            if (i < spans.length - 1)
-                spans[i].end += innerPad;
+            spans[i].start -= pad;
+            spans[i].end += pad;
         }
-        // The strip sits `pad` inside the dock on every side, so the outer ends reach
-        // the dock's edge exactly. The device-pixel snapping happens where the island is
-        // drawn (see the island Repeater): the *inner* edges have to round outwards and
-        // the *outer* ones have to land on the dock's own edge, which is a different
-        // rule for each end, so it cannot be done once here.
-        spans[0].start -= pad;
-        spans[spans.length - 1].end += pad;
         return spans;
+    }
+
+    // Extra space the strip inserts after the last slot of each section, so the gap
+    // between two islands is the sum of their paddings plus the seam. Without it the
+    // boundary is one icon gap wide: two islands padded by `spacing` would overlap by
+    // half that, so the code used to pad only the outer edges and shave the inner ones.
+    readonly property var stripBoundaryExtra: {
+        const sections = dock.stripSections;
+        const after = [];
+        const pad = Math.max(0, dock.config.spacing);
+        const itemGap = Math.max(0, dock.config.itemSpacing ?? Theme.spacingS);
+        // The seam is the visible sliver of dock between two islands; it is part of the
+        // boundary gap, so it has to survive the two paddings that are added to it.
+        const seam = Math.min(itemGap / 2, 6);
+        const extra = Math.max(0, 2 * pad + seam - itemGap);
+        for (let i = 0; i < sections.length - 1; i++) {
+            if (sections[i] !== sections[i + 1])
+                after[i] = extra;
+        }
+        return after;
     }
 
     // Snap a coordinate to the device pixel grid. "floor"/"ceil" round away from the
@@ -1027,6 +1035,7 @@ FocusScope {
                 SurfaceStrip {
                     id: widgetStrip
                     spacing: dock.config.itemSpacing ?? Theme.spacingS
+                    spacingAfter: dock.sectionIslands ? dock.stripBoundaryExtra : []
                     x: dockBackground.x + (dock.isVertical && dock.config.position === SettingsData.Position.Right ? dock.expansionExtent : 0) + dock.config.spacing
                     y: dockBackground.y + (!dock.isVertical && dock.config.position === SettingsData.Position.Bottom ? dock.expansionExtent : 0) + dock.config.spacing
                     width: dock.isVertical ? dock.widgetThickness : Math.max(0, dockBackground.width - dock.config.spacing * 2)

@@ -407,10 +407,15 @@ Item {
             }
 
             SettingsNavRow {
-                visible: root.notesRelease !== null
+                // The notes this build shipped for itself come first. The update feed is
+                // the release history of the project this shell forked, so using it here
+                // put another product's version and codename on Canopy's own updater page.
+                readonly property var shippedNote: ChangelogService.localRelease
+                readonly property var note: shippedNote ?? (root.notesRelease ?? null)
+                visible: note !== null
                 title: I18n.tr("Release notes", "settings page and card title, notes for a Canopy release")
                 iconName: "article"
-                hint: root.notesRelease?.codename ? "v" + root.notesRelease.version + " · " + root.notesRelease.codename : "v" + (root.notesRelease?.version ?? "")
+                hint: note?.codename ? "v" + note.version + " · " + note.codename : "v" + (note?.version ?? "")
                 onClicked: keyboard => root.parentModal?.navigateTo("updater_changelog", keyboard)
             }
 
