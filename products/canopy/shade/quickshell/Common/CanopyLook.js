@@ -23,6 +23,7 @@ var PRESETS = [
         "name": "Canopy",
         "summary": "One panel across the top edge, squared and flush, with a floating dock split into islands: pinned, running and minimized read as separate surfaces.",
         "bar": {
+            "enabled": true,
             "position": 0,
             "barInsetPadding": 0,
             "squareCorners": true,
@@ -40,6 +41,7 @@ var PRESETS = [
             "enabled": true,
             "position": 1,
             "mode": "compact",
+            "taskbarAlign": "center",
             "sectionIslands": true,
             "groupByApp": true,
             "separatePinnedAndRunningApps": true,
@@ -48,33 +50,91 @@ var PRESETS = [
             "itemSpacing": 6,
             "bottomGap": 0,
             "autoHide": false,
-            "launcherEnabled": true
+            "launcherEnabled": true,
+            "widgets": [
+                {
+                    "id": "canopy_launcher",
+                    "widgetId": "dockLauncher",
+                    "enabled": true
+                },
+                {
+                    "id": "canopy_apps",
+                    "widgetId": "appsDock",
+                    "enabled": true,
+                    "runningAppsCurrentWorkspace": true
+                },
+                {
+                    "id": "canopy_trash",
+                    "widgetId": "dockTrash",
+                    "enabled": true
+                }
+            ]
         }
     },
     {
         "id": "windows",
         "name": "Windows",
-        "summary": "One taskbar along the bottom: start at the left, running tasks in the middle, tray and clock at the right. No dock — the taskbar is the dock.",
+        "summary": "One taskbar across the bottom that is the whole interface: the start button and the running apps in the middle, tray, battery and clock at the right. No panel above it, no floating dock.",
         "bar": {
-            "position": 1,
-            "barInsetPadding": 0,
-            "squareCorners": true,
-            "attachToScreenEdge": true,
-            "innerPadding": 3,
-            "bottomGap": 0,
-            "barLengthMode": "full",
-            "spacing": 4,
-            "widgetStyle": "pills",
-            "leftWidgets": ["launcherButton", "workspaceSwitcher"],
-            "centerWidgets": ["focusedWindow"],
-            "rightWidgets": ["systemTray", "clipboard", "cpuUsage", "memUsage", "notificationButton", "battery", "controlCenterButton", "clock"]
+            "enabled": false
         },
         "dock": {
-            "enabled": false,
+            "enabled": true,
             "position": 1,
-            "mode": "compact",
-            "sectionIslands": true,
-            "autoHide": true
+            "mode": "taskbar",
+            "taskbarAlign": "center",
+            "sectionIslands": false,
+            "groupByApp": true,
+            "separatePinnedAndRunningApps": false,
+            "margin": 0,
+            "spacing": 6,
+            "itemSpacing": 6,
+            "bottomGap": 0,
+            "autoHide": false,
+            "launcherEnabled": true,
+            "widgets": [
+                {
+                    "id": "windows_launcher",
+                    "widgetId": "dockLauncher",
+                    "enabled": true
+                },
+                {
+                    "id": "windows_apps",
+                    "widgetId": "appsDock",
+                    "enabled": true,
+                    "runningAppsCurrentWorkspace": true
+                },
+                {
+                    "id": "windows_trash",
+                    "widgetId": "dockTrash",
+                    "enabled": false
+                },
+                {
+                    "id": "windows_separator",
+                    "widgetId": "separator",
+                    "enabled": true
+                },
+                {
+                    "id": "windows_tray",
+                    "widgetId": "systemTray",
+                    "enabled": true
+                },
+                {
+                    "id": "windows_battery",
+                    "widgetId": "battery",
+                    "enabled": true
+                },
+                {
+                    "id": "windows_clock",
+                    "widgetId": "clock",
+                    "enabled": true
+                },
+                {
+                    "id": "windows_control",
+                    "widgetId": "controlCenterButton",
+                    "enabled": true
+                }
+            ]
         }
     },
     {
@@ -82,6 +142,7 @@ var PRESETS = [
         "name": "macOS",
         "summary": "A slim menu bar across the top with the status cluster at the right, and a floating dock at the bottom that hides until you reach for it.",
         "bar": {
+            "enabled": true,
             "position": 0,
             "barInsetPadding": 0,
             "squareCorners": true,
@@ -99,13 +160,38 @@ var PRESETS = [
             "enabled": true,
             "position": 1,
             "mode": "compact",
-            "sectionIslands": true,
+            "taskbarAlign": "center",
+            // One dock, not three: macOS draws a single floating shelf and marks the
+            // line between pinned and running with a rule inside it. Section islands
+            // are what replace that rule, so they are off here and the separator entry
+            // stays in the model.
+            "sectionIslands": false,
+            "groupByApp": true,
+            "separatePinnedAndRunningApps": true,
             "margin": 10,
             "spacing": 8,
             "itemSpacing": 8,
             "bottomGap": 8,
             "autoHide": true,
-            "launcherEnabled": true
+            "launcherEnabled": true,
+            "widgets": [
+                {
+                    "id": "macos_launcher",
+                    "widgetId": "dockLauncher",
+                    "enabled": true
+                },
+                {
+                    "id": "macos_apps",
+                    "widgetId": "appsDock",
+                    "enabled": true,
+                    "runningAppsCurrentWorkspace": true
+                },
+                {
+                    "id": "macos_trash",
+                    "widgetId": "dockTrash",
+                    "enabled": true
+                }
+            ]
         }
     },
     {
@@ -113,21 +199,68 @@ var PRESETS = [
         "name": "ChromeOS",
         "summary": "One shelf floating at the bottom edge, only as wide as what it holds: the launcher and workspaces at the left, the window in the middle, status at the right. No panel above, no second surface.",
         "bar": {
-            "position": 1,
-            "barInsetPadding": 0,
-            "squareCorners": false,
-            "attachToScreenEdge": false,
-            "innerPadding": 4,
-            "bottomGap": 10,
-            "barLengthMode": "fit",
-            "spacing": 4,
-            "widgetStyle": "pills",
-            "leftWidgets": ["launcherButton", "workspaceSwitcher"],
-            "centerWidgets": ["focusedWindow"],
-            "rightWidgets": ["systemTray", "battery", "clock", "controlCenterButton"]
+            "enabled": false
         },
         "dock": {
-            "enabled": false
+            "enabled": true,
+            "position": 1,
+            "mode": "compact",
+            "taskbarAlign": "center",
+            // The shelf is one surface that carries its own status cluster, so it is
+            // the dock that holds them - the same trick the taskbar uses - and there is
+            // no panel above it.
+            "sectionIslands": false,
+            "groupByApp": true,
+            "separatePinnedAndRunningApps": true,
+            "margin": 0,
+            "spacing": 8,
+            "itemSpacing": 6,
+            "bottomGap": 10,
+            "autoHide": false,
+            "launcherEnabled": true,
+            "widgets": [
+                {
+                    "id": "chromeos_launcher",
+                    "widgetId": "dockLauncher",
+                    "enabled": true
+                },
+                {
+                    "id": "chromeos_apps",
+                    "widgetId": "appsDock",
+                    "enabled": true,
+                    "runningAppsCurrentWorkspace": true
+                },
+                {
+                    "id": "chromeos_trash",
+                    "widgetId": "dockTrash",
+                    "enabled": false
+                },
+                {
+                    "id": "chromeos_separator",
+                    "widgetId": "separator",
+                    "enabled": true
+                },
+                {
+                    "id": "chromeos_tray",
+                    "widgetId": "systemTray",
+                    "enabled": true
+                },
+                {
+                    "id": "chromeos_battery",
+                    "widgetId": "battery",
+                    "enabled": true
+                },
+                {
+                    "id": "chromeos_clock",
+                    "widgetId": "clock",
+                    "enabled": true
+                },
+                {
+                    "id": "chromeos_control",
+                    "widgetId": "controlCenterButton",
+                    "enabled": true
+                }
+            ]
         }
     },
     {
@@ -135,6 +268,7 @@ var PRESETS = [
         "name": "Ubuntu",
         "summary": "A dock down the left edge for pinned and running apps, with a slim panel on top carrying workspaces, the clock and the status cluster.",
         "bar": {
+            "enabled": true,
             "position": 0,
             "barInsetPadding": 0,
             "squareCorners": true,
@@ -152,13 +286,34 @@ var PRESETS = [
             "enabled": true,
             "position": 2,
             "mode": "compact",
+            "taskbarAlign": "center",
             "sectionIslands": true,
+            "groupByApp": true,
+            "separatePinnedAndRunningApps": true,
             "margin": 8,
             "spacing": 6,
             "itemSpacing": 6,
             "bottomGap": 0,
             "autoHide": true,
-            "launcherEnabled": true
+            "launcherEnabled": true,
+            "widgets": [
+                {
+                    "id": "ubuntu_launcher",
+                    "widgetId": "dockLauncher",
+                    "enabled": true
+                },
+                {
+                    "id": "ubuntu_apps",
+                    "widgetId": "appsDock",
+                    "enabled": true,
+                    "runningAppsCurrentWorkspace": true
+                },
+                {
+                    "id": "ubuntu_trash",
+                    "widgetId": "dockTrash",
+                    "enabled": true
+                }
+            ]
         }
     }
 ];

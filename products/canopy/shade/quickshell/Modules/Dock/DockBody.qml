@@ -256,20 +256,27 @@ FocusScope {
     readonly property var stripSpans: {
         const rects = widgetStrip.slotRects ?? [];
         const sections = dock.stripSections;
+        // Slots live in strip coordinates along the dock's own axis: x/width on a
+        // horizontal dock, y/height on a vertical one. Reading x/width unconditionally
+        // is why a dock down the left edge drew its islands as if they were a row -
+        // the span came out of the icon's x, which is the same for every icon there.
+        const vertical = dock.isVertical;
         const spans = [];
         for (let i = 0; i < sections.length; i++) {
             const rect = rects[i];
-            if (!rect || rect.width <= 1)
+            const start = vertical ? rect?.y : rect?.x;
+            const length = vertical ? rect?.height : rect?.width;
+            if (!rect || !(length > 1))
                 continue;
             const section = sections[i];
             const last = spans.length > 0 ? spans[spans.length - 1] : null;
             if (last && last.section === section)
-                last.end = Math.max(last.end, rect.x + rect.width);
+                last.end = Math.max(last.end, start + length);
             else
                 spans.push({
                                "section": section,
-                               "start": rect.x,
-                               "end": rect.x + rect.width
+                               "start": start,
+                               "end": start + length
                            });
         }
         if (spans.length === 0)
@@ -990,12 +997,13 @@ FocusScope {
                         required property var modelData
                         required property int index
 
-                        // The span is in strip coordinates; the island is drawn in the
-                        // dock's, so both ends are converted once and snapped once.
+                        // The span is in strip coordinates along the dock's axis; the
+                        // island is drawn in the dock's, so both ends are converted once
+                        // and snapped once.
                         readonly property bool firstIsland: index === 0
                         readonly property bool lastIsland: index === (dock.stripSpans.length - 1)
-                        readonly property real sceneStart: widgetStrip.x + modelData.start
-                        readonly property real sceneEnd: widgetStrip.x + modelData.end
+                        readonly property real sceneStart: (dock.isVertical ? widgetStrip.y : widgetStrip.x) + modelData.start
+                        readonly property real sceneEnd: (dock.isVertical ? widgetStrip.y : widgetStrip.x) + modelData.end
                         // Inner edges round away from the icon so two islands can never
                         // leave a hairline over an icon; outer edges land on the dock's
                         // own edge, which is what a rounded dock corner is drawn against.

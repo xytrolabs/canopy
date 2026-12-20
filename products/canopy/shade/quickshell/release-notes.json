@@ -1,5 +1,17 @@
 [
   {
+    "version": "2026.12.27",
+    "codename": "Helium",
+    "summary": "The four layouts behave like the desktops they are named after: Windows and ChromeOS get a real taskbar and shelf that hold the running apps, macOS is one dock with a rule in it, and a dock on the left edge draws properly.",
+    "counts": { "fixes": 4 },
+    "highlights": [
+      "Windows was a panel with the focused window in it and no dock, so the only app it ever showed was the one you were already using. It is one taskbar across the bottom now: start, the running apps, then a rule and the tray, battery, clock and system controls - the dock carries the status cluster itself, and the panel above it is off.",
+      "macOS is a single dock again. Section islands were splitting it into pinned, running and the launcher; macOS draws one shelf with a rule between pinned and running, so islands are off for that layout and the rule is what separates them.",
+      "A dock down the left edge drew its islands from the icon's horizontal position, which is the same for every icon in a vertical dock - so Ubuntu's islands came out as slivers across the top. The spans follow the dock's own axis now, and Ubuntu is a proper left-edge dock.",
+      "ChromeOS is a shelf that holds the running apps as well as the status cluster, floating at the bottom edge."
+    ]
+  },
+  {
     "version": "2026.12.26",
     "codename": "Helium",
     "summary": "The layout picker has the whole set now: Canopy, Windows, macOS, ChromeOS and Ubuntu, each searchable by name.",
