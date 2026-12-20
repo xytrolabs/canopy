@@ -254,31 +254,11 @@ FocusScope {
     // leave a seam between them: an island is the same distance from its icons on every
     // side, so a one-icon island is not squashed towards its neighbour.
     readonly property var stripSpans: {
-        const rects = widgetStrip.slotRects ?? [];
-        const sections = dock.stripSections;
-        // Slots live in strip coordinates along the dock's own axis: x/width on a
-        // horizontal dock, y/height on a vertical one. Reading x/width unconditionally
-        // is why a dock down the left edge drew its islands as if they were a row -
-        // the span came out of the icon's x, which is the same for every icon there.
-        const vertical = dock.isVertical;
-        const spans = [];
-        for (let i = 0; i < sections.length; i++) {
-            const rect = rects[i];
-            const start = vertical ? rect?.y : rect?.x;
-            const length = vertical ? rect?.height : rect?.width;
-            if (!rect || !(length > 1))
-                continue;
-            const section = sections[i];
-            const last = spans.length > 0 ? spans[spans.length - 1] : null;
-            if (last && last.section === section)
-                last.end = Math.max(last.end, start + length);
-            else
-                spans.push({
-                               "section": section,
-                               "start": start,
-                               "end": start + length
-                           });
-        }
+        const spans = (widgetStrip.sectionSpans ?? []).map(span => ({
+                    "section": span.section,
+                    "start": span.start,
+                    "end": span.end
+                }));
         if (spans.length === 0)
             return spans;
         // Every island carries the same padding on all four edges. The gap between
@@ -1044,6 +1024,7 @@ FocusScope {
                     id: widgetStrip
                     spacing: dock.config.itemSpacing ?? Theme.spacingS
                     spacingAfter: dock.sectionIslands ? dock.stripBoundaryExtra : []
+                    sectionKeys: dock.sectionIslands ? dock.stripSections : []
                     x: dockBackground.x + (dock.isVertical && dock.config.position === SettingsData.Position.Right ? dock.expansionExtent : 0) + dock.config.spacing
                     y: dockBackground.y + (!dock.isVertical && dock.config.position === SettingsData.Position.Bottom ? dock.expansionExtent : 0) + dock.config.spacing
                     width: dock.isVertical ? dock.widgetThickness : Math.max(0, dockBackground.width - dock.config.spacing * 2)

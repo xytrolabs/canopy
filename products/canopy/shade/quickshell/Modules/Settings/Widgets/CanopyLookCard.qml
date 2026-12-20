@@ -23,14 +23,8 @@ SettingsCard {
     collapsible: true
 
     function applyPreset(id) {
-        const preset = CanopyLook.byId(id);
-        if (!preset)
-            return;
-        for (const bar of SettingsData.barConfigs ?? [])
-            SettingsData.updateBarConfig(bar.id, preset.bar);
-        for (const dock of SettingsData.dockConfigs ?? [])
-            SettingsData.updateDockConfig(dock.id, preset.dock);
-        SettingsData.set("canopyLook", preset.id);
+        // One implementation, shared with the first-run wizard (SettingsData.applyCanopyLook).
+        SettingsData.applyCanopyLook(id);
     }
 
     SettingsButtonGroupRow {

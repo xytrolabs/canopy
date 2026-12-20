@@ -19,6 +19,7 @@ import "../DCommon/Common/settings/SpecUtil.js" as SpecUtil
 import "settings/BarWidgetDefaults.js" as WidgetDefaults
 import "settings/DockConfig.js" as DockConfig
 import "settings/DensityPresets.js" as DensityPresets
+import "CanopyLook.js" as CanopyLook
 
 Singleton {
     id: root
@@ -2745,6 +2746,25 @@ Singleton {
         if (result.backups)
             connectedFrameBarStyleBackups = result.backups;
         updateBarConfigs();
+    }
+
+    // Whole-desktop layout. A preset is plain values written through the same two
+    // update calls every settings slider uses, so nothing here is a second mode. It
+    // lives on the singleton rather than in the settings card because the first-run
+    // wizard asks the same question, and two copies of this would drift.
+    function applyCanopyLook(id) {
+        const preset = CanopyLook.byId(id);
+        if (!preset)
+            return;
+        if (preset.bar) {
+            for (const bar of barConfigs ?? [])
+                updateBarConfig(bar.id, preset.bar);
+        }
+        if (preset.dock) {
+            for (const dock of dockConfigs ?? [])
+                updateDockConfig(dock.id, preset.dock);
+        }
+        set("canopyLook", preset.id);
     }
 
     function updateBarConfig(barId, updates) {

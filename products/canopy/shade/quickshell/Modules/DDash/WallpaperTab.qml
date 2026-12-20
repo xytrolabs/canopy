@@ -446,12 +446,19 @@ Item {
         const currentWallpaper = getCurrentWallpaper();
 
         if (!currentWallpaper || currentWallpaper.startsWith("#")) {
-            wallpaperDir = wallpaperBrowserSettings.lastPath;
+            wallpaperDir = wallpaperBrowserSettings.lastPath || bundledWallpaperDir;
             return;
         }
 
         wallpaperDir = currentWallpaper.substring(0, currentWallpaper.lastIndexOf('/'));
     }
+
+    // Canopy's own wallpapers, which ship beside this tree. The gallery normally follows
+    // the folder the current wallpaper lives in - which, on a machine that came from
+    // another desktop, is that desktop's collection. This is the way back to ours, and
+    // it is where an install with no wallpaper of its own starts.
+    readonly property string bundledWallpaperDir: (Quickshell.shellDir ?? "") + "/assets/wallpapers"
+    readonly property bool showingBundledWallpapers: wallpaperDir === bundledWallpaperDir
 
     function updateSelectedFileName() {
         const filePath = wallpaperCount > 0 ? wallpaperPathAt(currentPage * itemsPerPage + gridIndex) : "";
@@ -920,6 +927,17 @@ Item {
                         iconName: "folder_open"
                         tooltipText: I18n.tr("Choose wallpaper folder")
                         onClicked: root.openFolderBrowser()
+                    }
+
+                    FooterButton {
+                        id: canopyWallpapersButton
+                        iconName: "wallpaper"
+                        visible: !root.showingBundledWallpapers
+                        tooltipText: I18n.tr("Canopy wallpapers")
+                        onClicked: {
+                            root.wallpaperDir = root.bundledWallpaperDir;
+                            root.refreshAfterSort();
+                        }
                     }
 
                     Item {

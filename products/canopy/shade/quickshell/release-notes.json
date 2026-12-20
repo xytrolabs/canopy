@@ -1,5 +1,16 @@
 [
   {
+    "version": "2026.12.28",
+    "codename": "Helium",
+    "summary": "The first-run wizard asks which desktop you are coming from, docks stop drawing their islands in the wrong place when nothing is pinned, and the wallpaper gallery can reach Canopy's own wallpapers.",
+    "counts": { "features": 1, "fixes": 2 },
+    "highlights": [
+      "Setup asks the question a new install actually needs answered: Canopy, Windows, macOS, ChromeOS or Ubuntu. Each one lays out the panel and the dock the way that desktop does - the same layouts the settings page offers - and everything it sets stays editable afterwards. It used to offer Standard, Frame and Island, which are three shapes of one bar and say nothing about where your apps live.",
+      "Dock islands are now computed from the same positions and sizes the icons are placed with, instead of from a snapshot of the icons' geometry. The snapshot was only refreshed when a size changed, so the moment a section boundary appeared or disappeared - which is what happens when the last pinned app goes away - the islands kept the old coordinates and sat a few pixels off their icons. That is why it only ever showed up on a dock with nothing pinned.",
+      "The wallpaper gallery has a Canopy button that jumps to the wallpapers that ship with the shell, and an install with no wallpaper of its own starts there instead of in whatever folder another desktop left behind."
+    ]
+  },
+  {
     "version": "2026.12.27",
     "codename": "Helium",
     "summary": "The four layouts behave like the desktops they are named after: Windows and ChromeOS get a real taskbar and shelf that hold the running apps, macOS is one dock with a rule in it, and a dock on the left edge draws properly.",

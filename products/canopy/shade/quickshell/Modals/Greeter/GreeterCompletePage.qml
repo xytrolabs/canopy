@@ -3,6 +3,7 @@ import qs.Common
 import qs.Modules.Settings.Widgets
 import qs.Services
 import qs.DCommon.Widgets
+import "../../Common/CanopyLook.js" as CanopyLook
 
 Item {
     id: root
@@ -121,7 +122,7 @@ Item {
                     }
 
                     StyledText {
-                        text: I18n.tr("Layout")
+                        text: I18n.tr("Which desktop are you coming from?", "greeter layout section header")
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: Theme.fontWeightMedium
                         color: Theme.surfaceText
@@ -129,8 +130,38 @@ Item {
                     }
                 }
 
-                SettingsLayoutPicker {
+                // The whole desktop, not one bar shape: this is the same picker the
+                // settings page has, and it is the question a new install actually
+                // needs answered. Anything it sets stays editable afterwards.
+                StyledText {
                     width: parent.width
+                    text: I18n.tr("Each one lays out the panel and the dock the way that desktop does. You can change any part of it later in Settings.", "greeter layout section description")
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                    wrapMode: Text.WordWrap
+                }
+
+                DButtonGroup {
+                    readonly property var lookIds: CanopyLook.ids()
+
+                    width: parent.width
+                    fillWidth: true
+                    model: CanopyLook.names()
+                    currentIndex: Math.max(0, lookIds.indexOf(SettingsData.canopyLook))
+                    onSelectionChanged: (index, selected) => {
+                        if (selected)
+                            SettingsData.applyCanopyLook(lookIds[index]);
+                    }
+                }
+
+                StyledText {
+                    width: parent.width
+                    readonly property var active: CanopyLook.byId(SettingsData.canopyLook)
+                    text: active?.summary ?? ""
+                    visible: text !== ""
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                    wrapMode: Text.WordWrap
                 }
             }
 

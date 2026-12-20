@@ -114,6 +114,33 @@ FocusScope {
         return spans;
     }
 
+    // Where each run of one section sits, along the strip's own axis, derived from the
+    // very positions and sizes the delegates are placed with. Computing it here rather
+    // than capturing delegate geometry after the fact is what keeps an island and its
+    // icons from disagreeing: a captured rect is only as fresh as the last refresh
+    // somebody asked for, so a span could describe the layout before the icons moved.
+    property var sectionKeys: []
+    readonly property var sectionSpans: {
+        const spans = [];
+        for (let i = 0; i < model.length; i++) {
+            if (!participating[i])
+                continue;
+            const key = sectionKeys[i] ?? "";
+            const start = positions[i] ?? 0;
+            const end = start + (allocatedSizes[i] ?? 0);
+            const last = spans.length > 0 ? spans[spans.length - 1] : null;
+            if (last && last.section === key)
+                last.end = Math.max(last.end, end);
+            else
+                spans.push({
+                               "section": key,
+                               "start": start,
+                               "end": end
+                           });
+        }
+        return spans;
+    }
+
     // `scales` widens each slot's footprint so magnified neighbours are pushed apart instead of overlapping.
     function layoutPositions(order, scales, startOffset) {
         const result = [];
