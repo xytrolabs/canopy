@@ -4,7 +4,7 @@ import qs.Services
 import qs.Modules.Settings.Widgets
 import "../../../Common/CanopyLook.js" as CanopyLook
 
-// Canopy Look: three whole-desktop layouts, applied in one click.
+// Canopy Look: whole-desktop layouts, applied in one click.
 //
 // This sits above the individual bar sliders on purpose. A person arriving in the
 // settings wants "make it look like Canopy", not a scavenger hunt through inset
@@ -35,7 +35,9 @@ SettingsCard {
 
     SettingsButtonGroupRow {
         settingKey: "canopyLook"
-        tags: ["canopy", "look", "preset", "layout", "panel", "dock", "shape"]
+        // Every layout is searchable by the desktop it imitates, so "windows", "macos"
+        // or "chromeos" in the settings search lands here instead of nowhere.
+        tags: ["canopy", "look", "preset", "layout", "panel", "dock", "shape", "windows", "macos", "chromeos", "ubuntu", "taskbar", "shelf", "menu bar"]
         text: I18n.tr("Layout")
         description: card.activePreset?.summary ?? ""
         model: CanopyLook.names()

@@ -11,10 +11,10 @@
 // Which one is active is remembered in `canopyLook`. Changing a slider afterwards
 // does not clear it — a preset is a starting point, not a lock.
 
-// The four are the desktops people actually arrive from, plus Canopy's own. They
-// are named after what they imitate rather than after a shape ("focus", "minimal"),
-// because a person picking a layout is answering "what does this feel like", not
-// "how round do I want the corners".
+// The layouts are the desktops people actually arrive from - Windows, macOS,
+// ChromeOS, Ubuntu - plus Canopy's own. They are named after what they imitate
+// rather than after a shape ("focus", "minimal"), because a person picking a layout
+// is answering "what does this feel like", not "how round do I want the corners".
 //
 // Position values are SettingsData.Position: 0 top, 1 bottom, 2 left, 3 right.
 var PRESETS = [
@@ -106,6 +106,28 @@ var PRESETS = [
             "bottomGap": 8,
             "autoHide": true,
             "launcherEnabled": true
+        }
+    },
+    {
+        "id": "chromeos",
+        "name": "ChromeOS",
+        "summary": "One shelf floating at the bottom edge, only as wide as what it holds: the launcher and workspaces at the left, the window in the middle, status at the right. No panel above, no second surface.",
+        "bar": {
+            "position": 1,
+            "barInsetPadding": 0,
+            "squareCorners": false,
+            "attachToScreenEdge": false,
+            "innerPadding": 4,
+            "bottomGap": 10,
+            "barLengthMode": "fit",
+            "spacing": 4,
+            "widgetStyle": "pills",
+            "leftWidgets": ["launcherButton", "workspaceSwitcher"],
+            "centerWidgets": ["focusedWindow"],
+            "rightWidgets": ["systemTray", "battery", "clock", "controlCenterButton"]
+        },
+        "dock": {
+            "enabled": false
         }
     },
     {

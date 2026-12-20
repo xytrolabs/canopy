@@ -1,5 +1,15 @@
 [
   {
+    "version": "2026.12.26",
+    "codename": "Helium",
+    "summary": "The layout picker has the whole set now: Canopy, Windows, macOS, ChromeOS and Ubuntu, each searchable by name.",
+    "counts": { "features": 1 },
+    "highlights": [
+      "ChromeOS is a layout in its own right: one shelf floating at the bottom edge, only as wide as what it holds - the launcher and workspaces at the left, the focused window in the middle, status at the right - with no panel above it and no second surface.",
+      "Every layout answers to its own name in the settings search, so typing windows, macos, chromeos or ubuntu lands on the picker instead of on nothing."
+    ]
+  },
+  {
     "version": "2026.12.25",
     "codename": "Helium",
     "summary": "The Canopy look is what a fresh profile actually starts with, and the shipped translation catalogs no longer carry another project's name.",
