@@ -1,5 +1,15 @@
 [
   {
+    "version": "2026.12.29",
+    "codename": "Helium",
+    "summary": "The desktop draws the current Canopy icon everywhere - session entry, launcher, About, task manager, search and its own notifications - instead of the older artwork.",
+    "counts": { "fixes": 1 },
+    "highlights": [
+      "Every copy of the Canopy icon in the tree was the previous artwork: the app and session icon, the launcher button, the About page, the task manager's row for the shell, the app-search entry and the greeter all read it. They carry the current icon now, and the scalable icon a theme prefers is generated from it, so an install cannot fall back to the old drawing.",
+      "The shell's own notifications pointed at an icon file that does not exist in the tree, so they fell back to a letter. The file is there now."
+    ]
+  },
+  {
     "version": "2026.12.28",
     "codename": "Helium",
     "summary": "The first-run wizard asks which desktop you are coming from, docks stop drawing their islands in the wrong place when nothing is pinned, and the wallpaper gallery can reach Canopy's own wallpapers.",
