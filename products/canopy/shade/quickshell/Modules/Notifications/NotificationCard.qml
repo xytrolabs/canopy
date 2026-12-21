@@ -170,13 +170,28 @@ Rectangle {
             visible: status === Image.Ready
         }
 
+        // The shell's own notifications show Canopy's icon, from the same file the
+        // launcher and the app entry use. It used to ask for a vector that is not in
+        // the tree at all, so every notification from the shell itself fell back to a
+        // letter.
+        Image {
+            anchors.fill: parent
+            visible: root.canopyIcon
+            asynchronous: true
+            smooth: true
+            mipmap: true
+            fillMode: Image.PreserveAspectFit
+            sourceSize: Qt.size(NotificationMetrics.appIconSize * 2, NotificationMetrics.appIconSize * 2)
+            source: "file://" + Theme.shellDir + "/assets/canopylogo.png"
+        }
+
         AppIconRenderer {
             anchors.fill: parent
-            visible: !appImage.visible
-            iconValue: root.canopyIcon ? "svg:" + Theme.shellDir + "/assets/canopylogonormal.svg" : NotificationService.notificationFallbackIcon(root.notificationData?.image || "", root.appIcon)
+            visible: !appImage.visible && !root.canopyIcon
+            iconValue: NotificationService.notificationFallbackIcon(root.notificationData?.image || "", root.appIcon)
             iconSize: NotificationMetrics.appIconSize
             iconColor: Theme.onSurfaceVariant
-            colorOverride: root.canopyIcon ? Theme.primary : "transparent"
+            colorOverride: "transparent"
             fallbackText: (root.notificationData?.appName || "?").charAt(0).toUpperCase()
             fallbackRadius: Theme.fullRadius(width, height)
             fallbackBackgroundColor: Theme.secondaryContainer

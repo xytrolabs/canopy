@@ -1,12 +1,21 @@
 [
   {
+    "version": "2026.12.31",
+    "codename": "Helium",
+    "summary": "The red Canopy icon is the one every path uses again - app and session icon, launcher, About, task manager, search - and the Windows layout keeps the taskbar it got last time.",
+    "counts": { "fixes": 1 },
+    "highlights": [
+      "The red icon is back in every place the desktop reads it, and the scalable entry a theme prefers is generated from it, so a bitmap cannot lose to an older vector. The release before this one had swapped it out for different artwork by mistake.",
+      "The shell's own notifications no longer try to draw a logo that is not this one; they use the icon."
+    ]
+  },
+  {
     "version": "2026.12.30",
     "codename": "Helium",
-    "summary": "The Windows layout is a real taskbar again - one panel along the bottom with every running app in it - and the umbrella artwork is out of the icon.",
-    "counts": { "fixes": 2 },
+    "summary": "The Windows layout is a real taskbar again - one panel along the bottom with every running app in it.",
+    "counts": { "fixes": 1 },
     "highlights": [
-      "Windows no longer borrows the dock: the taskbar is the panel itself, start at the left, the running-apps widget in the middle, tray, battery, clock and system controls at the right, full width and squared off. The dock version of it was drawing a full-width strip whose contents did not behave like a taskbar.",
-      "The icon this build ships is canopy.png again. The previous release took a stray file that had been dropped in the checkout and copied it over every copy of the icon; that artwork is an umbrella, not the mark, and it is out."
+      "Windows no longer borrows the dock: the taskbar is the panel itself, start at the left, the running-apps widget in the middle, tray, battery, clock and system controls at the right, full width and squared off. The dock version of it was drawing a full-width strip whose contents did not behave like a taskbar."
     ]
   },
   {
