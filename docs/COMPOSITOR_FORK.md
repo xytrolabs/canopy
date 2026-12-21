@@ -134,7 +134,7 @@ compositor that needs rebranding.
    | `~/.config/umbriel/config.toml` | `~/.config/canopy/compositor.toml` |
    | `UMBRIEL_SOCKET` | `CANOPY_SOCKET` (also read by the shell backend) |
    | `umbriel.service`, `data/*.desktop` | `canopywc.service`, session entry |
-   | `xdg-desktop-portal-umbriel` | stays upstream for now (portal fork is separate work) |
+   | `xdg-desktop-portal-umbriel` | not forked: Mahogany implements `wlr-screencopy-unstable-v1` and `xdg-output`, which is exactly what `xdg-desktop-portal-wlr` drives (`compositor/src/server/server.cpp`, the two `*_create` calls). `config/xdg-desktop-portal/canopy-portals.conf` names that backend for Screenshot and ScreenCast, so the choice does not rest on `XDG_CURRENT_DESKTOP=Canopy` happening to appear in the wlr portal's `UseIn=` list. Same protocols as `grim`, which the screenshot key already falls back to. |
    | logo, cheat-sheet strings, docs links | Canopy mark and voice |
 
 3. **Two build systems in one repo** (meson for both, so this is cheap).
