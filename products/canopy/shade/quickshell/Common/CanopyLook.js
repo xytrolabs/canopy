@@ -74,67 +74,24 @@ var PRESETS = [
     {
         "id": "windows",
         "name": "Windows",
-        "summary": "One taskbar across the bottom that is the whole interface: the start button and the running apps in the middle, tray, battery and clock at the right. No panel above it, no floating dock.",
+        "summary": "One taskbar along the bottom edge that is the whole interface: the start button at the left, every running app in the middle, tray, battery, clock and system controls at the right. No panel above it, no floating dock.",
         "bar": {
-            "enabled": false
-        },
-        "dock": {
             "enabled": true,
             "position": 1,
-            "mode": "taskbar",
-            "taskbarAlign": "center",
-            "sectionIslands": false,
-            "groupByApp": true,
-            "separatePinnedAndRunningApps": false,
-            "margin": 0,
-            "spacing": 6,
-            "itemSpacing": 6,
+            "barInsetPadding": 0,
+            "squareCorners": true,
+            "attachToScreenEdge": true,
+            "innerPadding": 3,
             "bottomGap": 0,
-            "autoHide": false,
-            "launcherEnabled": true,
-            "widgets": [
-                {
-                    "id": "windows_launcher",
-                    "widgetId": "dockLauncher",
-                    "enabled": true
-                },
-                {
-                    "id": "windows_apps",
-                    "widgetId": "appsDock",
-                    "enabled": true,
-                    "runningAppsCurrentWorkspace": true
-                },
-                {
-                    "id": "windows_trash",
-                    "widgetId": "dockTrash",
-                    "enabled": false
-                },
-                {
-                    "id": "windows_separator",
-                    "widgetId": "separator",
-                    "enabled": true
-                },
-                {
-                    "id": "windows_tray",
-                    "widgetId": "systemTray",
-                    "enabled": true
-                },
-                {
-                    "id": "windows_battery",
-                    "widgetId": "battery",
-                    "enabled": true
-                },
-                {
-                    "id": "windows_clock",
-                    "widgetId": "clock",
-                    "enabled": true
-                },
-                {
-                    "id": "windows_control",
-                    "widgetId": "controlCenterButton",
-                    "enabled": true
-                }
-            ]
+            "barLengthMode": "full",
+            "spacing": 4,
+            "widgetStyle": "pills",
+            "leftWidgets": ["launcherButton"],
+            "centerWidgets": ["runningApps"],
+            "rightWidgets": ["systemTray", "battery", "clock", "controlCenterButton"]
+        },
+        "dock": {
+            "enabled": false
         }
     },
     {

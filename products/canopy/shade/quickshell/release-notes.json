@@ -1,5 +1,15 @@
 [
   {
+    "version": "2026.12.30",
+    "codename": "Helium",
+    "summary": "The Windows layout is a real taskbar again - one panel along the bottom with every running app in it - and the umbrella artwork is out of the icon.",
+    "counts": { "fixes": 2 },
+    "highlights": [
+      "Windows no longer borrows the dock: the taskbar is the panel itself, start at the left, the running-apps widget in the middle, tray, battery, clock and system controls at the right, full width and squared off. The dock version of it was drawing a full-width strip whose contents did not behave like a taskbar.",
+      "The icon this build ships is canopy.png again. The previous release took a stray file that had been dropped in the checkout and copied it over every copy of the icon; that artwork is an umbrella, not the mark, and it is out."
+    ]
+  },
+  {
     "version": "2026.12.29",
     "codename": "Helium",
     "summary": "The desktop draws the current Canopy icon everywhere - session entry, launcher, About, task manager, search and its own notifications - instead of the older artwork.",
