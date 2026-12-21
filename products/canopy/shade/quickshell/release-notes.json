@@ -1,5 +1,15 @@
 [
   {
+    "version": "2026.12.32",
+    "codename": "Helium",
+    "summary": "A new install arrives with working portals - screenshots included - and Canopy's own apps show their icon instead of a blank square.",
+    "counts": { "fixes": 2 },
+    "highlights": [
+      "The portal stack is a required dependency now, not an optional one, and the desktop's portal configuration ships in the payload and is installed where xdg-desktop-portal looks for it. Without both halves a fresh install had no portal at all, so every screenshot and screen recording request failed - and a screenshot button that does nothing reads as a broken shortcut. A root install installs them; a user install prints the single command that does.",
+      "Canopy's own entries in the launcher, the task manager and the search results draw the real icon file. They went through a generated SVG wrapper, and a bitmap wrapped in an SVG is something the SVG renderer is not obliged to draw - so those entries came up blank. The wrapper is gone."
+    ]
+  },
+  {
     "version": "2026.12.31",
     "codename": "Helium",
     "summary": "The red Canopy icon is the one every path uses again - app and session icon, launcher, About, task manager, search - and the Windows layout keeps the taskbar it got last time.",

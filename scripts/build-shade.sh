@@ -98,7 +98,21 @@ install -m644 "$SHADE/compositor.toml" "$STAGE/share/canopy/compositor.toml"
 # a later release reaches people who installed before it did. It never rewrites a
 # bind that is already there.
 install -m755 "$PROJECT_DIR/scripts/merge-keybinds.py" "$STAGE/share/canopy/merge-keybinds.py"
-
+# The desktop's portal configuration. It names the wlr backend for Screenshot and
+# ScreenCast (the only one that hands a portal session the whole desktop) and the GTK
+# backend for the file chooser and everything else. Without it a fresh install falls
+# back to whichever portal happens to be installed, which on a wlr desktop is the GTK
+# one: screenshots then fail, and the failure looks like the screenshot key is broken.
+#
+# It is installed next to the other XDG data rather than under the runtime, because
+# xdg-desktop-portal reads it from XDG_DATA_DIRS - and the file name has to match
+# XDG_CURRENT_DESKTOP, which the session sets to the product label.
+if [ -f "$PROJECT_DIR/config/xdg-desktop-portal/canopy-portals.conf" ]; then
+    install -Dm644 "$PROJECT_DIR/config/xdg-desktop-portal/canopy-portals.conf" \
+        "$STAGE/share/xdg-desktop-portal/canopy-portals.conf"
+    install -Dm644 "$PROJECT_DIR/config/xdg-desktop-portal/canopy-portals.conf" \
+        "$STAGE/share/xdg-desktop-portal/Canopy-portals.conf"
+fi
 # What this package needs from the host, shipped with the payload rather than
 # declared in xpkg.json. xpkg's `deps` names other xpkg packages and aborts on a
 # name the repository does not carry, so distribution packages cannot go there;
@@ -451,6 +465,26 @@ if [ -x "$root/share/canopy/scripts/install-icon.sh" ]; then
     fi
 fi
 
+# The desktop's portal configuration, where xdg-desktop-portal looks for it: next to
+# the other XDG data, under the name XDG_CURRENT_DESKTOP carries. Two spellings,
+# because the portal matches the desktop name exactly and the session sets
+# "Canopy", while every hand-written path in this project uses the lower-case one.
+if [ -f "$root/share/xdg-desktop-portal/canopy-portals.conf" ]; then
+    if [ "$(id -u)" -eq 0 ]; then
+        _pdir="${XDG_DATA_DIRS%%:*}"
+        [ -n "$_pdir" ] || _pdir=/usr/local/share
+        mkdir -p "$_pdir/xdg-desktop-portal"
+        install -m644 "$root/share/xdg-desktop-portal/canopy-portals.conf" "$_pdir/xdg-desktop-portal/Canopy-portals.conf"
+        install -m644 "$root/share/xdg-desktop-portal/canopy-portals.conf" "$_pdir/xdg-desktop-portal/canopy-portals.conf"
+    else
+        _pdir="${XDG_DATA_HOME:-$HOME/.local/share}"
+        mkdir -p "$_pdir/xdg-desktop-portal"
+        install -m644 "$root/share/xdg-desktop-portal/canopy-portals.conf" "$_pdir/xdg-desktop-portal/Canopy-portals.conf"
+        install -m644 "$root/share/xdg-desktop-portal/canopy-portals.conf" "$_pdir/xdg-desktop-portal/canopy-portals.conf"
+    fi
+    say "   portal configuration: screenshot and screencast go to the wlr backend"
+fi
+
 # Keybind defaults. canopywc reads ~/.config/canopywc/config.toml, and an
 # install with no binds is a desktop you cannot drive: seed the shipped file
 # once, and never replace a config that already exists.
@@ -525,6 +559,24 @@ if [ -f "$root/share/canopy/host-deps/canopy-host-deps" ]; then
                 # shellcheck disable=SC2086
                 $_dep_cmd $_dep_pkgs || say "   (some packages could not be installed; Canopy itself is installed)"
             fi
+        fi
+    elif [ -f "$root/share/canopy/host-deps/lib-distro.sh" ]; then
+        # A user install cannot run the package manager, and "one and done" means the
+        # one thing left to do is printed as a single copyable command rather than
+        # discovered later as a screenshot button that does nothing.
+        _dep_pkgs="$(sh "$root/share/canopy/host-deps/canopy-host-deps" --json 2>/dev/null | sed -n 's/.*"packages":"\([^"]*\)".*/\1/p')"
+        # shellcheck disable=SC1090
+        . "$root/share/canopy/host-deps/lib-distro.sh"
+        _dep_pkgs="$_dep_pkgs $(canopy_runtime_pkgs)"
+        _dep_pkgs="$(printf '%s\n' $_dep_pkgs | sort -u | tr '\n' ' ')"
+        _dep_cmd="$(canopy_install_cmd)"
+        if [ -n "$(printf '%s' "$_dep_pkgs" | tr -d ' ')" ] && [ -n "$_dep_cmd" ]; then
+            say ""
+            say "   One more command, with your permission:"
+            case "$_dep_cmd" in
+                *"sudo"*) say "     $_dep_cmd $_dep_pkgs" ;;
+                *) say "     sudo $_dep_cmd $_dep_pkgs" ;;
+            esac
         fi
     fi
 fi

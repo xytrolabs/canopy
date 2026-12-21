@@ -187,7 +187,11 @@ Singleton {
         });
     }
 
-    readonly property string canopyLogoPath: Qt.resolvedUrl("../assets/canopylogo2.svg")
+    // Canopy's own apps draw the real icon file. The corner-badged scheme originally
+    // required a vector, so this pointed at an SVG that wrapped the PNG; a wrapped
+    // bitmap is a thing Qt's SVG renderer is not obliged to draw, and when it did not
+    // the shell's own entries in the launcher and the task manager came up blank.
+    readonly property string canopyLogoPath: Qt.resolvedUrl("../assets/canopylogo.png")
 
     readonly property var builtInPlugins: ({
             "canopy_settings": {

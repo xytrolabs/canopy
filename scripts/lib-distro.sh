@@ -186,14 +186,17 @@ canopy_pkgs() {
             # Arch has no theme to resolve them against. They then fall back to
             # placeholder glyphs that are a different size than the slot, which is what
             # "the dock icons are not aligned" looks like on a fresh install.
-            printf '%s\n' "seatd libdrm mesa adwaita-icon-theme hicolor-icon-theme" ;;
+            #
+            # The portal stack is required, not optional: without it every screenshot
+            # and screen recording request from an application fails, and the file
+            # chooser in a sandboxed app has nowhere to land. xdg-utils is here because
+            # the shell opens files and folders through xdg-open by name.
+            printf '%s\n' "seatd libdrm mesa adwaita-icon-theme hicolor-icon-theme xdg-utils xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk" ;;
         arch:optional)
-            # xdg-utils: Mod+E opens the file manager through xdg-open, and a bare Arch
-            # does not ship it. foot: Mod+Return falls back through alacritty/kitty to a
-            # terminal that is actually in the repositories, and a desktop whose "open a
-            # terminal" key does nothing reads as broken keybinds rather than as a
-            # missing package.
-            printf '%s\n' "xdg-utils foot xorg-xwayland pipewire wireplumber networkmanager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk" ;;
+            # foot: Mod+Return falls back through alacritty/kitty to a terminal that is
+            # actually in the repositories, and a desktop whose "open a terminal" key
+            # does nothing reads as broken keybinds rather than as a missing package.
+            printf '%s\n' "foot xorg-xwayland pipewire wireplumber networkmanager bluez upower polkit polkit-gnome" ;;
         arch:shade)
             # Empty: the QML engine and its Qt6 runtime travel in the payload. It
             # used to name `quickshell`, which is packaged on Arch and nowhere
@@ -208,9 +211,9 @@ canopy_pkgs() {
 
         # -------------------------------------------------------------- fedora
         fedora:required)
-            printf '%s\n' "seatd libdrm mesa-libgbm mesa-libEGL mesa-dri-drivers adwaita-icon-theme hicolor-icon-theme" ;;
+            printf '%s\n' "seatd libdrm mesa-libgbm mesa-libEGL mesa-dri-drivers adwaita-icon-theme hicolor-icon-theme xdg-utils xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         fedora:optional)
-            printf '%s\n' "xdg-utils foot xorg-x11-server-Xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+            printf '%s\n' "foot xorg-x11-server-Xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome" ;;
         # Not packaged for Fedora; the caller prints the build-from-source hint.
         fedora:shade)
             printf '\n' ;;
@@ -224,14 +227,14 @@ canopy_pkgs() {
         debian:required)
             # libgl1-mesa-dri is the actual GL driver. Without it libEGL loads and
             # then finds no driver, which looks exactly like a broken compositor.
-            printf '%s\n' "seatd libdrm2 libgbm1 libegl1 libgl1-mesa-dri adwaita-icon-theme hicolor-icon-theme" ;;
+            printf '%s\n' "seatd libdrm2 libgbm1 libegl1 libgl1-mesa-dri adwaita-icon-theme hicolor-icon-theme xdg-utils xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         debian:optional)
             # polkit-gnome does not exist in Debian. The agent was
             # policykit-1-gnome until bullseye and is gone since; lxpolkit is the
             # one that is actually in the archive, and it is a polkit agent like
             # any other. Naming the Arch package here is what made a Debian
             # install fail with "Unable to locate package polkit-gnome".
-            printf '%s\n' "xdg-utils foot xwayland pipewire wireplumber network-manager bluez upower polkitd lxpolkit xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+            printf '%s\n' "foot xwayland pipewire wireplumber network-manager bluez upower polkitd lxpolkit" ;;
         # Not packaged for Debian or Ubuntu; the caller prints the build hint.
         debian:shade)
             printf '\n' ;;
@@ -244,9 +247,9 @@ canopy_pkgs() {
         suse:required)
             # openSUSE has renamed the Mesa driver package more than once; both
             # spellings are listed and the filter keeps whichever exists.
-            printf '%s\n' "seatd libdrm2 libgbm1 Mesa-libEGL1 Mesa-dri-drivers Mesa-dri adwaita-icon-theme hicolor-icon-theme" ;;
+            printf '%s\n' "seatd libdrm2 libgbm1 Mesa-libEGL1 Mesa-dri-drivers Mesa-dri adwaita-icon-theme hicolor-icon-theme xdg-utils xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
         suse:optional)
-            printf '%s\n' "xdg-utils foot xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr" ;;
+            printf '%s\n' "foot xwayland pipewire wireplumber NetworkManager bluez upower polkit polkit-gnome" ;;
         # Not packaged for openSUSE; the caller prints the build hint.
         suse:shade)
             printf '\n' ;;
@@ -415,6 +418,9 @@ canopy_host_deps() {
         "recommended|upower|upower|upower|upower|upower|battery state" \
         "recommended|pkexec|polkit|polkit|lxpolkit,polkit-1-auth-agent,policykit-1-gnome|polkit|administrator prompts from the desktop" \
         "recommended|foot|foot|foot|foot|foot|a terminal for Mod+Return; any terminal already installed wins" \
+        "required|xdg-desktop-portal|xdg-desktop-portal|xdg-desktop-portal|xdg-desktop-portal|xdg-desktop-portal|every screenshot, screen recording and file dialog a sandboxed application asks for" \
+        "required|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|the compositor side of those portals; without it screenshots fail" \
+        "recommended|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|the file chooser, OpenURI and settings portals that need no compositor support" \
         "required|update-desktop-database|desktop-file-utils|desktop-file-utils|desktop-file-utils|desktop-file-utils|the dock, launcher and file dialogs read the application database it builds"
 }
 
