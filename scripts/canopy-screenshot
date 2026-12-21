@@ -1,31 +1,75 @@
 #!/bin/sh
 # canopy-screenshot — capture with Canopy's own screenshot stack.
 #
-#   canopy-screenshot area|screen|window|annotate [options]
+#   canopy-screenshot [area|screen|window|pick|last] [options]
 #
-# The shell owns capture (ext-image-copy-capture / wlr-screencopy), so it is
-# preferred. When the shell is not running - or a compositor lacks the protocol -
-# this falls back to grim/slurp so the key still does something useful.
+# Options:
+#   --clipboard       put the capture on the clipboard and write no file
+#   --file            write the file and leave the clipboard alone
+#   --both            write the file and copy it (the default)
+#   --delay N         wait N seconds before the output is frozen
+#   --output NAME     capture that output instead of the focused one
+#
+# The shell owns capture (a frozen ScreencopyView on an overlay surface), so it is
+# preferred: it is the only path that returns region selection, window picking and a
+# repeat of the last region without an external selector. When the shell is not
+# running - or a compositor lacks the protocol - this falls back to grim/slurp so the
+# key still does something useful.
 set -eu
 
-MODE="${1:-area}"
-shift 2>/dev/null || true
+MODE="area"
+DEST="both"
+DELAY=0
+OUTPUT=""
+
+# The mode is the one bare word; options may come in either order, and the two that
+# take a value are read by looking at the preceding word.
+for arg in "$@"; do
+    case "$arg" in
+        area|region|annotate|screen|full|fullscreen|window|pick|last) MODE="$arg" ;;
+        --clipboard|--no-file) DEST="clipboard" ;;
+        --file|--no-clipboard) DEST="file" ;;
+        --both) DEST="both" ;;
+        --pick) MODE="pick" ;;
+        --last) MODE="last" ;;
+        --delay=*) DELAY="${arg#--delay=}" ;;
+        --output=*) OUTPUT="${arg#--output=}" ;;
+    esac
+done
+_prev=""
+for arg in "$@"; do
+    case "$_prev" in
+        --delay) DELAY="$arg" ;;
+        --output) OUTPUT="$arg" ;;
+    esac
+    _prev="$arg"
+done
 
 screen_dir() { printf '%s\n' "${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"; }
 
 # Shade answers `qs ipc call capture …` and does the capture itself (a frozen
-# ScreencopyView on an overlay surface), so nothing external is needed. This is
-# tried first: it is Canopy's own stack, and the only path that returns region
-# selection without slurp.
+# ScreencopyView on an overlay surface), so nothing external is needed. One request
+# carries the mode, where the pixels go, how long to wait and which output, which is
+# why the shell exposes a single `request` door.
+#
+# Exit 2 means "a capture is already running", which is not an error.
 save_via_shade() {
     _mode="region"
     case "$MODE" in
         screen|full|fullscreen) _mode="fullscreen" ;;
         window) _mode="window" ;;
+        pick) _mode="pick" ;;
+        last) _mode="last" ;;
         area|region|annotate) _mode="region" ;;
     esac
-    _reply="$(qs ipc call capture "$_mode" 2>/dev/null)" || return 1
+    _shade_mode="$_mode"
+    case "$MODE" in
+        screen|full|fullscreen) _shade_mode="screen" ;;
+        area|region|annotate) _shade_mode="area" ;;
+    esac
+    _reply="$(qs ipc call capture request "$_shade_mode" "$DEST" "$DELAY" "$OUTPUT" 2>/dev/null)" || return 1
     case "$_reply" in
+        *SCREENSHOT_BUSY*) return 2 ;;
         *SCREENSHOT*) return 0 ;;
     esac
     return 1
@@ -46,21 +90,38 @@ save_via_shell() {
 save_via_grim() {
     _dir="$(screen_dir)"
     mkdir -p "$_dir"
-    _file="$_dir/$(date +%Y-%m-%d_%H-%M-%S).png"
+    _file="$_dir/canopy-$(date +%Y-%m-%d_%H-%M-%S).png"
+
+    if [ "${DELAY:-0}" -gt 0 ] 2>/dev/null; then
+        sleep "$DELAY"
+    fi
+
     case "$MODE" in
         screen|full|fullscreen)
-            grim "$_file" ;;
-        window)
-            # No toplevel capture without the protocol; fall back to the output.
-            grim "$_file" ;;
+            if [ -n "$OUTPUT" ]; then grim -o "$OUTPUT" "$_file"; else grim "$_file"; fi ;;
         *)
             _geom="$(slurp)" || exit 0
             grim -g "$_geom" "$_file" ;;
     esac
+
+    case "$DEST" in
+        clipboard)
+            if command -v wl-copy >/dev/null 2>&1; then
+                wl-copy --type image/png <"$_file"
+                rm -f "$_file"
+                printf '%s\n' "copied to the clipboard"
+                return 0
+            fi ;;
+        both)
+            command -v wl-copy >/dev/null 2>&1 && wl-copy --type image/png <"$_file" || true ;;
+    esac
     printf '%s\n' "$_file"
 }
 
-if save_via_shade; then
+save_via_shade && exit 0
+_shade_status=$?
+if [ "$_shade_status" -eq 2 ]; then
+    printf 'canopy-screenshot: a capture is already running\n' >&2
     exit 0
 fi
 

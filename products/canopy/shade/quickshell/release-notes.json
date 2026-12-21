@@ -1,5 +1,17 @@
 [
   {
+    "version": "2026.12.33",
+    "codename": "Helium",
+    "summary": "The screenshot tool grows up: click the window you want, repeat the last region, capture to the clipboard and write nothing, wait for a menu to open, or name the output.",
+    "counts": { "features": 4 },
+    "highlights": [
+      "Mod+Shift+Print picks a window: every window is outlined on the frozen screen and the one under the pointer is captured on click. It used to capture whichever window happened to have focus, which meant focusing the window you wanted and losing the one you had.",
+      "A capture can go straight to the clipboard without leaving a file behind (Ctrl+Print for an area, Ctrl+Shift+Print for the whole output), or to a file without touching the clipboard. Ctrl+Print is the one most screenshots are actually for.",
+      "capture --delay N waits before the output is frozen, so a menu, a tooltip or a hover state that only exists while something is held down is in the picture.",
+      "The region taken last can be taken again with canopy-screenshot last, and --output NAME captures a specific monitor instead of the focused one. Every chord now goes through canopy-screenshot, so the key and the command line are the same tool."
+    ]
+  },
+  {
     "version": "2026.12.32",
     "codename": "Helium",
     "summary": "A new install arrives with working portals - screenshots included - and Canopy's own apps show their icon instead of a blank square.",

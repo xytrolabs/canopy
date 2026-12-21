@@ -31,7 +31,7 @@ Variants {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "canopy:screenshot"
-        WlrLayershell.keyboardFocus: capturingHere && ScreenshotService.mode === "area" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: capturingHere && (ScreenshotService.mode === "area" || ScreenshotService.mode === "pick") ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         anchors.top: true
         anchors.left: true
         implicitWidth: overlay.modelData?.width ?? 0
@@ -67,8 +67,27 @@ Variants {
         // pixels are shown at full brightness.
         Rectangle {
             anchors.fill: parent
-            visible: overlay.capturingHere && ScreenshotService.mode === "area"
+            visible: overlay.capturingHere && (ScreenshotService.mode === "area" || ScreenshotService.mode === "pick")
             color: "#66000000"
+        }
+
+        // ── window picking ────────────────────────────────────────────────────
+        // Every window gets an outline and the one under the pointer is filled, so
+        // "capture that window" does not mean "focus the window you want first".
+        Repeater {
+            model: overlay.capturingHere && ScreenshotService.mode === "pick" ? ScreenshotService.pickableWindows() : []
+
+            delegate: Rectangle {
+                required property var modelData
+                readonly property bool hovered: ScreenshotService.hoveredWindow === modelData.index
+                x: modelData.x
+                y: modelData.y
+                width: modelData.width
+                height: modelData.height
+                color: hovered ? Theme.withAlpha(Theme.primary, 0.22) : "transparent"
+                border.width: hovered ? 2 : 1
+                border.color: hovered ? Theme.primary : Theme.withAlpha(Theme.surfaceText, 0.45)
+            }
         }
 
         Rectangle {
@@ -96,7 +115,7 @@ Variants {
             Text {
                 id: hint
                 anchors.centerIn: parent
-                text: I18n.tr("Drag to select an area — Esc to cancel")
+                text: ScreenshotService.mode === "pick" ? I18n.tr("Click a window to capture it — Esc to cancel") : I18n.tr("Drag to select an area — Esc to cancel")
                 color: Theme.surfaceText
                 font.pixelSize: Theme.fontSizeSmall
             }
@@ -138,9 +157,34 @@ Variants {
             Keys.onEscapePressed: ScreenshotService.cancel()
         }
 
+        // In pick mode the pointer chooses a window instead of drawing a rectangle.
         Item {
             anchors.fill: parent
-            focus: overlay.capturingHere && ScreenshotService.mode === "area"
+            visible: overlay.capturingHere && ScreenshotService.mode === "pick"
+            enabled: overlay.capturingHere && ScreenshotService.mode === "pick"
+
+            HoverHandler {
+                onPointChanged: {
+                    const box = ScreenshotService.windowAt(point.position.x, point.position.y);
+                    ScreenshotService.hoveredWindow = box ? box.index : -1;
+                }
+            }
+
+            TapHandler {
+                acceptedButtons: Qt.LeftButton
+                onTapped: (eventPoint, button) => {
+                    const box = ScreenshotService.windowAt(eventPoint.position.x, eventPoint.position.y);
+                    if (box)
+                        ScreenshotService.chooseWindow(box);
+                    else
+                        ScreenshotService.cancel();
+                }
+            }
+        }
+
+        Item {
+            anchors.fill: parent
+            focus: overlay.capturingHere && (ScreenshotService.mode === "area" || ScreenshotService.mode === "pick")
 
             Keys.onEscapePressed: ScreenshotService.cancel()
             Keys.onReturnPressed: ScreenshotService.cropSelection()
@@ -175,7 +219,7 @@ Variants {
                             ScreenshotService.finish(ScreenshotService.temporaryPath, false);
                             return;
                         }
-                        const path = ScreenshotService.outputPath();
+                        const path = ScreenshotService.cropTargetPath();
                         result.saveToFile(path);
                         ScreenshotService.cropFinished(path);
                     });

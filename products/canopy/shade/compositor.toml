@@ -298,8 +298,17 @@ badge = "#7C5CFCFF"
 # Screenshots. The capture backend decides the region: Print marks an area (the
 # shell's own capture when it is up, grim+slurp when it is not), and the shifted
 # chord takes the whole screen without asking.
+#
+# Mod+Print takes the window you have focused; Mod+Shift+Print lets you click the one
+# you want, which is the only way to capture a window without focusing it first.
+# Ctrl+Print copies an area and writes no file, which is what most screenshots are for,
+# and Ctrl+Shift+Print does the same for the whole output.
 "Print" = { action = "spawn canopy-screenshot area", allow_when_locked = true, repeat = false }
 "Shift+Print" = { action = "spawn canopy-screenshot screen", allow_when_locked = true, repeat = false }
+"Mod+Print" = { action = "spawn canopy-screenshot window", repeat = false }
+"Mod+Shift+Print" = { action = "spawn canopy-screenshot pick", repeat = false }
+"Ctrl+Print" = { action = "spawn canopy-screenshot area --clipboard", repeat = false }
+"Ctrl+Shift+Print" = { action = "spawn canopy-screenshot screen --clipboard", repeat = false }
 "Mod+Shift+S" = { action = "spawn canopy-screenshot area", repeat = false }
 
 # Laptop hardware keys that wlroots forwards but nothing was bound to.
