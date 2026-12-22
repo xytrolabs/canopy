@@ -9,14 +9,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"time"
 
 	"github.com/duxlabs-dev/dux-shell/core/internal/config"
 	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
-	"github.com/duxlabs-dev/dux-shell/core/internal/netfetch"
-	"github.com/duxlabs-dev/dux-shell/core/internal/privesc"
 	"github.com/duxlabs-dev/dux-shell/core/internal/version"
 )
 
@@ -670,88 +667,24 @@ func (b *BaseDistribution) WriteHyprlandSessionTarget() error {
 	return nil
 }
 
-// installDMSBinary installs the DMS binary from GitHub releases
-func (b *BaseDistribution) installDMSBinary(ctx context.Context, sudoPassword string, progressChan chan<- InstallProgressMsg) error {
-	b.log("Installing/updating Canopy binary...")
-
-	// Detect architecture
-	arch := runtime.GOARCH
-	switch arch {
-	case "amd64":
-	case "arm64":
-	default:
-		return fmt.Errorf("unsupported architecture for Canopy: %s", arch)
-	}
+// installDMSBinary used to download a gzipped CLI from the upstream project's
+// releases and copy it into /usr/local/bin. Canopy is not distributed that way: a
+// release is the self-extracting payload that owns the shell tree, the compositor and
+// their libraries, and it is upgraded by the package manager or by `canopy-update`.
+//
+// Downloading a binary here replaced this install's runtime with a build from another
+// project - the update path that made the settings updater "pull DMS".
+func (b *BaseDistribution) installDMSBinary(_ context.Context, _ string, progressChan chan<- InstallProgressMsg) error {
+	b.log("Canopy updates through its package or canopy-update")
 
 	progressChan <- InstallProgressMsg{
 		Phase:       PhaseConfiguration,
 		Progress:    0.80,
-		Step:        "Downloading Canopy binary...",
-		IsComplete:  false,
-		CommandInfo: fmt.Sprintf("Downloading canopy-runtime (%s)", arch),
+		Step:        "Canopy updates through its package or canopy-update",
+		IsComplete:  true,
+		CommandInfo: "canopy-update apply",
 	}
 
-	version, err := netfetch.LatestReleaseTag(ctx)
-	if err != nil {
-		return fmt.Errorf("failed to get latest Canopy version: %w", err)
-	}
-
-	homeDir, err := os.UserHomeDir()
-	if err != nil {
-		return fmt.Errorf("failed to get user home directory: %w", err)
-	}
-	tmpDir := filepath.Join(homeDir, ".cache", "duxinstall", "manual-builds")
-	if err := os.MkdirAll(tmpDir, 0o755); err != nil {
-		return fmt.Errorf("failed to create temp directory: %w", err)
-	}
-	defer os.RemoveAll(tmpDir)
-
-	// Download the gzipped binary
-	downloadURL := fmt.Sprintf("https://github.com/duxlabs-dev/dux-shell/releases/download/%s/dms-cli-%s.gz", version, arch)
-	gzPath := filepath.Join(tmpDir, "canopy-runtime.gz")
-
-	if err := netfetch.ToFile(ctx, downloadURL, netfetch.Options{Timeout: 5 * time.Minute}, gzPath); err != nil {
-		return fmt.Errorf("failed to download Canopy binary: %w", err)
-	}
-
-	progressChan <- InstallProgressMsg{
-		Phase:       PhaseConfiguration,
-		Progress:    0.85,
-		Step:        "Extracting Canopy binary...",
-		IsComplete:  false,
-		CommandInfo: "gzip -d canopy-runtime.gz",
-	}
-
-	// Extract the binary
-	extractCmd := exec.CommandContext(ctx, "gunzip", gzPath)
-	if err := extractCmd.Run(); err != nil {
-		return fmt.Errorf("failed to extract Canopy binary: %w", err)
-	}
-
-	binaryPath := filepath.Join(tmpDir, strings.TrimSuffix(filepath.Base(gzPath), ".gz"))
-
-	// Make it executable
-	chmodCmd := exec.CommandContext(ctx, "chmod", "+x", binaryPath)
-	if err := chmodCmd.Run(); err != nil {
-		return fmt.Errorf("failed to make Canopy binary executable: %w", err)
-	}
-
-	progressChan <- InstallProgressMsg{
-		Phase:       PhaseConfiguration,
-		Progress:    0.88,
-		Step:        "Installing Canopy to /usr/local/bin...",
-		IsComplete:  false,
-		NeedsSudo:   true,
-		CommandInfo: "sudo cp canopy-runtime /usr/local/bin/",
-	}
-
-	// Install to /usr/local/bin
-	installCmd := privesc.ExecCommand(ctx, sudoPassword,
-		fmt.Sprintf("cp %s /usr/local/bin/canopy-runtime", binaryPath))
-	if err := installCmd.Run(); err != nil {
-		return fmt.Errorf("failed to install Canopy binary: %w", err)
-	}
-
-	b.log("Canopy binary installed successfully")
-	return nil
+	return fmt.Errorf("Canopy is installed as a release payload, not a single binary: update it with `canopy-update apply` (or your package manager)")
 }
+

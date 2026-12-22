@@ -442,117 +442,24 @@ func (m *ManualPackageInstaller) installMatugen(ctx context.Context, sudoPasswor
 }
 
 func (m *ManualPackageInstaller) installDankMaterialShell(ctx context.Context, variant deps.PackageVariant, sudoPassword string, progressChan chan<- InstallProgressMsg) error {
-	m.log("Installing Canopy (Canopy)...")
-
-	if err := m.installDMSBinary(ctx, sudoPassword, progressChan); err != nil {
-		m.logError("Failed to install Canopy binary", err)
-	}
-
-	dmsPath := filepath.Join(os.Getenv("HOME"), ".config/quickshell/canopy")
-
-	if _, err := os.Stat(dmsPath); os.IsNotExist(err) {
-		progressChan <- InstallProgressMsg{
-			Phase:       PhaseSystemPackages,
-			Progress:    0.90,
-			Step:        "Cloning Canopy...",
-			IsComplete:  false,
-			CommandInfo: "git clone --recurse-submodules https://github.com/duxlabs-dev/dux-shell.git",
-		}
-
-		configDir := filepath.Dir(dmsPath)
-		if err := os.MkdirAll(configDir, 0o755); err != nil {
-			return fmt.Errorf("failed to create quickshell config directory: %w", err)
-		}
-
-		cloneCmd := exec.CommandContext(ctx, "git", "clone", "--recurse-submodules",
-			"https://github.com/duxlabs-dev/dux-shell.git", dmsPath)
-		if err := cloneCmd.Run(); err != nil {
-			return fmt.Errorf("failed to clone Canopy: %w", err)
-		}
-
-		if forceDMSGit || variant == deps.VariantGit {
-			m.log("Using git variant (master branch)")
-			return nil
-		}
-
-		tagCmd := exec.CommandContext(ctx, "git", "-C", dmsPath, "describe", "--tags", "--abbrev=0", "origin/master")
-		tagOutput, err := tagCmd.Output()
-		if err != nil {
-			m.log("Using default branch (no tags found)")
-			return nil
-		}
-
-		latestTag := strings.TrimSpace(string(tagOutput))
-		checkoutCmd := exec.CommandContext(ctx, "git", "-C", dmsPath, "checkout", latestTag)
-		if err := checkoutCmd.Run(); err != nil {
-			m.logError(fmt.Sprintf("Failed to checkout tag %s", latestTag), err)
-			return nil
-		}
-
-		m.syncDMSSubmodules(ctx, dmsPath)
-
-		m.log(fmt.Sprintf("Checked out latest tag: %s", latestTag))
-		m.log("Canopy cloned successfully")
-		return nil
-	}
+	// This used to download the upstream project's CLI and then git clone the upstream
+	// shell into ~/.config/quickshell/canopy. Neither is Canopy: a release is one
+	// self-extracting payload that carries the shell, the compositor and their
+	// libraries, and it installs or upgrades itself. Cloning another project over this
+	// one is how the installer came to pull DMS.
+	_ = variant
+	_ = sudoPassword
+	m.log("Canopy installs from its release payload")
 
 	progressChan <- InstallProgressMsg{
 		Phase:       PhaseSystemPackages,
-		Progress:    0.90,
-		Step:        "Updating Canopy...",
-		IsComplete:  false,
-		CommandInfo: "Updating ~/.config/quickshell/canopy",
+		Progress:    1.0,
+		Step:        "Canopy installs and updates from its release payload",
+		IsComplete:  true,
+		CommandInfo: "canopy-update apply",
 	}
 
-	fetchCmd := exec.CommandContext(ctx, "git", "-C", dmsPath, "fetch", "origin", "--tags", "--force")
-	if err := fetchCmd.Run(); err != nil {
-		m.logError("Failed to fetch updates", err)
-		return nil
-	}
-
-	if forceDMSGit || variant == deps.VariantGit {
-		branchCmd := exec.CommandContext(ctx, "git", "-C", dmsPath, "rev-parse", "--abbrev-ref", "HEAD")
-		branchOutput, err := branchCmd.Output()
-		if err != nil {
-			m.logError("Failed to get current branch", err)
-			return nil
-		}
-
-		branch := strings.TrimSpace(string(branchOutput))
-		if branch == "" {
-			branch = "master"
-		}
-
-		pullCmd := exec.CommandContext(ctx, "git", "-C", dmsPath, "pull", "origin", branch)
-		if err := pullCmd.Run(); err != nil {
-			m.logError("Failed to pull updates", err)
-			return nil
-		}
-
-		m.syncDMSSubmodules(ctx, dmsPath)
-
-		m.log("Canopy updated successfully (git variant)")
-		return nil
-	}
-
-	latestTagCmd := exec.CommandContext(ctx, "git", "-C", dmsPath, "describe", "--tags", "--abbrev=0", "origin/master")
-	tagOutput, err := latestTagCmd.Output()
-	if err != nil {
-		m.logError("Failed to get latest tag", err)
-		return nil
-	}
-
-	latestTag := strings.TrimSpace(string(tagOutput))
-	checkoutCmd := exec.CommandContext(ctx, "git", "-C", dmsPath, "checkout", latestTag)
-	if err := checkoutCmd.Run(); err != nil {
-		m.logError(fmt.Sprintf("Failed to checkout tag %s", latestTag), err)
-		return nil
-	}
-
-	m.syncDMSSubmodules(ctx, dmsPath)
-
-	m.log(fmt.Sprintf("Updated to tag: %s", latestTag))
-	return nil
+	return fmt.Errorf("Canopy is not a git checkout of another project: install or update it with `canopy-update apply`, or with your package manager")
 }
 
 func (m *ManualPackageInstaller) syncDMSSubmodules(ctx context.Context, dmsPath string) {

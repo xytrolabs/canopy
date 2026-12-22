@@ -128,16 +128,18 @@ func updateArchLinux() error {
 
 	var packageName string
 	var isAUR bool
-	// AUR name first: pacman -Q matches provides, and dux-shell-git provides dux-shell.
-	if isArchPackageInstalled("dux-shell-git") {
-		packageName = "dux-shell-git"
+	// Canopy's own packages. These used to be the upstream project's names, so an
+	// installed Canopy was never found and every update fell through to the git path -
+	// which cloned the upstream shell over this one.
+	if isArchPackageInstalled("canopy-git") {
+		packageName = "canopy-git"
 		isAUR = true
-	} else if isArchPackageInstalled("dux-shell") {
-		packageName = "dux-shell"
+	} else if isArchPackageInstalled("canopy") {
+		packageName = "canopy"
 	} else {
-		fmt.Println("Info: No dux-shell package found.")
-		fmt.Println("Info: Falling back to git-based update method...")
-		return updateOtherDistros()
+		fmt.Println("Info: No canopy package found; this install came from a release payload.")
+		fmt.Println("Info: run `canopy-update apply` to update it.")
+		return errdefs.ErrNoUpdateNeeded
 	}
 
 	if !isAUR {
@@ -189,6 +191,16 @@ func updateArchLinux() error {
 }
 
 func updateOtherDistros() error {
+	// Every path below this line was written for a different install model: it
+	// downloads a gzipped CLI from the upstream project's releases and then git-clones
+	// the upstream shell into ~/.config/quickshell/canopy. Canopy is neither - a release
+	// is one self-extracting payload that carries the shell, the compositor and their
+	// libraries, and it upgrades itself.
+	//
+	// It is left in place rather than deleted so the helpers it calls keep compiling;
+	// nothing reaches it.
+	return fmt.Errorf("Canopy updates through its release payload: run `canopy-update apply`, or update the package with your package manager")
+
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return fmt.Errorf("failed to get user home directory: %w", err)

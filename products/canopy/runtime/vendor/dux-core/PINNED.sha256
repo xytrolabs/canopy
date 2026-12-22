@@ -16,7 +16,7 @@ f046a1db4e11631a9ceca6daa6b9995e6fdc2926ce16aeb6da8543419a9ae4a4  ./cmd/dms/comm
 4424e8475d4877b0171bfab3d49f2710b0273fb2b1b1ab7d958c725a3f40bcc4  ./cmd/dms/commands_doctor_test.go
 9125f73a699ec9973fba34bd5486f0c837091f42e9043c3621ee817c7d5ea757  ./cmd/dms/commands_download.go
 2d859198815c5abd257e584f76e7c02c5c356c80a0572eede1854f0a7c2e3bfe  ./cmd/dms/commands_dpms.go
-fa05639938f29c0b85ef560f67af03dd04f15db60acb3ac8a34057b0b6128f0d  ./cmd/dms/commands_features.go
+35d8fd239b60f87eaf460798ad4d8838823c6640e780c8373001ebff2ab994a1  ./cmd/dms/commands_features.go
 2d58a83d0e94a276d0263fbdce5a4ccc0e06dffc490e34b3bdb13780e34b1a33  ./cmd/dms/commands_greeter.go
 740c0156c34c9610300e508d1c289f7bd3e8fc4a61438a6859a78abbbc9a93e3  ./cmd/dms/commands_icc.go
 b304ddba14535d6573c6ffed6dacde101ce4da6867c8237758e1fac16d2d5276  ./cmd/dms/commands_keybinds.go
@@ -103,7 +103,7 @@ c0ea8260b8847b554800d34069d0b48e18a48cd5a5d25c30b3eddbf5054a5dd8  ./internal/con
 940990019426eb699b8f92e5816da83a3ee593b7ebf265399caad40256747684  ./internal/config/testpage.go
 d526ee5e313a622a8a32da9487f649cf5a888f8be6a5ff6926860d0afff3e93b  ./internal/deps/detector.go
 95b07076244264602efd96fc938ea1af403de8256f8a4687eb6db84c8c517388  ./internal/distros/arch.go
-929bea946edfc2e5e3cdf777b3b9ea981934819af8e6cc0bf61ed3579f1ac56b  ./internal/distros/base.go
+e796ad187483b8226481f259377ca51a8e3f5ea3ea34b62a1eebcfa9e3224476  ./internal/distros/base.go
 2aefabee1a2d8f94b9694e4fa9474873f9aa4bc76fd2219db15b6e72b19ff0d5  ./internal/distros/base_test.go
 ae4f4d336c5400feb2b63a6b8a34f38d63f46260f02469d58eb02bd499974d75  ./internal/distros/debian.go
 734270ca31019b6566446a3beb1493eec43a0dd129290dde501d6510d0ca9a52  ./internal/distros/debian_obs.go
@@ -115,7 +115,7 @@ a4859fd06416aee8d945b797ecec5cd1bf628192d243bb8dea088b53b236529b  ./internal/dis
 78ce3ba1d53cb275aff2a3883744d94fa91c484815f99ffe2795c9afe155430d  ./internal/distros/immutable.go
 d06bf0cb97bb2aa6fcb69e9fcfa6a861dabad6cee40cc2f001927b8e0f62ac9d  ./internal/distros/immutable_test.go
 911d09ae015cada31429adb63e5a09da7b28ff15e18ef6a47f4286de468d4b9f  ./internal/distros/interface.go
-a3e36aedc1604e2d3ff97263bcbc0d535562c0d6b901924714b3788f1defa041  ./internal/distros/manual_packages.go
+852be2929309317bda5a5c3faed249debfd60a1a712ca1cb059cff1b60f8df62  ./internal/distros/manual_packages.go
 cb011f582bb8e3ed1fb1c9a86a81332db515c5af1f64f189cacb81a1b72a2d75  ./internal/distros/manual_packages_test.go
 5ccd2806297edf261807518b5781455c70ccc6dddc83c9f321fcd18ace6379eb  ./internal/distros/minimal_install.go
 424e62c87a58438847ca5938f345f18abac603f2d80a3b35677341f577eaa204  ./internal/distros/opensuse.go
@@ -255,7 +255,7 @@ cfc858f0bd65de6697fbd354aa71f52a73b45707f9a245c5a2d724d7d596b165  ./internal/moc
 21d53e7fe07f4421ed42563cf5e6ff203ada7479be0b8be515aabb05a23dbdfd  ./internal/mocks/wlcontext/mock_WaylandContext.go
 d472362400711e09630f5c515c43a70b0a7d33a7f06dfb296692b52fdea5bc68  ./internal/netfetch/netfetch.go
 c61bb09eeed6319b7a7475baf5ed6269453abc688b429678bb60d59b2d235a2f  ./internal/netfetch/netfetch_test.go
-a58ea62772deb4108b876b4c5b0c22cbd8ae475607bcef78c0b3661b01b537fa  ./internal/netfetch/release.go
+a6d3f5dab18b5b890bc027ddb69e0b3df2257bccfb919f48f942617a75c11765  ./internal/netfetch/release.go
 0740780776c61eb8d89eb6b886b2b02079dcc797fb7f9e61f4cba88ed30a0cba  ./internal/notify/notify.go
 d32f8c7fa2b7c46f6e5c54a7d95232a289eccd71fd40ea884858cc4bfdc68eaf  ./internal/pam/pam.go
 dd19e0a3e4048640a9e1084abcea58c1ac52d15bdbc5fab72c49761e9543ce39  ./internal/pam/pam_test.go

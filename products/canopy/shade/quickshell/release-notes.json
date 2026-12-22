@@ -1,5 +1,15 @@
 [
   {
+    "version": "2026.12.34",
+    "codename": "Helium",
+    "summary": "The installer puts canopy-update and canopy-screenshot on your PATH, so the screenshot keys work and the updater command exists - and the updater stops reaching for another project.",
+    "counts": { "fixes": 2 },
+    "highlights": [
+      "canopy-update and canopy-screenshot are installed beside the other commands. They were in the payload but never linked onto PATH, so every screenshot chord - which spawns canopy-screenshot by name - was a no-op, and canopy-update was a command that only existed in the source tree.",
+      "The updater no longer pulls another project. Its version check compared Canopy against the upstream shell's releases, its update path downloaded that project's CLI and then cloned its shell over yours, and the command-line update looked for packages called dux-shell. All three now answer for Canopy: the version check reads this project's releases, and updating goes through canopy-update or your package manager instead of a download."
+    ]
+  },
+  {
     "version": "2026.12.33",
     "codename": "Helium",
     "summary": "The screenshot tool grows up: click the window you want, repeat the last region, capture to the clipboard and write nothing, wait for a menu to open, or name the output.",

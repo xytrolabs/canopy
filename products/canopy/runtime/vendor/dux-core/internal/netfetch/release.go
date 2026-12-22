@@ -12,8 +12,12 @@ import (
 )
 
 const (
-	latestReleaseRedirectURL = "https://github.com/duxlabs-dev/dux-shell/releases/latest"
-	latestReleaseAPIURL      = "https://api.github.com/repos/duxlabs-dev/dux-shell/releases/latest"
+	// Canopy's own releases. These pointed at the upstream project this shell forked,
+	// so every version check answered "is there a newer dux-shell?" and the answer was
+	// compared against a Canopy version - which is how the updater came to offer the
+	// other project's releases as Canopy updates.
+	latestReleaseRedirectURL = "https://github.com/xytrolabs/canopy/releases/latest"
+	latestReleaseAPIURL      = "https://api.github.com/repos/xytrolabs/canopy/releases/latest"
 	releaseLookupTimeout     = 10 * time.Second
 )
 

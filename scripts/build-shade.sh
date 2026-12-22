@@ -424,6 +424,16 @@ done
 # must run this build, not a stale one that happened to be written later.
 [ -x "$root/bin/canopy-session" ] && ln -sfn "$root/bin/canopy-session" "$bindir/canopy-shade-session"
 
+# The helper scripts. They live in scripts/ inside the payload, but a keybind spawns
+# them by bare name - `spawn canopy-screenshot area` is what every screenshot chord
+# runs - so they have to be on PATH. They were not, which made every screenshot key a
+# no-op on a payload install, and left `canopy-update` as a command that only existed
+# in the source tree.
+for exe in canopy-screenshot canopy-update canopy-autostart canopy-ipc; do
+    [ -x "$root/scripts/$exe" ] || continue
+    ln -sfn "$root/scripts/$exe" "$bindir/$exe"
+done
+
 # A system install does not remove the user-level install an earlier release left
 # under ~/.local, and ~/.local/bin comes before /usr/local/bin in a login shell's
 # PATH - so every command typed in a terminal still ran the older build. That is the
@@ -438,7 +448,7 @@ if [ "$(id -u)" -eq 0 ]; then
         [ -n "$_home" ] || _home="$(awk -F: -v u="$_user" '$1 == u { print $6 }' /etc/passwd 2>/dev/null)"
         _ubindir="$_home/.local/bin"
         if [ -n "$_home" ] && [ -d "$_ubindir" ]; then
-            for exe in canopywc canopy-shade canopy-runtime canopy-session canopy-ipc canopy-autostart qs quickshell canopy-shade-session; do
+            for exe in canopywc canopy-shade canopy-runtime canopy-session canopy-ipc canopy-autostart canopy-screenshot canopy-update qs quickshell canopy-shade-session; do
                 _link="$_ubindir/$exe"
                 [ -L "$_link" ] || continue
                 case "$(readlink "$_link" 2>/dev/null)" in
