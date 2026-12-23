@@ -96,14 +96,27 @@ materials, spacing, type, voice, and the surfaces that still need work — is
 
 ### From a release
 
+The canonical release is a GitHub release — the installer, `SHA256SUMS`, and the
+`.xpkg`, all attached:
+
+<https://github.com/xytrolabs/canopy/releases/latest>
+
+The project site mirrors the same files, which is what the one-liner below uses:
+
 ```sh
-curl -fsSLO https://xytro.site/canopy/releases/latest
-curl -fsSLO https://xytro.site/canopy/releases/$(cat latest)
-curl -fsSLO https://xytro.site/canopy/releases/SHA256SUMS
+site=https://xytro.site/canopy/releases
+name="$(curl -fsSL "$site/latest")"
+curl -fsSLO "$site/$name"
+curl -fsSLO "$site/SHA256SUMS"
 sha256sum -c SHA256SUMS
-sh canopy-*.run          # user install
-sudo sh canopy-*.run     # system install + Wayland session entry
+sh "$name"            # user install
+sudo sh "$name"       # system install + Wayland session entry
 ```
+
+`canopy-update check` reads both channels and reports whichever is newer; `canopy-update
+apply` installs it. The installer refuses to run on a C library older than the one the
+payload was built against and says so, rather than installing a session that cannot
+start.
 
 Or, on XytroOS, from the package repository:
 

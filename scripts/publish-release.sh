@@ -1,0 +1,172 @@
+#!/bin/sh
+# publish-release.sh — put one built release everywhere it is published.
+#
+#   sh scripts/publish-release.sh --dry-run     # show what would be published
+#   sh scripts/publish-release.sh               # tag, push, upload, mirror
+#
+# A release lives in three places, and they have to agree or the updater tells a
+# different story depending on which one it happens to read:
+#
+#   GitHub Releases   github.com/<owner>/<repo>   canonical; what canopy-update reads
+#                                                 first. Also the only place a 109 MB
+#                                                 asset can live - git refuses any file
+#                                                 over 100 MB, a release asset may be 2 GB.
+#   project site      <site>/releases/            mirror; the .run is served from here
+#                                                 too, so a GitHub outage is not an
+#                                                 outage for the updater.
+#   xpkg repository   xpkg.xytro.site             `canopy-update` and package managers.
+#
+# Steps that were done by hand are why the first 13 releases of this line reached the
+# site and the xpkg index but never GitHub: the tag was never pushed, so the public
+# release list stopped at 2026.11.22.1 while the updater's GitHub path pointed at a
+# release that predated the work. One command, three destinations.
+#
+# Flags:
+#   --version V   publish V instead of the contents of ./VERSION
+#   --dry-run     print the commands, change nothing
+#   --no-push     tag locally, do not push the tag or the branch
+#   --skip-site   GitHub and xpkg only
+set -eu
+
+PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+SITE_DEFAULT="${HOME}/Desktop/XytroLabs/canopy-site"
+SITE="${CANOPY_SITE_DIR:-$SITE_DEFAULT}"
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'publish-release: %s\n' "$*" >&2; exit 1; }
+run() {
+    if [ "$DRY_RUN" -eq 1 ]; then
+        printf '  would run: %s\n' "$*"
+    else
+        "$@"
+    fi
+}
+
+VERSION=""
+DRY_RUN=0
+PUSH=1
+WITH_SITE=1
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --version) VERSION="$2"; shift 2 ;;
+        --dry-run|-n) DRY_RUN=1; shift ;;
+        --no-push) PUSH=0; shift ;;
+        --skip-site) WITH_SITE=0; shift ;;
+        *) die "unknown argument: $1" ;;
+    esac
+done
+
+[ -n "$VERSION" ] || VERSION="$(tr -d ' \t\r\n' < "$PROJECT_DIR/VERSION")"
+VERSION="${VERSION#v}"
+[ -n "$VERSION" ] || die "no version: pass --version or write it to VERSION"
+TAG="v$VERSION"
+
+RUN="$PROJECT_DIR/dist/canopy-$VERSION.run"
+[ -f "$RUN" ] || die "no $RUN - build it with: sh scripts/build-shade.sh"
+
+# The payload's own VERSION, read out of the archive rather than trusted: a stamp that
+# disagrees with the filename is how a release ends up installing a different version
+# than the one it advertises.
+offset="$(grep -abo '__CANOPY_PAYLOAD_BELOW__' "$RUN" | tail -1 | cut -d: -f1)"
+[ -n "$offset" ] || die "$RUN has no payload marker"
+built="$(tail -c +$((offset + 26)) "$RUN" | tar -xzO ./VERSION 2>/dev/null | tr -d ' \t\r\n' || true)"
+[ "$built" = "$VERSION" ] || die "the payload reports '${built:-nothing}', not $VERSION"
+
+# owner/name of the GitHub repository, from origin. `gh` alone is not enough: it
+# resolves the fork *parent* here (the project this one forked), and a release created
+# there is a release nobody asked for.
+REPO="$(git -C "$PROJECT_DIR" remote get-url origin 2>/dev/null \
+    | sed -e 's#^git@github.com:##' -e 's#^https://github.com/##' -e 's#\.git$##')"
+case "$REPO" in
+    */*) ;;
+    *) die "cannot read owner/name from the origin remote" ;;
+esac
+[ "$DRY_RUN" -eq 1 ] || command -v gh >/dev/null 2>&1 || die "gh is required to publish a release"
+
+say ">> $VERSION -> $REPO, ${SITE}, xpkg"
+
+# ── checksum ------------------------------------------------------------------
+# The name is part of the contract: canopy-update downloads SHA256SUMS beside the
+# payload and refuses the download when the digest does not match.
+run sh -c "cd '$PROJECT_DIR/dist' && sha256sum 'canopy-$VERSION.run' > SHA256SUMS"
+say "   $(cat "$PROJECT_DIR/dist/SHA256SUMS")"
+
+# ── tag + push ----------------------------------------------------------------
+if git -C "$PROJECT_DIR" rev-parse -q --verify "refs/tags/$TAG" >/dev/null 2>&1; then
+    say "   tag $TAG already exists"
+else
+    run git -C "$PROJECT_DIR" tag "$TAG" HEAD
+fi
+if [ "$PUSH" -eq 1 ]; then
+    branch="$(git -C "$PROJECT_DIR" rev-parse --abbrev-ref HEAD)"
+    # The branch first: a tag on a commit GitHub has never seen makes a release whose
+    # source is not in the repository at all.
+    run git -C "$PROJECT_DIR" push origin "$branch"
+    run git -C "$PROJECT_DIR" push origin "$TAG"
+fi
+
+# ── GitHub release ------------------------------------------------------------
+# Attached here, not committed: the .run is 109 MB and git's hard per-file limit is
+# 100 MB. A release asset may be 2 GB, and this is what canopy-update fetches.
+notes="$PROJECT_DIR/dist/RELEASE_NOTES.md"
+if [ ! -f "$notes" ]; then
+    say "   no dist/RELEASE_NOTES.md; the release body will be gh's default"
+fi
+assets="$RUN $PROJECT_DIR/dist/SHA256SUMS"
+if [ -n "${XPKG:-}" ] && [ -f "$XPKG" ]; then
+    assets="$assets $XPKG"
+    say "   attaching $XPKG"
+else
+    # A previous `build-xpkg.sh` leaves the signed package in one of the repository
+    # trees; both are checked, and only a package for this exact version counts.
+    xpkg="$(ls -1 /run/media/raf/Z/xytro-repos/*/xpkg/packages/*/canopy-"$VERSION"-*.xpkg 2>/dev/null | head -1 || true)"
+    if [ -n "$xpkg" ]; then
+        assets="$assets $xpkg"
+        say "   attaching $xpkg"
+    fi
+fi
+
+if [ "$DRY_RUN" -eq 1 ]; then
+    say "  would run: gh release create $TAG --repo $REPO --verify-tag --title ... $assets"
+else
+    if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+        gh release upload "$TAG" --repo "$REPO" --clobber $assets
+    else
+        if [ -f "$notes" ]; then
+            gh release create "$TAG" --repo "$REPO" --verify-tag \
+                --title "Canopy $VERSION" --notes-file "$notes" $assets
+        else
+            gh release create "$TAG" --repo "$REPO" --verify-tag \
+                --title "Canopy $VERSION" --generate-notes $assets
+        fi
+    fi
+fi
+
+# ── site mirror ---------------------------------------------------------------
+if [ "$WITH_SITE" -eq 1 ] && [ -d "$SITE/releases" ]; then
+    run cp "$RUN" "$SITE/releases/"
+    # Two files claim to be "latest" and both are served, so both are written:
+    # README and the download link read <site>/canopy/latest, while canopy-update
+    # reads <site>/canopy/releases/latest. Leaving one behind is how the mirror
+    # answered 2026.12.34 for a release after 2026.12.35 was published.
+    run sh -c "printf '%s\n' '$VERSION' > '$SITE/latest'"
+    run sh -c "printf '%s\n' 'canopy-$VERSION.run' > '$SITE/releases/latest'"
+    # Append, then keep one line per file: publishing the same version twice (a rebuild)
+    # must not leave the mirror with two digests for one file.
+    run sh -c "cd '$SITE' && sha256sum 'releases/canopy-$VERSION.run' >> SHA256SUMS && awk '!seen[\$2]++' SHA256SUMS | sort -k2 > SHA256SUMS.new && mv SHA256SUMS.new SHA256SUMS"
+else
+    say "   skipping the site mirror"
+fi
+
+# ── xpkg ----------------------------------------------------------------------
+# The index is re-signed and uploaded by build-xpkg.sh; it is idempotent, and it prunes
+# the superseded package from the repository it imports into.
+say ""
+say "   xpkg:  sh scripts/build-xpkg.sh --payload shade --index --upload"
+say "          (the .xpkg is attached to the release above when one is already built)"
+
+say ""
+say ">> verify"
+say "   gh release view $TAG --repo $REPO"
+say "   CANOPY_UPDATE_SOURCE=github sh scripts/canopy-update check"
+say "   sh scripts/canopy-update check"
