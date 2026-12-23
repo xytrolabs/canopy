@@ -44,3 +44,8 @@ build-tools/
 # The QML engine's build tree (scripts/build-panels.sh). The source it builds from
 # is vendored and tracked under products/canopy/shade/vendor/.
 build-panels/
+
+# Release credentials: the Discord webhook URL can post to the channel.
+# scripts/canopy-announce.sh --set-webhook writes it to ~/.config/canopy instead.
+.env
+*discord-webhook*

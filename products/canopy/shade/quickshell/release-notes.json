@@ -1,5 +1,18 @@
 [
   {
+    "version": "2026.12.36",
+    "codename": "Helium",
+    "summary": "Canopy no longer has a backend it did not write. The Go core is this project's own module with every dependency vendored inside it, the last two code paths that downloaded or cloned another shell are gone - deleted, not guarded - and nothing in the build reaches the network at all.",
+    "counts": {
+      "fixes": 3
+    },
+    "highlights": [
+      "Updating Canopy can no longer install a different desktop. Two functions survived the last release: one downloaded a gzipped CLI from another project's releases and installed it over canopy-runtime, the other re-cloned that project's shell into ~/.config/quickshell when a pull failed. Both are deleted, along with the update routine that sequenced them, and the four call sites now return one answer - `canopy-update apply`, or your package manager. Checked against the built binary: with no canopy package installed it says so and stops, and with a legacy shell clone present it refuses instead of cloning anything.",
+      "The same was true of the package tables. On Arch and Gentoo, \"the shell\" was mapped to dux-shell and dux-shell-git, so an install through that path would have put their shell under this name; the mappings name canopy and canopy-git now, and Gentoo maps to nothing rather than to a GURU package Canopy does not publish. The COPR, OBS and PPA coordinates, the first-party repository test, the unsupported-distro issue link and the CLI's own \"dms update\" instructions were all still pointing at that project and now point at Canopy or at nobody.",
+      "The backend is a module of ours: xytro.site/canopy/runtime/core, command cmd/canopy-runtime, with every Go dependency vendored inside the tree. The build runs with -mod=vendor and produces the same binary with GOPROXY=off, so a machine with no network builds what a machine with one builds. The plugin and theme catalog is the snapshot that ships in the payload instead of a first-run git clone of someone else's registry. Also removed: 1942 files of the old upstream shell that had been sitting in the repository as a backup tree and an attic, neither referenced by anything."
+    ]
+  },
+  {
     "version": "2026.12.35",
     "codename": "Helium",
     "summary": "The updater stops advertising another project's version, and an install that cannot start says so instead of handing you a black screen. On a build that no package owns - a development build, a hand-copied one - the settings page looked up which package owned the shell, found none, and settled on whatever shell package happened to be in the update list: the upstream project's. It then offered that release as the next Canopy.",

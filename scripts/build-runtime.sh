@@ -4,10 +4,11 @@
 #   sh scripts/build-runtime.sh            # build dist/bin/canopy-runtime
 #   sh scripts/build-runtime.sh --check    # verify the pinned source is untouched
 #
-# The backend is the DMS core (Go), forked and pinned at v2.1.2 in
-# products/canopy/runtime/vendor/dux-core. Nothing is downloaded here: the source
-# is in the repository, `go build` uses the module cache, and the resulting binary
-# ships in the payload as bin/canopy-runtime.
+# The backend is Canopy's own: the Go core this desktop runs on, kept in
+# products/canopy/runtime/vendor/dux-core, renamed to xytro.site/canopy/runtime/core
+# and with every dependency vendored inside it. Nothing is downloaded here - not the
+# source, not the module graph, not a single package - so a machine with no network
+# builds the same binary as one with. It ships in the payload as bin/canopy-runtime.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -39,7 +40,7 @@ OUT_ABS="$(pwd)/$OUT"
 # the fork's default ("dev") and About shows a backend with no version at all.
 RUNTIME_VERSION="$(tr -d ' \t\r\n' < VERSION 2>/dev/null || true)"
 [ -n "$RUNTIME_VERSION" ] || RUNTIME_VERSION="dev"
-(cd "$SRC" && go build -trimpath -ldflags "-s -w -X main.Version=$RUNTIME_VERSION -X github.com/duxlabs-dev/dux-shell/core/internal/server.CLIVersion=$RUNTIME_VERSION" -o "$OUT_ABS" ./cmd/dms)
+(cd "$SRC" && go build -mod=vendor -trimpath -ldflags "-s -w -X main.Version=$RUNTIME_VERSION -X xytro.site/canopy/runtime/core/internal/server.CLIVersion=$RUNTIME_VERSION" -o "$OUT_ABS" ./cmd/canopy-runtime)
 
 [ -x "$OUT_ABS" ] || { echo "build-runtime: go build produced no binary" >&2; exit 1; }
 printf '   %s (%s)\n' "$OUT" "$(du -h "$OUT_ABS" | cut -f1)"
