@@ -85,15 +85,28 @@ func TestDetectChannel(t *testing.T) {
 }
 
 func TestFindShellPackagePrefersOwner(t *testing.T) {
-	pkgs := []Package{{Name: "dux-shell"}, {Name: "dux-shell-git"}, {Name: "firefox"}}
-	if got := findShellPackage(pkgs, "dux-shell-git"); got == nil || got.Name != "dux-shell-git" {
+	pkgs := []Package{{Name: "canopy"}, {Name: "canopy-git"}, {Name: "firefox"}}
+	if got := findShellPackage(pkgs, "canopy-git"); got == nil || got.Name != "canopy-git" {
 		t.Errorf("owner match = %v", got)
 	}
-	if got := findShellPackage(pkgs, ""); got == nil || got.Name != "dux-shell" {
+	if got := findShellPackage(pkgs, ""); got == nil || got.Name != "canopy" {
 		t.Errorf("fallback = %v", got)
 	}
-	if got := findShellPackage([]Package{{Name: "firefox"}}, "dms"); got != nil {
-		t.Errorf("no dms package = %v", got)
+	if got := findShellPackage([]Package{{Name: "firefox"}}, "canopy"); got != nil {
+		t.Errorf("no canopy package = %v", got)
+	}
+}
+
+// An unowned build (no package owns the binary) used to fall back to whatever shell
+// package was in the update list, including the upstream project's - so the settings
+// page advertised "Canopy 2.2.1-2 available" for a version Canopy never shipped.
+func TestFindShellPackageIgnoresOtherProducts(t *testing.T) {
+	pkgs := []Package{{Name: "dux-shell", ToVersion: "2.2.1-2"}, {Name: "dux-shell-git"}, {Name: "quickshell"}}
+	if got := findShellPackage(pkgs, ""); got != nil {
+		t.Errorf("unowned build adopted %q from another product", got.Name)
+	}
+	if got := findShellPackage(pkgs, "dux-shell"); got != nil {
+		t.Errorf("an upstream package was treated as this shell: %q", got.Name)
 	}
 }
 

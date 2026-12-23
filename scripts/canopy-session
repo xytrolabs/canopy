@@ -226,6 +226,51 @@ if ! command -v "$COMPOSITOR_BIN" >/dev/null 2>&1 && [ "$COMPOSITOR" != "mangowc
     exit 1
 fi
 
+# ---------------------------------------------------------- C library floor --
+# The payload is prebuilt, so it only runs on a C library at least as new as the one
+# its binaries were linked against. The build records that floor in host-deps.
+#
+# This is checked here as well as in the installer because a session started by a
+# display manager has no terminal: the loader's "version `GLIBC_2.44' not found"
+# goes to a stderr nobody reads, the compositor exits, and the user is returned to
+# the login screen with no explanation. Worse, when the host's glibc is old but not
+# old enough to break exec outright, the compositor starts and draws nothing.
+glibc_requirement() {
+    for candidate in \
+        "$SCRIPT_DIR/../share/canopy$PRODUCT_SUFFIX/host-deps/glibc-requirement" \
+        "$SCRIPT_DIR/../share/canopy/host-deps/glibc-requirement" \
+        "$SCRIPT_DIR/host-deps/glibc-requirement" \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/canopy$PRODUCT_SUFFIX/host-deps/glibc-requirement" \
+        "/usr/local/share/canopy$PRODUCT_SUFFIX/host-deps/glibc-requirement"
+    do
+        if [ -f "$candidate" ]; then printf '%s\n' "$candidate"; return 0; fi
+    done
+    return 0
+}
+
+_glibc_file="$(glibc_requirement)"
+if [ -n "$_glibc_file" ] && [ "${CANOPY_SKIP_GLIBC_CHECK:-0}" != "1" ]; then
+    _glibc_floor="$(tr -d ' \t\r\n' < "$_glibc_file" 2>/dev/null || true)"
+    _glibc_host="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $NF}' || true)"
+    [ -n "$_glibc_host" ] || _glibc_host="$(ldd --version 2>/dev/null | head -1 | awk '{print $NF}' | tr -d ')' || true)"
+    case "$_glibc_host" in
+        [0-9]*) ;;
+        *) _glibc_host="" ;;
+    esac
+    if [ -n "$_glibc_floor" ] && [ -n "$_glibc_host" ]; then
+        _glibc_oldest="$(printf '%s\n%s\n' "$_glibc_floor" "$_glibc_host" | sort -V | head -1)"
+        if [ "$_glibc_oldest" != "$_glibc_floor" ]; then
+            printf 'canopy-session: this Canopy build needs glibc %s; this system has %s\n' \
+                "$_glibc_floor" "$_glibc_host" >&2
+            printf '  The payload is prebuilt and was linked against a newer C library than\n' >&2
+            printf '  this distribution provides, so the compositor cannot be started.\n' >&2
+            printf '  A build made on this machine has no such floor: see BUILDING.md.\n' >&2
+            log_note "glibc $_glibc_host is older than the payload floor $_glibc_floor; session refused to start"
+            exit 1
+        fi
+    fi
+fi
+
 # ------------------------------------------------------- host dependencies --
 # The payload carries the compositor, the shell and its runtime. Everything else
 # the desktop reaches for - the QML engine, the screenshot tools, NetworkManager,

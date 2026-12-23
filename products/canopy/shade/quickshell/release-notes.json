@@ -1,5 +1,18 @@
 [
   {
+    "version": "2026.12.35",
+    "codename": "Helium",
+    "summary": "The updater stops advertising another project's version, and an install that cannot start says so instead of handing you a black screen. On a build that no package owns - a development build, a hand-copied one - the settings page looked up which package owned the shell, found none, and settled on whatever shell package happened to be in the update list: the upstream project's. It then offered that release as the next Canopy.",
+    "counts": {
+      "fixes": 2
+    },
+    "highlights": [
+      "Software Updates names Canopy versions only. The lookup that decides which package the update row describes now accepts nothing but a package named after Canopy - canopy, canopy-runtime, canopy-git - whether it owns the binary or merely matches it. A machine with the upstream shell package installed is no longer told to install 2.2.1-2 as a Canopy release, and the settings page rejects any other name as well, so a runtime from an older payload cannot bring the old behaviour back.",
+      "The Version row is honest about it: the version you are running, and an arrow to a newer one only when your package manager actually has a newer Canopy.",
+      "A payload that cannot run on the machine it is being installed on now says so before it writes anything. The bundle is prebuilt, so it only loads on a C library at least as new as the one it was linked against; on an older one the loader refuses to start the compositor and the session installs, appears at the login screen, and returns to it. The build records the C library floor it actually needs, the installer compares it with the host's and stops with the numbers and a way forward, and canopy-session checks the same value - so an install made before this check reports the reason in stderr and in the session log instead of failing silently."
+    ]
+  },
+  {
     "version": "2026.12.34",
     "codename": "Helium",
     "summary": "The installer puts canopy-update and canopy-screenshot on your PATH, so the screenshot keys work and the updater command exists - and the updater stops reaching for another project.",

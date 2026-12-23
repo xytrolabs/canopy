@@ -15,9 +15,12 @@ import (
 
 const ownerQueryTimeout = 10 * time.Second
 
-var dmsPackageNames = map[string]bool{
-	"canopy": true, "canopy-runtime": true,
-	"dux-shell": true, "dux-shell-git": true,
+// Packages that provide this shell, and only those. An unowned build (a dev checkout,
+// a manual copy) leaves the owner probe empty, and the fallback below used to accept
+// the *upstream* project's packages too - so a machine with dux-shell installed was
+// told "Canopy 2.2.1-2 available" for a version Canopy never shipped.
+var shellPackageNames = map[string]bool{
+	"canopy": true, "canopy-runtime": true, "canopy-git": true, "canopy-bin": true,
 }
 
 // Arch/Debian/SUSE: 1.7.0+git4915.56234761; Fedora COPR: 0.0.git.4915.56234761
@@ -161,14 +164,21 @@ func runOutput(ctx context.Context, name string, args ...string) string {
 }
 
 // Returns a copy: the packages slice is reused in place after upgrades.
+//
+// Only packages named after this shell ever qualify, whether they own the binary or
+// merely match it. The updater labels whatever comes back here "Canopy N available",
+// so a package from another product can never be the answer.
 func findShellPackage(pkgs []Package, ownerName string) *Package {
 	var fallback *Package
 	for i := range pkgs {
 		p := pkgs[i]
+		if !shellPackageNames[p.Name] {
+			continue
+		}
 		if ownerName != "" && p.Name == ownerName {
 			return &p
 		}
-		if fallback == nil && dmsPackageNames[p.Name] {
+		if fallback == nil {
 			fallback = &p
 		}
 	}

@@ -326,6 +326,38 @@ sh "$PROJECT_DIR/scripts/bundle-quickshell.sh" "$STAGE" "$SHADE/quickshell"
 # complete install could still have a dead screenshot key.
 sh "$PROJECT_DIR/scripts/bundle-tools.sh" "$STAGE"
 
+# ── The C library floor of the payload ──────────────────────────────────────
+# A binary bundle is only as portable as the C library it was linked against. Every
+# ELF file here was linked on this build machine, so the oldest GLIBC_x.y any of them
+# asks for is the oldest system that can load it - and a distribution whose C library
+# predates one versioned symbol cannot run any of it, whatever its package manager
+# offers. That is not a missing package and no install can fix it; it is a property of
+# the payload, and the installer has to know it before it copies 150 MB into place and
+# declares success.
+#
+# Recorded here, next to the host-deps table, so the installer, canopy-session and
+# `canopy-shade --doctor` all read the same number instead of each guessing.
+glibc_floor=""
+for _f in "$STAGE"/bin/* "$STAGE"/lib/*; do
+    [ -f "$_f" ] || continue
+    [ -L "$_f" ] && continue
+    # Only ELF files carry versioned symbol references; 7f 45 4c 46 is "\177ELF".
+    [ "$(od -An -tx1 -N4 "$_f" 2>/dev/null | tr -d ' \n')" = "7f454c46" ] || continue
+    _v="$(objdump -T "$_f" 2>/dev/null | grep -o 'GLIBC_[0-9][0-9.]*' \
+        | sed 's/^GLIBC_//' | sort -uV | tail -1)"
+    [ -n "$_v" ] || continue
+    if [ -z "$glibc_floor" ]; then
+        glibc_floor="$_v"
+    elif [ "$(printf '%s\n%s\n' "$glibc_floor" "$_v" | sort -V | tail -1)" = "$_v" ]; then
+        glibc_floor="$_v"
+    fi
+done
+if [ -n "$glibc_floor" ]; then
+    mkdir -p "$STAGE/share/canopy/host-deps"
+    printf '%s\n' "$glibc_floor" > "$STAGE/share/canopy/host-deps/glibc-requirement"
+    say "   C library floor: glibc $glibc_floor"
+fi
+
 # A snapshot of the plugin registry, so a machine with no network still has a plugin
 # list to show. The runtime clones the registry on first use, and on a machine that is
 # offline - or behind a DNS that never answers - that clone fails and the first-run
@@ -388,6 +420,54 @@ trap 'rm -rf "$work"' EXIT INT TERM
 tail -n +"$payload_line" "$0" | tar -xzf - -C "$work"
 
 say() { printf '%s\n' "$*"; }
+
+# Can this system load these binaries at all?
+#
+# The payload is a prebuilt bundle: the compositor, the QML engine and the libraries
+# beside them were linked on the machine that built the release. A distribution whose
+# C library is older than the newest versioned symbol they reference cannot start
+# them - the loader stops with "version `GLIBC_2.44' not found" before main() runs. The
+# install completes, the session appears at the login screen, and choosing it gives a
+# black screen back to the display manager, because a display manager throws away the
+# session's stderr.
+#
+# Checked before anything is written, and the answer is the payload's own number
+# (share/canopy/host-deps/glibc-requirement, measured at build time), not a guess
+# about distribution names or versions.
+if [ "${CANOPY_SKIP_GLIBC_CHECK:-0}" != "1" ]; then
+    glibc_floor="$(tr -d ' \t\r\n' < "$work/share/canopy/host-deps/glibc-requirement" 2>/dev/null || true)"
+    host_glibc="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $NF}' || true)"
+    [ -n "$host_glibc" ] || host_glibc="$(ldd --version 2>/dev/null | head -1 | awk '{print $NF}' | tr -d ')' || true)"
+    case "$host_glibc" in
+        [0-9]*) ;;
+        *) host_glibc="" ;;
+    esac
+    if [ -n "$glibc_floor" ] && [ -n "$host_glibc" ]; then
+        oldest="$(printf '%s\n%s\n' "$glibc_floor" "$host_glibc" | sort -V | head -1)"
+        if [ "$oldest" != "$glibc_floor" ]; then
+            say ""
+            say "Canopy cannot run on this system."
+            say ""
+            say "  This payload needs glibc $glibc_floor; this system has glibc $host_glibc."
+            say ""
+            say "  Canopy ships as a prebuilt bundle - the compositor, the QML engine and the"
+            say "  libraries beside them - and those binaries were linked against a newer C"
+            say "  library than this distribution provides. The loader refuses to start them,"
+            say "  so the session would install, appear at the login screen, and hand you a"
+            say "  black screen back. No package can change this: the symbols the binaries"
+            say "  ask for do not exist in this glibc."
+            say ""
+            say "  Nothing has been installed."
+            say ""
+            say "  A build made on this machine uses its own toolchain and has no such floor:"
+            say "    https://github.com/xytrolabs/canopy  (BUILDING.md)"
+            say ""
+            say "  To install anyway, knowing it will not start:"
+            say "    CANOPY_SKIP_GLIBC_CHECK=1 sh $0"
+            exit 1
+        fi
+    fi
+fi
 
 if [ "$(id -u)" -eq 0 ]; then
     root=/usr/local/share/canopy/shade-runtime

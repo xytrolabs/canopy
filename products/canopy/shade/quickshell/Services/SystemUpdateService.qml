@@ -57,8 +57,13 @@ Singleton {
     property bool rebootRecommended: false
     property var rebootPackages: []
     property var _rawShellUpdate: null
+    // Only a package carrying Canopy's own name is this shell. The daemon resolves which
+    // package owns its binary, and for an unowned build (a dev checkout, a manual copy) it
+    // used to adopt the upstream project's package as the fallback - the updater then
+    // advertised "Canopy 2.2.1-2 available" for a version Canopy never shipped.
+    readonly property bool _rawShellUpdateIsCanopy: _rawShellUpdate !== null && String(_rawShellUpdate.name ?? "").startsWith("canopy")
     // From the filtered list, so an AUR-off/ignored canopy package doesn't advertise.
-    readonly property var shellUpdate: _rawShellUpdate ? (availableUpdates.find(p => p.name === _rawShellUpdate.name) ?? null) : null
+    readonly property var shellUpdate: _rawShellUpdateIsCanopy ? (availableUpdates.find(p => p.name === _rawShellUpdate.name) ?? null) : null
     // -1 while unknown (stable channel or no feed yet)
     property int commitsBehind: -1
     property var releases: null
