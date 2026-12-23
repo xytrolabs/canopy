@@ -10,7 +10,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/duxlabs-dev/dux-shell/core/internal/privesc"
+	"xytro.site/canopy/runtime/core/internal/privesc"
 )
 
 func (m Model) viewAuthMethodChoice() string {

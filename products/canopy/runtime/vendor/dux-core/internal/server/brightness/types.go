@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/duxlabs-dev/dux-go/syncmap"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/wayland"
+	"xytro.site/canopy/runtime/core/internal/server/wayland"
 )
 
 type DeviceClass string

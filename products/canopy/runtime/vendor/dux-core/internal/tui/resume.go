@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/deps"
 )
 
 // Carries the first run's choices across the reboot that layering needs.

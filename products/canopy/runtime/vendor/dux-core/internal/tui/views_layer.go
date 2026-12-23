@@ -7,7 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/duxlabs-dev/dux-shell/core/internal/distros"
+	"xytro.site/canopy/runtime/core/internal/distros"
 )
 
 // Images skip the privileged phases: packages are present, or the user layers them and comes back after a reboot.

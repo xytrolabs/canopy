@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/icc"
+	"xytro.site/canopy/runtime/core/internal/icc"
 )
 
 func TestGenerateGammaRamp(t *testing.T) {

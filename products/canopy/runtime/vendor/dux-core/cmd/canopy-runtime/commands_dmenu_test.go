@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/dmenuipc"
+	"xytro.site/canopy/runtime/core/internal/dmenuipc"
 )
 
 func TestParseIndexSpec(t *testing.T) {

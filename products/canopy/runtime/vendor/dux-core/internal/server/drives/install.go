@@ -5,7 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/distros"
+	"xytro.site/canopy/runtime/core/internal/distros"
 )
 
 var installCommands = map[distros.DistroFamily]string{

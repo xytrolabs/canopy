@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/netfetch"
+	"xytro.site/canopy/runtime/core/internal/netfetch"
 )
 
 const (

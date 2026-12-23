@@ -8,10 +8,10 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/duxlabs-dev/dux-shell/core/internal/config"
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
-	"github.com/duxlabs-dev/dux-shell/core/internal/distros"
-	"github.com/duxlabs-dev/dux-shell/core/internal/mangoconf"
+	"xytro.site/canopy/runtime/core/internal/config"
+	"xytro.site/canopy/runtime/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/distros"
+	"xytro.site/canopy/runtime/core/internal/mangoconf"
 )
 
 type configDeploymentResult struct {

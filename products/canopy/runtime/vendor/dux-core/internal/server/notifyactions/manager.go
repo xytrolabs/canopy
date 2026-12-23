@@ -8,7 +8,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/log"
 )
 
 const (

@@ -8,8 +8,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/config"
-	"github.com/duxlabs-dev/dux-shell/core/internal/keybinds"
+	"xytro.site/canopy/runtime/core/internal/config"
+	"xytro.site/canopy/runtime/core/internal/keybinds"
 )
 
 func TestNiriProviderGetCheatSheet(t *testing.T) {

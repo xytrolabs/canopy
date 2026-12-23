@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/duxlabs-dev/dux-go/ipc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/distros"
+	"xytro.site/canopy/runtime/core/internal/distros"
 )
 
 type repoMoverFake struct {

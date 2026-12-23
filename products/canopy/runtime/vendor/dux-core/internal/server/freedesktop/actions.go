@@ -5,7 +5,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/utils"
 	"github.com/godbus/dbus/v5"
 )
 

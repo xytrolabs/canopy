@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/duxlabs-dev/dux-go/ipc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/matugen"
+	"xytro.site/canopy/runtime/core/internal/matugen"
 )
 
 type MatugenQueueResult struct {

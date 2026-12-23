@@ -6,7 +6,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/utils"
 	"image"
 	_ "image/gif"
 	_ "image/jpeg"
@@ -37,10 +37,10 @@ import (
 	wlclient "github.com/duxlabs-dev/dux-go/wayland/client"
 	"github.com/duxlabs-dev/dux-go/wayland/ext_data_control"
 	"github.com/duxlabs-dev/dux-go/wlclipboard"
-	clipboardstore "github.com/duxlabs-dev/dux-shell/core/internal/clipboard"
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/proto/virtual_keyboard"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/wlcontext"
+	clipboardstore "xytro.site/canopy/runtime/core/internal/clipboard"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/proto/virtual_keyboard"
+	"xytro.site/canopy/runtime/core/internal/server/wlcontext"
 )
 
 var errEntryNotFound = errors.New("entry not found")

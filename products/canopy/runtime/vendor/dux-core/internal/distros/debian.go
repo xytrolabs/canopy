@@ -7,8 +7,8 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
-	"github.com/duxlabs-dev/dux-shell/core/internal/privesc"
+	"xytro.site/canopy/runtime/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/privesc"
 )
 
 func init() {

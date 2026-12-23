@@ -8,8 +8,8 @@ import (
 
 	"github.com/duxlabs-dev/dux-go/ipc"
 	"github.com/duxlabs-dev/dux-go/ipc/params"
-	clipboardstore "github.com/duxlabs-dev/dux-shell/core/internal/clipboard"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/models"
+	clipboardstore "xytro.site/canopy/runtime/core/internal/clipboard"
+	"xytro.site/canopy/runtime/core/internal/server/models"
 )
 
 const maxSearchLimit = 5000

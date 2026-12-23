@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/utils"
 	"image"
 	_ "image/gif"
 	_ "image/jpeg"
@@ -33,9 +33,9 @@ import (
 
 	"github.com/duxlabs-dev/dux-go/ipc"
 	"github.com/duxlabs-dev/dux-go/wlclipboard"
-	"github.com/duxlabs-dev/dux-shell/core/internal/clipboard"
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	serverclipboard "github.com/duxlabs-dev/dux-shell/core/internal/server/clipboard"
+	"xytro.site/canopy/runtime/core/internal/clipboard"
+	"xytro.site/canopy/runtime/core/internal/log"
+	serverclipboard "xytro.site/canopy/runtime/core/internal/server/clipboard"
 	"github.com/spf13/cobra"
 )
 

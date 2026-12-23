@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/utils"
 )
 
 // flock is per open file, so concurrent goroutines contend like separate processes.

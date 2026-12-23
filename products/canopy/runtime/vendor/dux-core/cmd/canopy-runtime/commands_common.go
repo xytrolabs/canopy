@@ -6,12 +6,12 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/plugins"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/sysupdate"
-	"github.com/duxlabs-dev/dux-shell/core/internal/shellembed"
-	"github.com/duxlabs-dev/dux-shell/core/internal/site"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/plugins"
+	"xytro.site/canopy/runtime/core/internal/server"
+	"xytro.site/canopy/runtime/core/internal/server/sysupdate"
+	"xytro.site/canopy/runtime/core/internal/shellembed"
+	"xytro.site/canopy/runtime/core/internal/site"
 	"github.com/spf13/cobra"
 )
 

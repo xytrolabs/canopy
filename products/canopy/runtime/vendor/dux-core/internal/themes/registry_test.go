@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/clipolicy"
-	"github.com/duxlabs-dev/dux-shell/core/internal/registries"
+	"xytro.site/canopy/runtime/core/internal/clipolicy"
+	"xytro.site/canopy/runtime/core/internal/registries"
 	"github.com/spf13/afero"
 )
 

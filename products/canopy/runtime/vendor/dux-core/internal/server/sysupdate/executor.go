@@ -11,7 +11,7 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/privesc"
+	"xytro.site/canopy/runtime/core/internal/privesc"
 )
 
 type RunOptions struct {

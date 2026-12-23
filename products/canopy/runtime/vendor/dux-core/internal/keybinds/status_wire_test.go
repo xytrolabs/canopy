@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/configfrag"
+	"xytro.site/canopy/runtime/core/internal/configfrag"
 )
 
 func marshalKeys(t *testing.T, v any) map[string]json.RawMessage {

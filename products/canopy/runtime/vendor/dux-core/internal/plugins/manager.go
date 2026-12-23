@@ -5,12 +5,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/utils"
 	"os"
 	"path/filepath"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/log"
 	"github.com/spf13/afero"
 )
 

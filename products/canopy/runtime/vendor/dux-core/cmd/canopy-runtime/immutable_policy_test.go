@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/clipolicy"
+	"xytro.site/canopy/runtime/core/internal/clipolicy"
 )
 
 // The greeter commands forward to canopy-greeter, which applies its own policy;

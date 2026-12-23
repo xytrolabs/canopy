@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/pkg/ipp"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/pkg/ipp"
 )
 
 type SubscriptionManager struct {

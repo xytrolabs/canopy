@@ -2,7 +2,7 @@ package blur
 
 import (
 	client "github.com/duxlabs-dev/dux-go/wayland/client"
-	wlhelpers "github.com/duxlabs-dev/dux-shell/core/internal/wayland/client"
+	wlhelpers "xytro.site/canopy/runtime/core/internal/wayland/client"
 )
 
 const extBackgroundEffectInterface = "ext_background_effect_manager_v1"

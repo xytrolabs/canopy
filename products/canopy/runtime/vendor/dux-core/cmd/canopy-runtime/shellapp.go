@@ -10,12 +10,12 @@ import (
 	"strings"
 
 	"github.com/duxlabs-dev/dux-go/shellapp"
-	"github.com/duxlabs-dev/dux-shell/core/internal/clipolicy"
-	"github.com/duxlabs-dev/dux-shell/core/internal/gpu"
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server"
-	"github.com/duxlabs-dev/dux-shell/core/internal/shellembed"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/clipolicy"
+	"xytro.site/canopy/runtime/core/internal/gpu"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/server"
+	"xytro.site/canopy/runtime/core/internal/shellembed"
+	"xytro.site/canopy/runtime/core/internal/utils"
 	"github.com/spf13/afero"
 )
 

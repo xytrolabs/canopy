@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/duxlabs-dev/dux-go/ipc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/models"
+	"xytro.site/canopy/runtime/core/internal/server/models"
 )
 
 // HandleRequest routes an IPC request to the appropriate handler.

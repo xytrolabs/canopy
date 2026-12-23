@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/clipolicy"
-	"github.com/duxlabs-dev/dux-shell/core/internal/registries"
+	"xytro.site/canopy/runtime/core/internal/clipolicy"
+	"xytro.site/canopy/runtime/core/internal/registries"
 	"github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/plumbing"
 	"github.com/go-git/go-git/v6/plumbing/object"

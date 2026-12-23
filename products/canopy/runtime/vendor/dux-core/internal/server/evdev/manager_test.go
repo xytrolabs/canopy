@@ -7,7 +7,7 @@ import (
 	evdev "github.com/holoplot/go-evdev"
 	"github.com/stretchr/testify/assert"
 
-	mocks "github.com/duxlabs-dev/dux-shell/core/internal/mocks/evdev"
+	mocks "xytro.site/canopy/runtime/core/internal/mocks/evdev"
 )
 
 func TestManager_Unsubscribe(t *testing.T) {

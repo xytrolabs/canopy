@@ -6,7 +6,7 @@ import (
 
 	"github.com/duxlabs-dev/dux-go/dbusutil"
 	"github.com/duxlabs-dev/dux-go/syncmap"
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/log"
 	"github.com/godbus/dbus/v5"
 )
 

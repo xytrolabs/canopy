@@ -6,10 +6,10 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
-	"github.com/duxlabs-dev/dux-shell/core/internal/headless"
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/tui"
+	"xytro.site/canopy/runtime/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/headless"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/tui"
 	"github.com/spf13/cobra"
 )
 

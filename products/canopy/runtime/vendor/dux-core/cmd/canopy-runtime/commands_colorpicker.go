@@ -5,9 +5,9 @@ import (
 	"os"
 	"runtime/debug"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/clipboard"
-	"github.com/duxlabs-dev/dux-shell/core/internal/colorpicker"
-	"github.com/duxlabs-dev/dux-shell/core/internal/site"
+	"xytro.site/canopy/runtime/core/internal/clipboard"
+	"xytro.site/canopy/runtime/core/internal/colorpicker"
+	"xytro.site/canopy/runtime/core/internal/site"
 	"github.com/spf13/cobra"
 )
 

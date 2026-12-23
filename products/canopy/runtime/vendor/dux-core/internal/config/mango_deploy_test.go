@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
-	"github.com/duxlabs-dev/dux-shell/core/internal/mangoconf"
+	"xytro.site/canopy/runtime/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/mangoconf"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

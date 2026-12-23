@@ -1,4 +1,5 @@
-dux-shell core — pinned at tag v2.1.2 (commit 43255a46ea01e9d0de1fe8ce9897c0d71566b2a8)
-Source: https://github.com/duxlabs-dev/dux-shell
+Canopy runtime core — forked from dux-shell v2.1.2 (commit 43255a46ea01e9d0de1fe8ce9897c0d71566b2a8)
+and owned here since: module xytro.site/canopy/runtime/core, package cmd/canopy-runtime,
+and every dependency vendored in vendor/ so a build needs no network and no other project.
 Licence: see LICENSE in this directory.
 Built by: scripts/build-runtime.sh -> bin/canopy-runtime

@@ -1,14 +1,14 @@
 package providers
 
 import (
-	"github.com/duxlabs-dev/dux-shell/core/internal/luaconfig"
+	"xytro.site/canopy/runtime/core/internal/luaconfig"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/windowrules"
+	"xytro.site/canopy/runtime/core/internal/windowrules"
 )
 
 func TestHyprlandIgnoresConfWhenLuaPresent(t *testing.T) {

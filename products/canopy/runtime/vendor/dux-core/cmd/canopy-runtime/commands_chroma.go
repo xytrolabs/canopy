@@ -10,9 +10,9 @@ import (
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/formatters/html"
-	"github.com/duxlabs-dev/dux-shell/core/internal/highlight"
-	"github.com/duxlabs-dev/dux-shell/core/internal/highlight/lexers"
-	"github.com/duxlabs-dev/dux-shell/core/internal/highlight/styles"
+	"xytro.site/canopy/runtime/core/internal/highlight"
+	"xytro.site/canopy/runtime/core/internal/highlight/lexers"
+	"xytro.site/canopy/runtime/core/internal/highlight/styles"
 	"github.com/spf13/cobra"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"

@@ -13,8 +13,8 @@ import (
 
 	"github.com/duxlabs-dev/dux-go/files"
 	"github.com/duxlabs-dev/dux-go/ipc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/apppicker"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/wlroutput"
+	"xytro.site/canopy/runtime/core/internal/server/apppicker"
+	"xytro.site/canopy/runtime/core/internal/server/wlroutput"
 	"github.com/stretchr/testify/require"
 )
 

@@ -7,8 +7,8 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
-	"github.com/duxlabs-dev/dux-shell/core/internal/privesc"
+	"xytro.site/canopy/runtime/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/privesc"
 )
 
 var GentooGlobalUseFlags = []string{
@@ -135,7 +135,7 @@ func (g *GentooDistribution) detectDMS() deps.Dependency {
 		Required:    true,
 		CanToggle:   false,
 	}
-	if g.packageInstalled("dux-desktop/dux-shell") {
+	if g.packageInstalled("canopy") {
 		dep.Status = deps.StatusInstalled
 	}
 	return dep
@@ -202,7 +202,10 @@ func (g *GentooDistribution) getQuickshellMapping(_ deps.PackageVariant) Package
 }
 
 func (g *GentooDistribution) getDmsMapping() PackageMapping {
-	return PackageMapping{Name: "dux-desktop/dux-shell", Repository: RepoTypeGURU, AcceptKeywords: g.getArchKeyword()}
+	// Canopy is not in GURU. Naming another project's package here is how a Canopy
+	// install ended up pulling that project's shell; an empty mapping makes the
+	// installer say so instead.
+	return PackageMapping{}
 }
 
 func (g *GentooDistribution) getHyprlandMapping(_ deps.PackageVariant) PackageMapping {

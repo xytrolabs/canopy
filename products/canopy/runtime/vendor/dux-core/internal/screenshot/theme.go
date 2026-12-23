@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/utils"
 )
 
 type ThemeColors struct {

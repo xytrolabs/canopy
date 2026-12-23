@@ -6,8 +6,8 @@ import (
 	"runtime"
 	"sync"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/lowprio"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/lowprio"
 )
 
 type Result struct {

@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/duxlabs-dev/dux-go/ipc"
-	mocks "github.com/duxlabs-dev/dux-shell/core/internal/mocks/evdev"
+	mocks "xytro.site/canopy/runtime/core/internal/mocks/evdev"
 )
 
 type mockNetConn struct {

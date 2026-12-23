@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/windowrules"
+	"xytro.site/canopy/runtime/core/internal/windowrules"
 )
 
 func TestParseMangoWindowRuleLineSplitsFields(t *testing.T) {

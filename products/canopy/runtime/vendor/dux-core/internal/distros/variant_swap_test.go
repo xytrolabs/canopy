@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/deps"
 )
 
 type swapFake struct {

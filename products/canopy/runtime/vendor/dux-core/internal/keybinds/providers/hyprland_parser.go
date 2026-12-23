@@ -1,15 +1,15 @@
 package providers
 
 import (
-	"github.com/duxlabs-dev/dux-shell/core/internal/configfrag"
+	"xytro.site/canopy/runtime/core/internal/configfrag"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/luaconfig"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/luaconfig"
+	"xytro.site/canopy/runtime/core/internal/utils"
 )
 
 type HyprlandKeyBinding struct {

@@ -3,7 +3,7 @@ package registries
 import (
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/clipolicy"
+	"xytro.site/canopy/runtime/core/internal/clipolicy"
 	"github.com/spf13/afero"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"hash/crc32"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/proto/wp_color_management"
+	"xytro.site/canopy/runtime/core/internal/proto/wp_color_management"
 )
 
 // CICP holds H.273 coding-independent code points describing the color

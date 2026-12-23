@@ -15,8 +15,8 @@ import (
 	"time"
 
 	matcolor "github.com/duxlabs-dev/dux-go/material/color"
-	mocks_utils "github.com/duxlabs-dev/dux-shell/core/internal/mocks/utils"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	mocks_utils "xytro.site/canopy/runtime/core/internal/mocks/utils"
+	"xytro.site/canopy/runtime/core/internal/utils"
 	"github.com/stretchr/testify/assert"
 )
 

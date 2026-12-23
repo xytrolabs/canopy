@@ -2,7 +2,7 @@ package clipboard
 
 import (
 	"encoding/json"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/utils"
 	"os"
 	"path/filepath"
 	"sync"
@@ -13,7 +13,7 @@ import (
 	bolt "go.etcd.io/bbolt"
 
 	wlclient "github.com/duxlabs-dev/dux-go/wayland/client"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/wlcontext"
+	"xytro.site/canopy/runtime/core/internal/server/wlcontext"
 )
 
 const largeEntryBytes = 1 << 20

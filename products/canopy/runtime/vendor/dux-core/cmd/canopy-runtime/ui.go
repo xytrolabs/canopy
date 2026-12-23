@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/duxlabs-dev/dux-shell/core/internal/tui"
+	"xytro.site/canopy/runtime/core/internal/tui"
 )
 
 func printASCII() {

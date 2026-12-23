@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os/exec"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/privesc"
+	"xytro.site/canopy/runtime/core/internal/privesc"
 )
 
 // RunDmsGreeterInstall delegates greeter setup to the standalone canopy-greeter

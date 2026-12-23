@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/qrcode"
+	"xytro.site/canopy/runtime/core/internal/qrcode"
 )
 
 const qrCodeTmpPrefix = "/tmp/dank-wifi-qrcode-"

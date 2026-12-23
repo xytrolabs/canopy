@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/duxlabs-dev/dux-go/ipc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/mocks/net"
-	coreplugins "github.com/duxlabs-dev/dux-shell/core/internal/plugins"
+	"xytro.site/canopy/runtime/core/internal/mocks/net"
+	coreplugins "xytro.site/canopy/runtime/core/internal/plugins"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 )

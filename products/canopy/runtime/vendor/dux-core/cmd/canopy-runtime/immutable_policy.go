@@ -8,9 +8,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/clipolicy"
-	"github.com/duxlabs-dev/dux-shell/core/internal/distros"
-	"github.com/duxlabs-dev/dux-shell/core/internal/privesc"
+	"xytro.site/canopy/runtime/core/internal/clipolicy"
+	"xytro.site/canopy/runtime/core/internal/distros"
+	"xytro.site/canopy/runtime/core/internal/privesc"
 	"github.com/spf13/afero"
 	"github.com/spf13/cobra"
 )

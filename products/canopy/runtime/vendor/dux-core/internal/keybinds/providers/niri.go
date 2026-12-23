@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/utils"
 	"maps"
 	"net"
 	"os"
@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/keybinds"
+	"xytro.site/canopy/runtime/core/internal/keybinds"
 	"github.com/sblinch/kdl-go/document"
 )
 

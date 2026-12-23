@@ -6,7 +6,7 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/deps"
 )
 
 // VariantSwap replaces the installed variant of a dependency with its other variant.

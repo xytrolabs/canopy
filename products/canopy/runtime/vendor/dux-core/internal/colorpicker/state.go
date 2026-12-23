@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/wayland/shm"
+	"xytro.site/canopy/runtime/core/internal/wayland/shm"
 )
 
 type PixelFormat = shm.PixelFormat

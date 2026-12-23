@@ -18,12 +18,12 @@ import (
 	wlclient "github.com/duxlabs-dev/dux-go/wayland/client"
 	"github.com/godbus/dbus/v5"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/errdefs"
-	"github.com/duxlabs-dev/dux-shell/core/internal/geolocation"
-	"github.com/duxlabs-dev/dux-shell/core/internal/icc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/proto/wlr_gamma_control"
-	"github.com/duxlabs-dev/dux-shell/core/internal/wayland/shm"
+	"xytro.site/canopy/runtime/core/internal/errdefs"
+	"xytro.site/canopy/runtime/core/internal/geolocation"
+	"xytro.site/canopy/runtime/core/internal/icc"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/proto/wlr_gamma_control"
+	"xytro.site/canopy/runtime/core/internal/wayland/shm"
 )
 
 const animKelvinStep = 25

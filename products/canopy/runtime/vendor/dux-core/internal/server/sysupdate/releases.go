@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/netfetch"
-	"github.com/duxlabs-dev/dux-shell/core/internal/site"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/netfetch"
+	"xytro.site/canopy/runtime/core/internal/site"
+	"xytro.site/canopy/runtime/core/internal/utils"
 )
 
 const (

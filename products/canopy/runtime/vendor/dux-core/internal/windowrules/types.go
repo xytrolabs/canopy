@@ -1,6 +1,6 @@
 package windowrules
 
-import "github.com/duxlabs-dev/dux-shell/core/internal/configfrag"
+import "xytro.site/canopy/runtime/core/internal/configfrag"
 
 type MatchCriteria struct {
 	AppID              string `json:"appId,omitempty"`

@@ -6,8 +6,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/duxlabs-dev/dux-shell/core/internal/distros"
-	"github.com/duxlabs-dev/dux-shell/core/internal/site"
+	"xytro.site/canopy/runtime/core/internal/distros"
+	"xytro.site/canopy/runtime/core/internal/site"
 )
 
 func (m Model) viewWelcome() string {
@@ -110,7 +110,7 @@ func unsupportedDistroMessage(info *distros.OSInfo) string {
 	case "rhel", "centos", "rocky", "almalinux":
 		return fmt.Sprintf("%s is not supported.\n\nOnly Enterprise Linux 10+ (RHEL, CentOS Stream, Rocky, AlmaLinux) is supported.", info.PrettyName)
 	default:
-		return fmt.Sprintf("%s is not supported.\nFeel free to request on https://github.com/duxlabs-dev/dux-shell", info.PrettyName)
+		return fmt.Sprintf("%s is not supported.\nCanopy ships as a single self-extracting payload; see %s", info.PrettyName, site.Docs)
 	}
 }
 

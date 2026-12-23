@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
-	"github.com/duxlabs-dev/dux-shell/core/internal/privesc"
+	"xytro.site/canopy/runtime/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/privesc"
 )
 
 func init() {
@@ -137,7 +137,7 @@ func (a *ArchDistribution) detectDanksearch() deps.Dependency {
 
 func (a *ArchDistribution) detectDMS() deps.Dependency {
 	dep := a.BaseDistribution.detectDMS()
-	if a.packageInstalled("dux-shell-git") {
+	if a.packageInstalled("canopy-git") {
 		dep.Variant = deps.VariantGit
 	}
 	return dep
@@ -314,9 +314,9 @@ func (a *ArchDistribution) getDMSGreeterMapping(variant deps.PackageVariant) Pac
 
 func (a *ArchDistribution) getDMSMapping(variant deps.PackageVariant) PackageMapping {
 	if forceDMSGit || variant == deps.VariantGit {
-		return PackageMapping{Name: "dux-shell-git", Repository: RepoTypeAUR}
+		return PackageMapping{Name: "canopy-git", Repository: RepoTypeAUR}
 	}
-	return PackageMapping{Name: "dux-shell", Repository: RepoTypeSystem}
+	return PackageMapping{Name: "canopy", Repository: RepoTypeSystem}
 }
 
 func (a *ArchDistribution) detectXwaylandSatellite() deps.Dependency {
@@ -403,7 +403,7 @@ func (a *ArchDistribution) InstallPackages(ctx context.Context, dependencies []d
 
 	systemPkgs, aurPkgs, manualPkgs, variantMap := a.categorizePackages(dependencies, wm, reinstallFlags, skipFlags)
 
-	if slices.Contains(aurPkgs, "quickshell-git") && slices.Contains(systemPkgs, "dux-shell") {
+	if slices.Contains(aurPkgs, "quickshell-git") && slices.Contains(systemPkgs, "canopy") {
 		if err := a.preinstallQuickshellGit(ctx, sudoPassword, progressChan); err != nil {
 			return fmt.Errorf("failed to preinstall quickshell-git: %w", err)
 		}
@@ -573,7 +573,7 @@ func (a *ArchDistribution) preinstallQuickshellGit(ctx context.Context, sudoPass
 		Progress:    0.18,
 		Step:        "Building quickshell-git before system packages...",
 		IsComplete:  false,
-		CommandInfo: "Installing quickshell-git ahead of dux-shell to avoid conflict",
+		CommandInfo: "Installing quickshell-git ahead of canopy to avoid conflict",
 	}
 	return a.installSingleAURPackage(ctx, "quickshell-git", sudoPassword, progressChan, 0.18, 0.32)
 }
@@ -703,7 +703,7 @@ func (a *ArchDistribution) reorderAURPackages(packages []string) []string {
 	var dmsShell []string
 
 	for _, pkg := range packages {
-		if pkg == "dux-shell-git" {
+		if pkg == "canopy-git" {
 			dmsShell = append(dmsShell, pkg)
 		} else {
 			isDep := false
@@ -785,7 +785,7 @@ func (a *ArchDistribution) installSingleAURPackageInternal(ctx context.Context, 
 		}
 	}
 
-	if pkg == "dux-shell-git" {
+	if pkg == "canopy-git" {
 		srcinfoPath := filepath.Join(packageDir, ".SRCINFO")
 		// extra ships dgop only as dux-gop (provides dgop), which makepkg resolves but pacman -Si does not
 		srcinfoEdits := []string{

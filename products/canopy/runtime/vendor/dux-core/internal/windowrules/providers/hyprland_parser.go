@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/configfrag"
-	"github.com/duxlabs-dev/dux-shell/core/internal/luaconfig"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
-	"github.com/duxlabs-dev/dux-shell/core/internal/windowrules"
+	"xytro.site/canopy/runtime/core/internal/configfrag"
+	"xytro.site/canopy/runtime/core/internal/luaconfig"
+	"xytro.site/canopy/runtime/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/windowrules"
 )
 
 type HyprlandWindowRule struct {

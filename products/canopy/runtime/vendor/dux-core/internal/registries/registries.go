@@ -3,19 +3,24 @@ package registries
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/utils"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/clipolicy"
+	"xytro.site/canopy/runtime/core/internal/clipolicy"
 	"github.com/spf13/afero"
 )
 
 const (
 	OfficialName = "official"
-	officialURL  = "https://github.com/duxlabs-dev/dux-plugin-registry.git"
+	// The catalog is part of the payload. It used to be a git clone of another
+	// project's repository - a network call on first run, to a project this desktop
+	// no longer answers to, for a list that ships in the same archive as the shell.
+	// The scheme is deliberately not a URL: nothing here can be reached, cloned or
+	// silently re-pointed at somebody else's catalog.
+	officialURL = "bundle://official"
 )
 
 // Source identifies a registry repository. Name doubles as the per-registry

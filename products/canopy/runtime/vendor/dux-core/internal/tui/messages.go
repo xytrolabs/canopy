@@ -1,8 +1,8 @@
 package tui
 
 import (
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
-	"github.com/duxlabs-dev/dux-shell/core/internal/distros"
+	"xytro.site/canopy/runtime/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/distros"
 )
 
 type logMsg struct {

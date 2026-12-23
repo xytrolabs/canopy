@@ -4,7 +4,7 @@ import (
 	"runtime"
 	"sync"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/lowprio"
+	"xytro.site/canopy/runtime/core/internal/lowprio"
 )
 
 var (

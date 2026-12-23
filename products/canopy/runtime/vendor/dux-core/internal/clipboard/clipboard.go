@@ -14,7 +14,7 @@ import (
 	"github.com/duxlabs-dev/dux-go/wayland/ext_data_control"
 	"github.com/duxlabs-dev/dux-go/wlclipboard"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/utils"
 )
 
 const envServe = "_CANOPY_CLIPBOARD_SERVE"

@@ -8,8 +8,8 @@ import (
 	"github.com/duxlabs-dev/dux-go/ipc"
 	"github.com/duxlabs-dev/dux-go/ipc/params"
 	coreweather "github.com/duxlabs-dev/dux-go/weather"
-	"github.com/duxlabs-dev/dux-shell/core/internal/lowprio"
-	"github.com/duxlabs-dev/dux-shell/core/internal/plugins"
+	"xytro.site/canopy/runtime/core/internal/lowprio"
+	"xytro.site/canopy/runtime/core/internal/plugins"
 )
 
 func HandleRequest(ctx context.Context, conn *ipc.ConnWriter, req ipc.Request) {

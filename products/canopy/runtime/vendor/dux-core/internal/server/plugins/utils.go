@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	coreplugins "github.com/duxlabs-dev/dux-shell/core/internal/plugins"
+	coreplugins "xytro.site/canopy/runtime/core/internal/plugins"
 )
 
 func pluginInfoFromPlugin(plugin coreplugins.Plugin) PluginInfo {

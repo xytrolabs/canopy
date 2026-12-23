@@ -5,7 +5,7 @@ import (
 	"sync"
 
 	"github.com/duxlabs-dev/dux-go/ipc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/plugins"
+	"xytro.site/canopy/runtime/core/internal/plugins"
 )
 
 func HandleListInstalled(conn *ipc.ConnWriter, req ipc.Request) {

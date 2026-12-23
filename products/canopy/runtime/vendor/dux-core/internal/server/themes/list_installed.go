@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/duxlabs-dev/dux-go/ipc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/themes"
+	"xytro.site/canopy/runtime/core/internal/themes"
 )
 
 func addVariantsInfo(info *ThemeInfo, variants *themes.ThemeVariants) {

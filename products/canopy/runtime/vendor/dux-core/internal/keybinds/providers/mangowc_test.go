@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/config"
-	"github.com/duxlabs-dev/dux-shell/core/internal/mangoconf"
+	"xytro.site/canopy/runtime/core/internal/config"
+	"xytro.site/canopy/runtime/core/internal/mangoconf"
 )
 
 func TestMangoWCCategorizeByCommand(t *testing.T) {

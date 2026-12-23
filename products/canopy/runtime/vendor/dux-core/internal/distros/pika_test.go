@@ -3,7 +3,7 @@ package distros
 import (
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/deps"
 )
 
 func TestPikaPackageMapping_SystemRepoOnly(t *testing.T) {

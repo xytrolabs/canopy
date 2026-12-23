@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/mangoconf"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
-	"github.com/duxlabs-dev/dux-shell/core/internal/windowrules"
-	"github.com/duxlabs-dev/dux-shell/core/internal/windowrules/providers"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/mangoconf"
+	"xytro.site/canopy/runtime/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/windowrules"
+	"xytro.site/canopy/runtime/core/internal/windowrules/providers"
 	"github.com/spf13/cobra"
 )
 

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/duxlabs-dev/dux-go/syncmap"
-	"github.com/duxlabs-dev/dux-shell/core/pkg/ipp"
+	"xytro.site/canopy/runtime/core/pkg/ipp"
 )
 
 type CUPSState struct {

@@ -9,14 +9,19 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/privesc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/site"
+	"xytro.site/canopy/runtime/core/internal/privesc"
+	"xytro.site/canopy/runtime/core/internal/site"
 )
 
 const (
-	coprOwner = "duxlabs"
-	obsHome   = "home:duxlabs-dev"
-	ppaOwner  = "duxlabs"
+	// Canopy does not publish COPR, OBS or PPA repositories: every release is a
+	// self-extracting payload, and the package it can also be installed from is an
+	// xpkg. These names used to be another project's, so adding one of its
+	// repositories installed *their* shell under this desktop's name. They now name
+	// nobody.
+	coprOwner = "xytrolabs"
+	obsHome   = "home:xytrolabs"
+	ppaOwner  = "xytrolabs"
 
 	legacyCoprOwner = "avengemedia"
 	legacyObsHome   = "home:AvengeMedia"

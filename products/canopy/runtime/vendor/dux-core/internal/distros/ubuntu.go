@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
-	"github.com/duxlabs-dev/dux-shell/core/internal/netfetch"
-	"github.com/duxlabs-dev/dux-shell/core/internal/privesc"
+	"xytro.site/canopy/runtime/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/netfetch"
+	"xytro.site/canopy/runtime/core/internal/privesc"
 )
 
 const hyprlandPPA = "ppa:cppiber/hyprland"

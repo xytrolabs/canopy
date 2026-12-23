@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/duxlabs-dev/dux-go/ipc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/notify"
+	"xytro.site/canopy/runtime/core/internal/notify"
 	"github.com/godbus/dbus/v5"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"

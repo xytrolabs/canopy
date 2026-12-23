@@ -1,0 +1,13 @@
+go 1.19
+
+use (
+	.
+	./.issues
+	./cmd/qrcode
+	./cmd/wasm
+	./writer/compressed
+	./writer/file
+	./writer/standard
+	./writer/terminal
+	example
+)

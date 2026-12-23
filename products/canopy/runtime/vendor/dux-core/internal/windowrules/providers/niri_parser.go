@@ -2,8 +2,8 @@ package providers
 
 import (
 	"fmt"
-	"github.com/duxlabs-dev/dux-shell/core/internal/configfrag"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/configfrag"
+	"xytro.site/canopy/runtime/core/internal/utils"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,8 +15,8 @@ import (
 	"github.com/sblinch/kdl-go"
 	"github.com/sblinch/kdl-go/document"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/config"
-	"github.com/duxlabs-dev/dux-shell/core/internal/windowrules"
+	"xytro.site/canopy/runtime/core/internal/config"
+	"xytro.site/canopy/runtime/core/internal/windowrules"
 )
 
 type NiriMatch struct {

@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/config"
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/config"
+	"xytro.site/canopy/runtime/core/internal/deps"
 	"github.com/spf13/cobra"
 )
 

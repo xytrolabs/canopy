@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/Wifx/gonetworkmanager/v2"
-	"github.com/duxlabs-dev/dux-shell/core/internal/errdefs"
-	mock_gonetworkmanager "github.com/duxlabs-dev/dux-shell/core/internal/mocks/github.com/Wifx/gonetworkmanager/v2"
+	"xytro.site/canopy/runtime/core/internal/errdefs"
+	mock_gonetworkmanager "xytro.site/canopy/runtime/core/internal/mocks/github.com/Wifx/gonetworkmanager/v2"
 	"github.com/stretchr/testify/assert"
 )
 

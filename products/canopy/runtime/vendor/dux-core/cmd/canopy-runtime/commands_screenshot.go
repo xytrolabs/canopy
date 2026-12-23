@@ -11,10 +11,10 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/clipboard"
-	"github.com/duxlabs-dev/dux-shell/core/internal/notify"
-	"github.com/duxlabs-dev/dux-shell/core/internal/qsipc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/screenshot"
+	"xytro.site/canopy/runtime/core/internal/clipboard"
+	"xytro.site/canopy/runtime/core/internal/notify"
+	"xytro.site/canopy/runtime/core/internal/qsipc"
+	"xytro.site/canopy/runtime/core/internal/screenshot"
 	"github.com/spf13/cobra"
 )
 

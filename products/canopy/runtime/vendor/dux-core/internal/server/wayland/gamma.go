@@ -3,7 +3,7 @@ package wayland
 import (
 	"math"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/icc"
+	"xytro.site/canopy/runtime/core/internal/icc"
 )
 
 type GammaRamp struct {

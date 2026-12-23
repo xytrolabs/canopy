@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/deps"
 )
 
 func TestBaseDistribution_detectCANOPY_NotInstalled(t *testing.T) {

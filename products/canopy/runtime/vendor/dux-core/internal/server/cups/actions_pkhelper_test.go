@@ -3,10 +3,10 @@ package cups_test
 import (
 	"testing"
 
-	mocks_cups "github.com/duxlabs-dev/dux-shell/core/internal/mocks/cups"
-	mocks_pkhelper "github.com/duxlabs-dev/dux-shell/core/internal/mocks/cups_pkhelper"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/cups"
-	"github.com/duxlabs-dev/dux-shell/core/pkg/ipp"
+	mocks_cups "xytro.site/canopy/runtime/core/internal/mocks/cups"
+	mocks_pkhelper "xytro.site/canopy/runtime/core/internal/mocks/cups_pkhelper"
+	"xytro.site/canopy/runtime/core/internal/server/cups"
+	"xytro.site/canopy/runtime/core/pkg/ipp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 )

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/gitssh"
-	"github.com/duxlabs-dev/dux-shell/core/internal/registries"
+	"xytro.site/canopy/runtime/core/internal/gitssh"
+	"xytro.site/canopy/runtime/core/internal/registries"
 	"github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/plumbing"
 	"github.com/spf13/afero"
@@ -350,6 +350,14 @@ func findBundleSnapshot() string {
 // stale remote. A clone pulled within maxAge is used as is unless forced.
 func (r *Registry) updateOne(src registries.Source, force bool) error {
 	dir := r.cacheDirFor(src)
+	// The official catalog is part of the payload, not a repository to clone.
+	if strings.HasPrefix(src.URL, "bundle://") {
+		if err := r.seedFromBundle(dir); err != nil {
+			return fmt.Errorf("bundled plugin catalog: %w", err)
+		}
+		r.touch(src)
+		return nil
+	}
 	exists, err := afero.DirExists(r.fs, dir)
 	if err != nil {
 		return fmt.Errorf("failed to check cache directory: %w", err)

@@ -6,11 +6,11 @@ import (
 	"sync"
 
 	"github.com/duxlabs-dev/dux-go/wayland/client"
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/proto/wlr_screencopy"
-	"github.com/duxlabs-dev/dux-shell/core/internal/proto/wp_color_management"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
-	wlhelpers "github.com/duxlabs-dev/dux-shell/core/internal/wayland/client"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/proto/wlr_screencopy"
+	"xytro.site/canopy/runtime/core/internal/proto/wp_color_management"
+	"xytro.site/canopy/runtime/core/internal/utils"
+	wlhelpers "xytro.site/canopy/runtime/core/internal/wayland/client"
 )
 
 type WaylandOutput struct {

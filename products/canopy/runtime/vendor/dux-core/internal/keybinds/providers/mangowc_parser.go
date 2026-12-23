@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/configfrag"
-	"github.com/duxlabs-dev/dux-shell/core/internal/mangoconf"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/configfrag"
+	"xytro.site/canopy/runtime/core/internal/mangoconf"
+	"xytro.site/canopy/runtime/core/internal/utils"
 )
 
 const (

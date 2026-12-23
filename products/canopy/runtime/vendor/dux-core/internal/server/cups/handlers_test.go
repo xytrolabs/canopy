@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/duxlabs-dev/dux-go/ipc"
-	mocks_cups "github.com/duxlabs-dev/dux-shell/core/internal/mocks/cups"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/models"
-	"github.com/duxlabs-dev/dux-shell/core/pkg/ipp"
+	mocks_cups "xytro.site/canopy/runtime/core/internal/mocks/cups"
+	"xytro.site/canopy/runtime/core/internal/server/models"
+	"xytro.site/canopy/runtime/core/pkg/ipp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 )

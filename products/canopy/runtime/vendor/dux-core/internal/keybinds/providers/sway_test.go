@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/keybinds"
+	"xytro.site/canopy/runtime/core/internal/keybinds"
 )
 
 func TestSwayCategorizeByCommand(t *testing.T) {

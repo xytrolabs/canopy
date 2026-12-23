@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/duxlabs-dev/dux-go/ipc"
-	mockdbus "github.com/duxlabs-dev/dux-shell/core/internal/mocks/github.com/godbus/dbus/v5"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/models"
+	mockdbus "xytro.site/canopy/runtime/core/internal/mocks/github.com/godbus/dbus/v5"
+	"xytro.site/canopy/runtime/core/internal/server/models"
 	"github.com/godbus/dbus/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

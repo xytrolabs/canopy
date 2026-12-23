@@ -1,13 +1,13 @@
 package providers
 
 import (
-	"github.com/duxlabs-dev/dux-shell/core/internal/luaconfig"
+	"xytro.site/canopy/runtime/core/internal/luaconfig"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/keybinds"
+	"xytro.site/canopy/runtime/core/internal/keybinds"
 )
 
 func TestHyprlandAutogenerateComment(t *testing.T) {

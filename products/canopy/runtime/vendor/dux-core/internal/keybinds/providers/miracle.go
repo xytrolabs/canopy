@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/keybinds"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/keybinds"
+	"xytro.site/canopy/runtime/core/internal/utils"
 )
 
 type MiracleProvider struct {

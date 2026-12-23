@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/utils"
 )
 
 func FuzzySearch(query string, plugins []Plugin) []Plugin {
@@ -91,5 +91,5 @@ func FindByIDOrName(idOrName string, plugins []Plugin) *Plugin {
 }
 
 func IsFirstPartyRepo(repo string) bool {
-	return strings.HasPrefix(repo, "https://github.com/duxlabs-dev/") || strings.HasPrefix(repo, "https://github.com/AvengeMedia/")
+	return strings.HasPrefix(repo, "https://github.com/xytrolabs/")
 }

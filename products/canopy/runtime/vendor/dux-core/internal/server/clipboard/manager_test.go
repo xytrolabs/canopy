@@ -21,8 +21,8 @@ import (
 	"github.com/duxlabs-dev/dux-go/ipc"
 	wlclient "github.com/duxlabs-dev/dux-go/wayland/client"
 	"github.com/duxlabs-dev/dux-go/wayland/ext_data_control"
-	mocks_wlcontext "github.com/duxlabs-dev/dux-shell/core/internal/mocks/wlcontext"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/models"
+	mocks_wlcontext "xytro.site/canopy/runtime/core/internal/mocks/wlcontext"
+	"xytro.site/canopy/runtime/core/internal/server/models"
 )
 
 type clipboardTestConn struct {

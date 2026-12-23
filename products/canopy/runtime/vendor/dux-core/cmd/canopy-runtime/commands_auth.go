@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	sharedpam "github.com/duxlabs-dev/dux-shell/core/internal/pam"
+	"xytro.site/canopy/runtime/core/internal/log"
+	sharedpam "xytro.site/canopy/runtime/core/internal/pam"
 	"github.com/spf13/cobra"
 )
 

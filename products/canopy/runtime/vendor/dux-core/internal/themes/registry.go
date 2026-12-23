@@ -1,14 +1,15 @@
 package themes
 
 import (
+	"strings"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/gitssh"
-	"github.com/duxlabs-dev/dux-shell/core/internal/registries"
+	"xytro.site/canopy/runtime/core/internal/gitssh"
+	"xytro.site/canopy/runtime/core/internal/registries"
 	"github.com/go-git/go-git/v6"
 	"github.com/spf13/afero"
 )
@@ -238,6 +239,12 @@ func getCacheDir() string {
 // stale remote.
 func (r *Registry) updateOne(src registries.Source) error {
 	dir := r.cacheDirFor(src)
+	// The official source ships inside the payload. Canopy's own themes are in the
+	// shell tree, so the catalog that used to be cloned from another project is
+	// empty by design rather than fetched from it.
+	if strings.HasPrefix(src.URL, "bundle://") {
+		return r.fs.MkdirAll(dir, 0o755)
+	}
 	exists, err := afero.DirExists(r.fs, dir)
 	if err != nil {
 		return fmt.Errorf("failed to check cache directory: %w", err)

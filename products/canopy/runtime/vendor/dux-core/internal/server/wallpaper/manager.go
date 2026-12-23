@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/duxlabs-dev/dux-go/syncmap"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/loginctl"
+	"xytro.site/canopy/runtime/core/internal/server/loginctl"
 )
 
 type activeSchedule struct {

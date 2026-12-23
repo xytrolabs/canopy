@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/blur"
+	"xytro.site/canopy/runtime/core/internal/blur"
 	"github.com/spf13/cobra"
 )
 

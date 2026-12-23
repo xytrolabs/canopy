@@ -5,16 +5,16 @@ import (
 	"sync"
 
 	"github.com/duxlabs-dev/dux-go/wayland/client"
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/proto/keyboard_shortcuts_inhibit"
-	"github.com/duxlabs-dev/dux-shell/core/internal/proto/wlr_layer_shell"
-	"github.com/duxlabs-dev/dux-shell/core/internal/proto/wlr_screencopy"
-	"github.com/duxlabs-dev/dux-shell/core/internal/proto/wp_color_management"
-	"github.com/duxlabs-dev/dux-shell/core/internal/proto/wp_viewporter"
-	"github.com/duxlabs-dev/dux-shell/core/internal/screenshot"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
-	wlhelpers "github.com/duxlabs-dev/dux-shell/core/internal/wayland/client"
-	"github.com/duxlabs-dev/dux-shell/core/internal/wayland/keymap"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/proto/keyboard_shortcuts_inhibit"
+	"xytro.site/canopy/runtime/core/internal/proto/wlr_layer_shell"
+	"xytro.site/canopy/runtime/core/internal/proto/wlr_screencopy"
+	"xytro.site/canopy/runtime/core/internal/proto/wp_color_management"
+	"xytro.site/canopy/runtime/core/internal/proto/wp_viewporter"
+	"xytro.site/canopy/runtime/core/internal/screenshot"
+	"xytro.site/canopy/runtime/core/internal/utils"
+	wlhelpers "xytro.site/canopy/runtime/core/internal/wayland/client"
+	"xytro.site/canopy/runtime/core/internal/wayland/keymap"
 )
 
 type Config struct {

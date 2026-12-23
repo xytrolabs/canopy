@@ -5,7 +5,7 @@
 package mocks_geolocation
 
 import (
-	"github.com/duxlabs-dev/dux-shell/core/internal/geolocation"
+	"xytro.site/canopy/runtime/core/internal/geolocation"
 	mock "github.com/stretchr/testify/mock"
 )
 

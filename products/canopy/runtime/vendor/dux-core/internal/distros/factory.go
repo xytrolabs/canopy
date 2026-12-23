@@ -1,7 +1,7 @@
 package distros
 
 import (
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/deps"
 )
 
 // NewDependencyDetector creates a DependencyDetector for the specified distribution

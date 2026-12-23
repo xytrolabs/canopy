@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/errdefs"
+	"xytro.site/canopy/runtime/core/internal/errdefs"
 	"github.com/spf13/afero"
 )
 

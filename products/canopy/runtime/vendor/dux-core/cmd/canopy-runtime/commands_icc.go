@@ -9,9 +9,9 @@ import (
 	"strings"
 
 	"github.com/duxlabs-dev/dux-go/ipc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/icc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/wayland"
+	"xytro.site/canopy/runtime/core/internal/icc"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/server/wayland"
 	"github.com/spf13/cobra"
 )
 

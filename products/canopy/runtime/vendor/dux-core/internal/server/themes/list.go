@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/duxlabs-dev/dux-go/ipc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/themes"
+	"xytro.site/canopy/runtime/core/internal/themes"
 )
 
 func HandleList(conn *ipc.ConnWriter, req ipc.Request) {

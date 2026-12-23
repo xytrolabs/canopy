@@ -5,7 +5,7 @@
 package mocks_cups_pkhelper
 
 import (
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/cups"
+	"xytro.site/canopy/runtime/core/internal/server/cups"
 	mock "github.com/stretchr/testify/mock"
 )
 

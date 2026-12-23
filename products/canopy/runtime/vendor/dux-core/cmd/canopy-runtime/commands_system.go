@@ -12,9 +12,9 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/duxlabs-dev/dux-go/ipc"
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/lowprio"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/sysupdate"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/lowprio"
+	"xytro.site/canopy/runtime/core/internal/server/sysupdate"
 	"github.com/spf13/cobra"
 )
 

@@ -1,4 +1,4 @@
-module github.com/duxlabs-dev/dux-shell/core
+module xytro.site/canopy/runtime/core
 
 go 1.27.3
 

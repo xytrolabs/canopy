@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
-	"github.com/duxlabs-dev/dux-shell/core/internal/windowrules"
+	"xytro.site/canopy/runtime/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/windowrules"
 )
 
 // Mahogany (canopywc) window rules.

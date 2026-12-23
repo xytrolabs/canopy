@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/duxlabs-dev/dux-go/wayland/client"
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/proto/wlr_layer_shell"
-	"github.com/duxlabs-dev/dux-shell/core/internal/proto/wlr_screencopy"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/proto/wlr_layer_shell"
+	"xytro.site/canopy/runtime/core/internal/proto/wlr_screencopy"
 	"golang.org/x/sys/unix"
 )
 

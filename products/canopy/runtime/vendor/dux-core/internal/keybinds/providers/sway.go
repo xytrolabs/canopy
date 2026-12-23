@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/keybinds"
+	"xytro.site/canopy/runtime/core/internal/keybinds"
 )
 
 type SwayProvider struct {

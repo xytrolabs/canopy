@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/duxlabs-dev/dux-go/syncmap"
-	"github.com/duxlabs-dev/dux-shell/core/internal/geolocation"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/loginctl"
-	"github.com/duxlabs-dev/dux-shell/core/internal/server/wayland"
+	"xytro.site/canopy/runtime/core/internal/geolocation"
+	"xytro.site/canopy/runtime/core/internal/server/loginctl"
+	"xytro.site/canopy/runtime/core/internal/server/wayland"
 )
 
 const (

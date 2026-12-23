@@ -9,10 +9,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/config"
-	"github.com/duxlabs-dev/dux-shell/core/internal/keybinds"
-	"github.com/duxlabs-dev/dux-shell/core/internal/mangoconf"
-	"github.com/duxlabs-dev/dux-shell/core/internal/utils"
+	"xytro.site/canopy/runtime/core/internal/config"
+	"xytro.site/canopy/runtime/core/internal/keybinds"
+	"xytro.site/canopy/runtime/core/internal/mangoconf"
+	"xytro.site/canopy/runtime/core/internal/utils"
 )
 
 type MangoWCProvider struct {

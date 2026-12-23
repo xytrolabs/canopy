@@ -9,10 +9,10 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/keybinds"
-	"github.com/duxlabs-dev/dux-shell/core/internal/keybinds/providers"
-	"github.com/duxlabs-dev/dux-shell/core/internal/log"
-	"github.com/duxlabs-dev/dux-shell/core/internal/wayland/keymap"
+	"xytro.site/canopy/runtime/core/internal/keybinds"
+	"xytro.site/canopy/runtime/core/internal/keybinds/providers"
+	"xytro.site/canopy/runtime/core/internal/log"
+	"xytro.site/canopy/runtime/core/internal/wayland/keymap"
 	"github.com/spf13/cobra"
 )
 

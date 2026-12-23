@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/duxlabs-dev/dux-go/syncmap"
-	"github.com/duxlabs-dev/dux-shell/core/internal/errdefs"
+	"xytro.site/canopy/runtime/core/internal/errdefs"
 )
 
 type SubscriptionBroker struct {

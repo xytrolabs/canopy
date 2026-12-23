@@ -3,7 +3,7 @@ package distros
 import (
 	"context"
 
-	"github.com/duxlabs-dev/dux-shell/core/internal/deps"
+	"xytro.site/canopy/runtime/core/internal/deps"
 )
 
 // DistroFamily represents a family of related distributions

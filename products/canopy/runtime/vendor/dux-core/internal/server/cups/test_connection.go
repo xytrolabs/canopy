@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duxlabs-dev/dux-shell/core/pkg/ipp"
+	"xytro.site/canopy/runtime/core/pkg/ipp"
 )
 
 var validProtocols = map[string]bool{

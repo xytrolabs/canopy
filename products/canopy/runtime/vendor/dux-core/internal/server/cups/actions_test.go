@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	mocks_cups "github.com/duxlabs-dev/dux-shell/core/internal/mocks/cups"
-	"github.com/duxlabs-dev/dux-shell/core/pkg/ipp"
+	mocks_cups "xytro.site/canopy/runtime/core/internal/mocks/cups"
+	"xytro.site/canopy/runtime/core/pkg/ipp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 )
