@@ -132,6 +132,31 @@ install -m755 "$PROJECT_DIR/scripts/upgrade-appearance.py" "$STAGE/share/canopy/
 install -m755 "$PROJECT_DIR/scripts/ensure-includes.py" "$STAGE/share/canopy/ensure-includes.py"
 # The table and the checker travel together so `canopy-shade --doctor`,
 # `canopy-session` and the install hook all read the same list.
+# ── Licences ─────────────────────────────────────────────────────────────────
+# The payload bundles Qt6 (LGPL-3.0) and the Quickshell engine (LGPL-3.0/GPL-3.0), and
+# those licences require their text to travel with the binaries. It is also the only
+# place a user can read what they actually installed, since a .run carries no package
+# metadata. Apache-2.0 (ours), MIT (the parts we descend from) and the GPL/LGPL texts
+# all land in share/canopy/licenses/.
+mkdir -p "$STAGE/share/canopy/licenses"
+for f in LICENSE NOTICE THIRD-PARTY.md LICENSE-MIT; do
+    [ -f "$PROJECT_DIR/$f" ] && install -m644 "$PROJECT_DIR/$f" "$STAGE/share/canopy/licenses/$f"
+done
+install -m644 "$PROJECT_DIR/compositor/LICENSE" "$STAGE/share/canopy/licenses/Umbriel-MIT.txt" 2>/dev/null || true
+install -m644 "$PROJECT_DIR/products/canopy/runtime/vendor/dux-core/LICENSE" \
+    "$STAGE/share/canopy/licenses/du-core-MIT.txt" 2>/dev/null || true
+install -m644 "$PROJECT_DIR/products/canopy/shade/vendor/quickshell/LICENSE" \
+    "$STAGE/share/canopy/licenses/Quickshell-LGPL-3.0.txt" 2>/dev/null || true
+install -m644 "$PROJECT_DIR/products/canopy/shade/vendor/quickshell/LICENSE-GPL" \
+    "$STAGE/share/canopy/licenses/Quickshell-GPL-3.0.txt" 2>/dev/null || true
+# Qt's own texts come from the Qt that was actually built against.
+for d in /usr/share/licenses/qt6-base "/usr/local/share/canopy/shade-runtime/licenses"; do
+    [ -d "$d" ] || continue
+    for f in LGPL-3.0-only.txt GPL-3.0-only.txt; do
+        [ -f "$d/$f" ] && install -m644 "$d/$f" "$STAGE/share/canopy/licenses/$f"
+    done
+done
+
 mkdir -p "$STAGE/share/canopy/host-deps"
 install -m644 "$PROJECT_DIR/scripts/lib-distro.sh" "$STAGE/share/canopy/host-deps/lib-distro.sh"
 install -m755 "$PROJECT_DIR/scripts/canopy-host-deps" "$STAGE/share/canopy/host-deps/canopy-host-deps"
@@ -561,7 +586,13 @@ fi
 # "Canopy", while every hand-written path in this project uses the lower-case one.
 if [ -f "$root/share/xdg-desktop-portal/canopy-portals.conf" ]; then
     if [ "$(id -u)" -eq 0 ]; then
-        _pdir="${XDG_DATA_DIRS%%:*}"
+        # `${XDG_DATA_DIRS%%:*}` is fatal under `set -u` when it is unset, and it is
+        # unset in exactly the place a system install happens: `sudo sh canopy.run` from
+        # a TTY, or a container. The install then died on line 161 having copied the
+        # whole tree, with no session entry and no portal configuration - a half install
+        # that reads as a failed one.
+        _pdir="${XDG_DATA_DIRS:-/usr/local/share}"
+        _pdir="${_pdir%%:*}"
         [ -n "$_pdir" ] || _pdir=/usr/local/share
         mkdir -p "$_pdir/xdg-desktop-portal"
         install -m644 "$root/share/xdg-desktop-portal/canopy-portals.conf" "$_pdir/xdg-desktop-portal/Canopy-portals.conf"
@@ -646,6 +677,11 @@ if [ -f "$root/share/canopy/host-deps/canopy-host-deps" ]; then
             _dep_cmd="$(canopy_install_cmd)"
             if [ -n "$_dep_cmd" ]; then
                 say "   installing host dependencies: $_dep_cmd $_dep_pkgs"
+                # The package metadata has to be usable before the first name means
+                # anything: on a freshly installed Arch `pacman -S` answers "database
+                # file for 'core' does not exist" for every package, which the user sees
+                # as "target not found" for all sixteen of them.
+                canopy_pkg_refresh || true
                 # shellcheck disable=SC2086
                 $_dep_cmd $_dep_pkgs || say "   (some packages could not be installed; Canopy itself is installed)"
             fi

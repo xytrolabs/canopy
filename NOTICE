@@ -1,0 +1,31 @@
+Canopy
+Copyright 2026 Xytro Labs
+
+This product includes software developed at Xytro Labs
+(https://github.com/xytrolabs/canopy), and software developed by other people,
+listed below with the licence each part is under. The full texts ship beside
+this file in the payload (share/canopy/licenses) and in the repository.
+
+Canopy's own source - the compositor's Canopy changes, the shell tree, the
+runtime core, the session scripts and the build tooling - is under the Apache
+License, Version 2.0 (LICENSE).
+
+Parts inherited from the projects Canopy descends from stay under their original
+licences, and their copyright notices are retained. That is not a formality: a
+combined work carrying GPL-3.0 components is distributed under GPL-3.0, and
+Apache-2.0 is one-way compatible with it. Nothing here removes anyone's rights.
+
+  Umbriel / Noctalia    compositor canopywc                  MIT
+  DuX shell core        runtime (vendored Go core)           MIT
+  Quickshell            the QML engine the shell runs on     LGPL-3.0 / GPL-3.0
+  Qt 6                  bundled Qt runtime                   LGPL-3.0 (some modules GPL-3.0)
+  wlroots               compositor library                   MIT
+  fzy, luau, wuffs,     vendored in third_party/             MIT / Apache-2.0
+  material_color_utils
+  Material Symbols      icon font                           Apache-2.0
+  JetBrains Mono,       fonts                                OFL-1.1
+  Inter
+
+If you redistribute Canopy, or a desktop built from it, keep LICENSE, NOTICE
+and THIRD-PARTY.md with it, and keep the licence texts of the LGPL and GPL
+components available to whoever receives it.

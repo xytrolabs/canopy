@@ -1,5 +1,20 @@
 [
   {
+    "version": "2026.12.37",
+    "codename": "Helium",
+    "summary": "Canopy is Apache-2.0 now, and its licence texts and every third-party notice ship in the payload. Installing it under sudo no longer dies half way through, a fresh Arch gets its dependencies instead of sixteen 'target not found' errors, and there is a script that installs the release on each base distribution and reports what actually happened.",
+    "counts": {
+      "fixes": 2,
+      "features": 1
+    },
+    "highlights": [
+      "Canopy's own source is licensed under the Apache License 2.0, with the NOTICE that licence requires and a THIRD-PARTY.md that lists every component Canopy ships, its licence and where the text lives. The parts Canopy descends from keep their MIT notices (now in LICENSE-MIT), and the payload - which bundles Quickshell and Qt 6 - is a combined work that also carries GPL-3.0 and LGPL-3.0 terms for those parts. All of it now travels with the binaries in share/canopy/licenses/, which the LGPL requires and which a .run had no way of providing before.",
+      "A system install used to stop half way. `sudo sh canopy-*.run` from a TTY, or in a container, has no XDG_DATA_DIRS, and `${XDG_DATA_DIRS%%:*}` is fatal under `set -u`: the tree was copied, the icon installed, and then the installer died on the portal configuration - no session entry, no login-screen option, and a message that read like a failed install. Found by installing the release in each base distribution in a container.",
+      "A fresh Arch now gets its runtime dependencies. `pacman -S` fails every name with \"database file for 'core' does not exist\" when the package database has never been synced, so the installer reported sixteen \"target not found\" errors and carried on without a single one of them. It syncs once when the database is empty, and never gives a maintained system a partial upgrade.",
+      "scripts/test-install-containers.sh installs the shipped .run on Debian 12 and 13, Fedora 42, Arch and Gentoo, in a container per family, and reports the C library, what landed on disk, whether the PATH links and the session entry exist, whether the licence texts arrived, and what the dynamic loader says about canopywc and qs. On this build: Arch installs completely; Debian 12 (glibc 2.36), Debian 13 and Fedora 42 (2.41) and Gentoo (2.43) are refused by the C library check, exactly as the release notes say, before anything is written."
+    ]
+  },
+  {
     "version": "2026.12.36",
     "codename": "Helium",
     "summary": "Canopy no longer has a backend it did not write. The Go core is this project's own module with every dependency vendored inside it, the last two code paths that downloaded or cloned another shell are gone - deleted, not guarded - and nothing in the build reaches the network at all.",

@@ -4,7 +4,9 @@
 
 - Project: Noctalia
 - Repository: https://github.com/noctalia-dev/noctalia
-- License: MIT (copyright and attribution retained)
+- License: MIT, copyright and attribution retained in LICENSE-MIT and CREDITS.md.
+  Canopy's own additions to the tree are Apache-2.0 (LICENSE, NOTICE); see
+  THIRD-PARTY.md for why both can be true.
 - Pinned upstream tag: `v5.4.1`
 - Pinned upstream commit: `815aebe1cfd79c9a18197441eea92f0b275035fc`
 

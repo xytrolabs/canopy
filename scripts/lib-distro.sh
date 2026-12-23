@@ -324,6 +324,28 @@ canopy_pkgs_available() {
 # output a user expects to see), then falls back to one package at a time so a bad
 # name costs that name and nothing else. Returns 0 when everything went in, 1 when
 # something did not - the caller decides whether that is fatal.
+# canopy_pkg_refresh — make the package metadata usable, once.
+#
+# Not the same as "update the system": every family here is refreshed, never upgraded,
+# and pacman is only synced when its database is empty, so a maintained Arch is never
+# given a partial upgrade. This exists because `pacman -S` on a freshly installed Arch
+# fails every name with "database file for 'core' does not exist", and the installer
+# reported that as "target not found" for all sixteen of Canopy's dependencies - a
+# completely misleading message for a machine that simply had never synced.
+canopy_pkg_refresh() {
+    _cr_sudo="${1:-}"
+    case "$(canopy_family)" in
+        arch)
+            [ -s /var/lib/pacman/sync/core.db ] && return 0
+            $_cr_sudo pacman -Sy --noconfirm >/dev/null 2>&1 || true ;;
+        fedora) $_cr_sudo dnf -q makecache >/dev/null 2>&1 || true ;;
+        debian) $_cr_sudo apt-get update >/dev/null 2>&1 || true ;;
+        suse)   $_cr_sudo zypper -q refresh >/dev/null 2>&1 || true ;;
+        *) return 1 ;;
+    esac
+    return 0
+}
+
 canopy_pkg_install() {
     _ci_pkgs="$(printf '%s' "$1" | tr -s ' ' | sed 's/^ *//; s/ *$//')"
     _ci_sudo="${2:-}"
@@ -332,6 +354,8 @@ canopy_pkg_install() {
     # Resolved once: canopy_family re-reads /etc/os-release, and the fallback
     # below calls this once per package.
     _ci_family="$(canopy_family)"
+
+    canopy_pkg_refresh "$_ci_sudo" || true
 
     _ci_run() {
         case "$_ci_family" in

@@ -192,10 +192,15 @@ sh scripts/build-release.sh    # dist/canopy-<version>.run
 ## Upstream and licensing
 
 Canopy is an independent Xytro Labs project built on
-[Noctalia](https://github.com/noctalia-dev/noctalia) v5.4.1 (MIT). Upstream
-copyright, attribution and third-party acknowledgements are preserved — see
-[LICENSE](LICENSE), [CREDITS.md](CREDITS.md) and
+[Noctalia](https://github.com/noctalia-dev/noctalia) v5.4.1. Upstream copyright,
+attribution and third-party acknowledgements are preserved — see
+[LICENSE-MIT](LICENSE-MIT), [CREDITS.md](CREDITS.md) and
 [docs/UPSTREAM_FORK.md](docs/UPSTREAM_FORK.md) for the pinned commit and the
 upstream-sync procedure.
 
-Canopy itself is MIT licensed.
+Canopy's own source is licensed under the **Apache License 2.0** — see
+[LICENSE](LICENSE) and [NOTICE](NOTICE). The parts Canopy descends from stay under
+their original licences, and the payload also carries GPL-3.0 and LGPL-3.0
+components (Quickshell and Qt), which is what the combined release is distributed
+under for those parts. [THIRD-PARTY.md](THIRD-PARTY.md) lists every component, its
+licence, and why Apache-2.0 and GPL-3.0 can sit in the same product.
