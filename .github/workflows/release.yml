@@ -1,19 +1,33 @@
 name: Release
 
-# Tag a commit (v2026.11.04) and this builds the complete Canopy desktop as a
-# single self-extracting installer, checksums it, and publishes it next to a
-# source archive.
+# Publishes the self-extracting installer as a GitHub Release, because that is where
+# `canopy-update` looks first and where a 109 MB asset is allowed: the .run is over
+# git's hard 100 MB per-file limit, so it can never be a commit, while a release asset
+# may be up to 2 GB.
 #
 #   dist/canopy-<version>.run   ← what canopy-update downloads
 #   dist/SHA256SUMS             ← what canopy-update verifies
 #
 # The asset names must stay exactly like this: scripts/canopy-update builds its
 # URLs from the tag and these filenames.
+#
+# DISABLED ON TAGS, deliberately. Two things are wrong with the job below and either
+# one alone makes a tag publish something untrue:
+#
+#   1. It runs `scripts/build-release.sh`, which packages the Canopy-Go payload that
+#      lives in dist/stage. The flagship (Shade) is built by scripts/build-shade.sh.
+#      Tagging a release therefore published the *other* product under the name
+#      canopy-<version>.run, and canopy-update installed it.
+#   2. `runs-on: ubuntu-24.04` carries Qt 6.4; the shell fork requires Qt >= 6.6
+#      (products/canopy/shade/vendor/quickshell/CMakeLists.txt), so the engine cannot
+#      be built from the runner's packages at all.
+#
+# Re-enable the tag trigger only once the job builds scripts/build-shade.sh inside a
+# container image whose Qt is new enough - and note that the image's glibc becomes the
+# floor for everyone who installs the result (see share/canopy/host-deps/
+# glibc-requirement). Until then, releases are cut by hand and uploaded.
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       version:
@@ -66,14 +80,32 @@ jobs:
             libxml2-dev libmd4c-dev libtomlplusplus-dev libical-dev \
             nlohmann-json3-dev libstb-dev libjemalloc-dev
 
+      - name: Check the Qt on this runner
+        run: |
+          set -euo pipefail
+          qt="$(apt-cache policy qt6-base-dev 2>/dev/null | awk '/Candidate:/ { print $2 }')"
+          printf 'qt6-base-dev candidate: %s\n' "${qt:-none}"
+          major="${qt%%.*}"
+          rest="${qt#*.}"
+          minor="${rest%%.*}"
+          if [ -z "$qt" ] || [ "${major:-0}" -lt 6 ] || { [ "${major:-0}" -eq 6 ] && [ "${minor:-0}" -lt 6 ]; }; then
+            printf '::error::the runner has Qt %s; the shell fork needs 6.6 or newer\n' "${qt:-none}"
+            printf 'Build inside a container image that ships a newer Qt, then publish.\n'
+            exit 1
+          fi
+
       - name: Build the installer
         env:
           CANOPY_VERSION: ${{ steps.ver.outputs.version }}
         run: |
           set -euo pipefail
-          meson setup build-release --buildtype=release -Dcpp_std=c++23 -Db_lto=true --prefix=/usr/local
-          meson compile -C build-release
-          sh scripts/build-release.sh
+          # The flagship, in the order its parts depend on each other: the compositor
+          # and the QML engine first (build-shade.sh packages what is already built),
+          # then the runtime, then the payload.
+          sh scripts/build-compositor.sh
+          sh scripts/build-panels.sh
+          sh scripts/build-runtime.sh
+          sh scripts/build-shade.sh
           ls -l dist/
 
       - name: Checksums

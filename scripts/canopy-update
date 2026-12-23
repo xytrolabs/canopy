@@ -28,6 +28,8 @@ case "$PRODUCT" in
 esac
 
 GH_REPO="${CANOPY_REPO:-xytrolabs/canopy}"
+# The project site mirrors the releases. Both are checked; see the resolution block.
+SITE_URL="${CANOPY_SITE_URL:-https://xytro.site/canopy}"
 BASE_URL="${CANOPY_BASE_URL:-}"
 SOURCE="${CANOPY_UPDATE_SOURCE:-auto}"
 
@@ -95,12 +97,25 @@ REL_BASE=""
 
 resolve_github() {
     [ "$SOURCE" = "mirror" ] && return 1
-    fetch "https://api.github.com/repos/$GH_REPO/releases/latest" "$TMP/gh.json" 2>/dev/null || return 1
-    _tag="$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$TMP/gh.json" | head -1)"
-    [ -n "$_tag" ] || return 1
-    LATEST="$(printf '%s' "$_tag" | sed 's/^v//')"
-    REL_BASE="https://github.com/$GH_REPO/releases/download/$_tag"
-    return 0
+    # "The latest release" on GitHub is whatever was published most recently, and
+    # this repository also carries the releases of the project it forked: v5.x, whose
+    # assets are source tarballs. Reading /releases/latest therefore pointed the
+    # updater at a tag with no installer attached - `check` measured Canopy against a
+    # version it never shipped, and `apply` asked for a canopy-5.8.0.run that does not
+    # exist. Walk the release list and take the newest one that carries this product's
+    # payload; the asset name is the contract build-shade.sh keeps.
+    fetch "https://api.github.com/repos/$GH_REPO/releases?per_page=40" "$TMP/gh.json" 2>/dev/null || return 1
+    _tags="$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$TMP/gh.json")"
+    [ -n "$_tags" ] || return 1
+    for _tag in $_tags; do
+        _ver="$(printf '%s' "$_tag" | sed 's/^v//')"
+        if grep -q "\"$PRODUCT-$_ver\.run\"" "$TMP/gh.json"; then
+            LATEST="$_ver"
+            REL_BASE="https://github.com/$GH_REPO/releases/download/$_tag"
+            return 0
+        fi
+    done
+    return 1
 }
 
 resolve_mirror() {
@@ -116,8 +131,28 @@ resolve_mirror() {
 
 if [ -n "$BASE_URL" ]; then
     resolve_mirror "$BASE_URL" || true
+elif [ "$SOURCE" = "site" ]; then
+    resolve_mirror "$SITE_URL" || true
 else
-    resolve_github || true
+    # Releases are published twice - to GitHub Releases and to the project site - and
+    # either channel can lag. Asking one and stopping meant the answer depended on
+    # which had been updated last: the GitHub list stopped at 2026.11.22 while the site
+    # was already serving 2026.12.34, so an install was told it was up to date six
+    # weeks after the fact. Both are consulted and the newer answer wins.
+    _gh_v=""; _gh_b=""; _site_v=""; _site_b=""
+    if resolve_github; then _gh_v="$LATEST"; _gh_b="$REL_BASE"; fi
+    if [ "$SOURCE" != "github" ] && resolve_mirror "$SITE_URL"; then _site_v="$LATEST"; _site_b="$REL_BASE"; fi
+    LATEST=""
+    REL_BASE=""
+    for _cand in "$_gh_v|$_gh_b" "$_site_v|$_site_b"; do
+        _cv="${_cand%%|*}"
+        _cb="${_cand#*|}"
+        [ -n "$_cv" ] || continue
+        if [ -z "$LATEST" ] || [ "$(printf '%s\n%s\n' "$LATEST" "$_cv" | sort -V | tail -n 1)" = "$_cv" ]; then
+            LATEST="$_cv"
+            REL_BASE="$_cb"
+        fi
+    done
 fi
 
 [ -n "$LATEST" ] || die "could not resolve the latest release"
