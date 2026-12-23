@@ -1,5 +1,17 @@
 [
   {
+    "version": "2026.12.38",
+    "codename": "Helium",
+    "summary": "The xpkg - how Canopy is installed on Willow and xOS - now carries the licence texts and the C library floor the .run got last release, and its install hook refuses a base that cannot load the binaries instead of linking paths that will not start.",
+    "counts": {
+      "fixes": 2
+    },
+    "highlights": [
+      "An xpkg install ships the licence texts. The package bundles Qt 6 (LGPL-3.0) and the Quickshell engine (LGPL-3.0/GPL-3.0), and those licences require their text to travel with the binaries; the .run payload carried them from 2026.12.37, the xpkg did not. share/canopy/licenses/ is now staged into the package the same way.",
+      "The xpkg install hook checks the C library floor before it links anything. The .run installer has refused an incompatible base since 2026.12.35, but the xpkg had no copy of the number at all - so a package installed on an older base linked every path and then failed at session start with the loader's message going to a stderr nobody reads. The floor is staged into the package and the hook exits with the two versions named; CANOPY_SKIP_GLIBC_CHECK=1 overrides it."
+    ]
+  },
+  {
     "version": "2026.12.37",
     "codename": "Helium",
     "summary": "Canopy is Apache-2.0 now, and its licence texts and every third-party notice ship in the payload. Installing it under sudo no longer dies half way through, a fresh Arch gets its dependencies instead of sixteen 'target not found' errors, and there is a script that installs the release on each base distribution and reports what actually happened.",

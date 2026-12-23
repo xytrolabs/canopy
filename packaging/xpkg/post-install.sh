@@ -9,6 +9,34 @@ set -eu
 ROOT="$(pwd)"
 BINDIR="/usr/local/bin"
 
+# Can this base load these binaries at all?
+#
+# The package is prebuilt, so it only runs on a C library at least as new as the one
+# it was linked against. The .run installer checks this before writing anything; the
+# xpkg had no copy of the number, so a package installed on an older base linked
+# every path and then failed at session start with the loader's message going to a
+# stderr nobody reads.
+_floor_file="$ROOT/share/canopy/host-deps/glibc-requirement"
+if [ -f "$_floor_file" ] && [ "${CANOPY_SKIP_GLIBC_CHECK:-0}" != "1" ]; then
+    _floor="$(tr -d ' \t\r\n' < "$_floor_file" 2>/dev/null || true)"
+    _host="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $NF}' || true)"
+    [ -n "$_host" ] || _host="$(ldd --version 2>/dev/null | head -1 | awk '{print $NF}' | tr -d ')' || true)"
+    case "$_host" in
+        [0-9]*) ;;
+        *) _host="" ;;
+    esac
+    if [ -n "$_floor" ] && [ -n "$_host" ]; then
+        _oldest="$(printf '%s\n%s\n' "$_floor" "$_host" | sort -V | head -1)"
+        if [ "$_oldest" != "$_floor" ]; then
+            printf 'canopy: this package needs glibc %s; this system has %s\n' "$_floor" "$_host" >&2
+            printf '  The package is prebuilt and was linked against a newer C library than\n' >&2
+            printf '  this base provides, so the compositor cannot be started.\n' >&2
+            printf '  Install a build made for this base, or set CANOPY_SKIP_GLIBC_CHECK=1.\n' >&2
+            exit 1
+        fi
+    fi
+fi
+
 mkdir -p "$BINDIR"
 
 # /usr/local/bin precedes /usr/bin in the default PATH, so these win without

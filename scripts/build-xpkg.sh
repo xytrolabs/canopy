@@ -322,6 +322,24 @@ mkdir -p "$STAGE/share/$DATA_NAME/host-deps"
 install -m644 "$PROJECT_DIR/scripts/lib-distro.sh" "$STAGE/share/$DATA_NAME/host-deps/lib-distro.sh"
 install -m755 "$PROJECT_DIR/scripts/canopy-host-deps" "$STAGE/share/$DATA_NAME/host-deps/canopy-host-deps"
 
+# The C library floor the payload was linked against, measured by build-shade.sh.
+# The .run installer refuses to install below it; the xpkg had no copy of the number
+# at all, so the post-install hook could not check it and a package installed on an
+# older base linked nothing and started nothing.
+if [ -f "$REL/share/canopy/host-deps/glibc-requirement" ]; then
+    install -m644 "$REL/share/canopy/host-deps/glibc-requirement" \
+        "$STAGE/share/$DATA_NAME/host-deps/glibc-requirement"
+fi
+
+# The licence texts. The package bundles Qt6 (LGPL-3.0) and the Quickshell engine
+# (LGPL-3.0/GPL-3.0), and those licences require their text to travel with the
+# binaries. The .run payload carries them; the xpkg did not, so an xpkg install was
+# distributing LGPL code with no licence beside it.
+if [ -d "$REL/share/canopy/licenses" ]; then
+    mkdir -p "$STAGE/share/$DATA_NAME/licenses"
+    cp -a "$REL/share/canopy/licenses/." "$STAGE/share/$DATA_NAME/licenses/"
+fi
+
 # Which desktop this package is, at the path the installed scripts look at.
 #
 # Without it an installed package cannot answer "am I Canopy or Canopy-Go?", and
