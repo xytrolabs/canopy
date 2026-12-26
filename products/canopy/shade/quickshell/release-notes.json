@@ -1,5 +1,18 @@
 [
   {
+    "version": "2026.12.39",
+    "codename": "Helium",
+    "summary": "Display configuration saves on Canopy's own compositor again, and the settings that were silently dead on Mahogany - smart auto-hide, hide-when-windows-open, show-on-overview, the overview button - now work there.",
+    "counts": {
+      "fixes": 3
+    },
+    "highlights": [
+      "The display page had nothing to save. Building the output list asked Hyprland for each monitor's live position, scale and transform, and skipped any output Hyprland did not report - which is every output on Mahogany, because Mahogany is not Hyprland. The list came back empty, so the page showed no monitors, saving wrote nothing, and every profile looked like it had no real outputs and refused to apply. The wlr-output-management state already carries position, scale and transform; the Hyprland view is now only used to enrich it when it exists.",
+      "Mahogany was left out of the display-config capability, so the first-run wizard sent a fresh Canopy install to the widget page instead of the display page. It implements wlr-output-management - the runtime's wlroutput.* methods drive it - and is now listed with the compositors that do.",
+      "Four settings were gated on compositors other than the one Canopy ships: smart auto-hide and hide-when-windows-open (the bar and dock overlap checks), show-on-overview, and the overview button. Mahogany publishes its window list and an overview event over its socket, so the shell now reads both: the bar and dock hide against the real window geometry, the overview state is tracked, and the overview button toggles it through the compositor's own overview-toggle action."
+    ]
+  },
+  {
     "version": "2026.12.38",
     "codename": "Helium",
     "summary": "The xpkg - how Canopy is installed on Willow and xOS - now carries the licence texts and the C library floor the .run got last release, and its install hook refuses a base that cannot load the binaries instead of linking paths that will not start.",

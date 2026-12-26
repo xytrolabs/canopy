@@ -26,6 +26,10 @@ Singleton {
     property bool active: false
     property var workspaces: []
     property var windows: []
+    // Mahogany publishes an `overview` event with {open}. The shell had no idea the
+    // overview existed on this compositor, so "show on overview" and the overview
+    // button were dead on the desktop Canopy ships.
+    property bool overviewOpen: false
     readonly property string focusedOutput: workspaces.find(ws => ws.focused)?.output ?? ""
 
     DCommon.DSocket {
@@ -36,7 +40,7 @@ Singleton {
             if (linkUp)
                 send({
                     "cmd": "subscribe",
-                    "events": ["workspaces", "windows"]
+                    "events": ["workspaces", "windows", "overview"]
                 });
         }
 
@@ -59,6 +63,9 @@ Singleton {
             return;
         case "windows":
             windows = message.data;
+            return;
+        case "overview":
+            overviewOpen = message.data?.open === true;
             return;
         }
     }

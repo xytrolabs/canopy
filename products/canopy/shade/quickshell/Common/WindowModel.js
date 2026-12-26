@@ -181,6 +181,32 @@ function mangoEdgeOverlap(windows, output, screenName, position, thickness, scre
     return mangoVisibleWindows(windows, output, screenName).some(win => touchesEdge(position, positions, (win.x ?? 0) - monX, (win.y ?? 0) - monY, win.width ?? 0, win.height ?? 0, thickness, screenWidth, screenHeight));
 }
 
+// Mahogany publishes its windows over the compositor socket with the same fields the
+// other compositors' helpers read: workspace, output, visible, and the layout box as
+// x/y/w/h. These two are what "hide when windows open" and "smart auto-hide" need.
+function umbrielActiveWorkspaceId(workspaces, screenName) {
+    const ws = (workspaces || []).find(w => w && w.output === screenName && w.active);
+    return ws ? ws.id : null;
+}
+
+function umbrielBarHideForWindows(windows, workspaces, screenName) {
+    const workspaceId = umbrielActiveWorkspaceId(workspaces, screenName);
+    if (workspaceId === null)
+        return false;
+    return (windows || []).some(win => win && win.workspace === workspaceId && win.visible !== false);
+}
+
+function umbrielDockOverlap(windows, workspaces, screenName, position, thickness, screenWidth, screenHeight, positions) {
+    const workspaceId = umbrielActiveWorkspaceId(workspaces, screenName);
+    if (workspaceId === null)
+        return false;
+    return (windows || []).some(win => {
+        if (!win || win.workspace !== workspaceId || win.visible === false)
+            return false;
+        return touchesEdge(position, positions, win.x ?? 0, win.y ?? 0, win.w ?? 0, win.h ?? 0, thickness, screenWidth, screenHeight);
+    });
+}
+
 function mangoMaximizedOnScreen(windows, output, screenName) {
     return mangoVisibleWindows(windows, output, screenName).some(win => win.is_maximized || win.is_fullscreen);
 }

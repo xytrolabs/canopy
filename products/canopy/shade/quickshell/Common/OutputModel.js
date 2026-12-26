@@ -707,14 +707,22 @@ function outputsFromWlr(wlrOutputs, liveMonitors) {
             }
         };
         const live = liveMonitors[output.name];
-        if (!live)
-            continue;
-        if (live.hardware)
-            map[output.name].hardware = live.hardware;
-        map[output.name].logical.x = live.x;
-        map[output.name].logical.y = live.y;
-        map[output.name].logical.scale = live.scale || 1.0;
-        map[output.name].logical.transform = transformName(live.transformIndex ?? 0);
+        // The live monitor is Hyprland's own view of the output, and it is the only
+        // source of `hardware` and of the exact scale/transform Hyprland applied.
+        // It is not the only source of the output itself: wlr-output-management
+        // already reports x, y, scale and transform, and on every compositor that
+        // is not Hyprland there is no live monitor at all. Skipping the output when
+        // it was missing left `outputs` empty on Mahogany, so the display page had
+        // nothing to show, nothing to save, and every profile looked like it had no
+        // real outputs.
+        if (live) {
+            if (live.hardware)
+                map[output.name].hardware = live.hardware;
+            map[output.name].logical.x = live.x;
+            map[output.name].logical.y = live.y;
+            map[output.name].logical.scale = live.scale || 1.0;
+            map[output.name].logical.transform = transformName(live.transformIndex ?? 0);
+        }
     }
     return map;
 }

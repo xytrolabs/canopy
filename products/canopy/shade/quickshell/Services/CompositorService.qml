@@ -123,6 +123,7 @@ Singleton {
         case "niri":
         case "hyprland":
         case "mango":
+        case "umbriel":
             return true;
         default:
             return false;
@@ -139,8 +140,12 @@ Singleton {
     readonly property string canopyOpaqueRuleId: "canopy-window-opaque"
     readonly property bool supportsLayoutConfig: isNiri || isHyprland || isMango || isUmbriel
     readonly property bool supportsCursorConfig: isNiri || isHyprland || isMango || isUmbriel
-    readonly property bool supportsDisplayConfig: isNiri || isHyprland || isMango
-    readonly property bool supportsBarAutoHideReveal: isNiri || isHyprland || isMango
+    // Mahogany implements wlr-output-management (the runtime's wlroutput.* methods
+    // drive it), so the display page works there too. It was left out of this list,
+    // which sent the first-run wizard to the widget page instead of the display
+    // page on the compositor Canopy actually ships.
+    readonly property bool supportsDisplayConfig: isNiri || isHyprland || isMango || isUmbriel
+    readonly property bool supportsBarAutoHideReveal: isNiri || isHyprland || isMango || isUmbriel
     readonly property bool supportsWorkspaces: isNiri || isHyprland || isMango || isUmbriel
     // compositors where a workspace that does not exist yet is still a valid switch target
     readonly property bool supportsPersistentWorkspaces: isHyprland || isMango || isSway || isScroll || isMiracle
@@ -158,8 +163,11 @@ Singleton {
             return !reservesDesktopInput;
         }
     }
-    readonly property bool supportsSmartDock: isNiri || isHyprland || isMango
-    readonly property bool supportsNativeOverview: isNiri
+    readonly property bool supportsSmartDock: isNiri || isHyprland || isMango || isUmbriel
+    // Mahogany has its own overview (overview-toggle, and an `overview` event that
+    // reports whether it is open), so the overview settings and the overview button
+    // work on the compositor Canopy ships.
+    readonly property bool supportsNativeOverview: isNiri || isUmbriel
     // Mahogany has input.mouse / input.touchpad / input.keyboard / input.cursor in
     // its config, so the pointer and keyboard pages can drive it the same way they
     // drive the others - through a fragment the compositor watches.
@@ -1041,7 +1049,7 @@ Singleton {
     }
 
     function overviewActiveOnScreen(screenOrName) {
-        return isNiri && NiriService.inOverview;
+        return (isNiri && NiriService.inOverview) || (isUmbriel && UmbrielService.overviewOpen);
     }
 
     function usesConnectedFrameChromeForScreen(screenOrName) {
@@ -1226,6 +1234,8 @@ Singleton {
         case "hyprland":
         case "mango":
             return filterCurrentWorkspace(sortedToplevels, screenName).length > 0;
+        case "umbriel":
+            return WindowModel.umbrielBarHideForWindows(UmbrielService.windows, UmbrielService.workspaces, screenName);
         default:
             return false;
         }
@@ -1241,6 +1251,8 @@ Singleton {
             if (!screenName || !MangoService.windows)
                 return false;
             return WindowModel.mangoEdgeOverlap(MangoService.windows, MangoService.outputs[screenName], screenName, position, thickness, screenWidth, screenHeight, _edgePositions);
+        case "umbriel":
+            return WindowModel.umbrielDockOverlap(UmbrielService.windows, UmbrielService.workspaces, screenName, position, thickness, screenWidth, screenHeight, _edgePositions);
         default:
             return false;
         }
@@ -2049,6 +2061,8 @@ Singleton {
             return NiriService.inOverview;
         case "mango":
             return MangoService.isOutputInOverview(screenName);
+        case "umbriel":
+            return UmbrielService.overviewOpen;
         default:
             return false;
         }
@@ -2058,6 +2072,8 @@ Singleton {
         switch (compositor) {
         case "mango":
             return MangoService.isOutputInOverview(screenName);
+        case "umbriel":
+            return UmbrielService.overviewOpen;
         default:
             return false;
         }
@@ -2073,6 +2089,9 @@ Singleton {
                 MangoService.dispatchOnOutput(screenName, "toggleoverview");
             else
                 MangoService.dispatch("toggleoverview");
+            return;
+        case "umbriel":
+            UmbrielService.action("overview-toggle");
             return;
         }
     }
