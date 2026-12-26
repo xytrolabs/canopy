@@ -1,5 +1,19 @@
 [
   {
+    "version": "2026.12.40",
+    "codename": "Helium",
+    "summary": "Every remaining setting that was gated on another compositor now works on Mahogany: the keyboard layout widget and page, window focus stepping, the bar's maximize detection, the workspace right-click overview, the touchpad's external-mouse switch, and a layout-overrides card for the gaps, radius and border the compositor actually reads.",
+    "counts": {
+      "fixes": 4
+    },
+    "highlights": [
+      "The keyboard layout widget and the keyboard page did nothing on Mahogany. The compositor publishes the layout list and the active index as a `keyboard_layout` event and has a `keyboard-layout-next` action, but the shell never subscribed to the event and the layout service did not list Mahogany as a compositor it supports. Both are wired now: the widget shows the active layout, the list comes from the compositor, and cycling goes through its own action.",
+      "Window focus stepping (the bar's scroll-to-focus behaviour) and the bar's maximize detection were Hyprland/niri/Mango only. Mahogany publishes `maximized` and `fullscreen` per window and has `window-focus-next`/`window-focus-previous` actions, so both work there now. Right-clicking a workspace in the switcher opens the overview, the same as on niri.",
+      "The touchpad's \"Disable with external mouse\" switch was hidden on Mahogany even though the compositor has `disable_on_external_mouse` in its input config and the settings page already writes it. It is visible now.",
+      "Mahogany's layout overrides had settings and no UI: the compositor reads `appearance.corner_radius`, `appearance.border_width` and `layout.gap` from the fragment the settings pages own, and two of those three had no control anywhere. There is now a Layout overrides card on the compositor layout page with the gap slider, the border size and the window radius, written through the same fragment - the user's config.toml is never edited."
+    ]
+  },
+  {
     "version": "2026.12.39",
     "codename": "Helium",
     "summary": "Display configuration saves on Canopy's own compositor again, and the settings that were silently dead on Mahogany - smart auto-hide, hide-when-windows-open, show-on-overview, the overview button - now work there.",

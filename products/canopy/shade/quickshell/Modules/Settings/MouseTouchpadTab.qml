@@ -292,7 +292,7 @@ Item {
             }
 
             SettingsToggleRow {
-                visible: CompositorService.isNiri || CompositorService.isMango
+                visible: CompositorService.isNiri || CompositorService.isMango || CompositorService.isUmbriel
                 tags: ["touchpad", "disable", "external", "mouse"]
                 settingKey: "touchpadDisableOnExternalMouse"
                 text: I18n.tr("Disable with external mouse")

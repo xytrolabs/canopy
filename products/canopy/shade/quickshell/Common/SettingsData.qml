@@ -265,6 +265,7 @@ Singleton {
     property int mangoLayoutBorderSize: Spec.SPEC.mangoLayoutBorderSize.def
     property int umbrielLayoutRadiusOverride: Spec.SPEC.umbrielLayoutRadiusOverride.def
     property int umbrielLayoutBorderSize: Spec.SPEC.umbrielLayoutBorderSize.def
+    property int umbrielLayoutGapsOverride: Spec.SPEC.umbrielLayoutGapsOverride.def
     property int focusFollowsMouse: Spec.SPEC.focusFollowsMouse.def
     property bool hyprlandSwallowFocusClick: Spec.SPEC.hyprlandSwallowFocusClick.def
     property bool hyprlandTabletEnabled: Spec.SPEC.hyprlandTabletEnabled.def
@@ -712,6 +713,9 @@ Singleton {
                 break;
             case "mango":
                 g = mangoLayoutGapsOverride;
+                break;
+            case "umbriel":
+                g = umbrielLayoutGapsOverride;
                 break;
             }
             if (g >= 0)

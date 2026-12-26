@@ -232,6 +232,11 @@ QtObject {
         if (border !== undefined && border >= 0)
             appearance.push(["border_width", String(border)]);
         pushTable(lines, "appearance", appearance);
+        const layout = [];
+        const gap = SettingsData.umbrielLayoutGapsOverride;
+        if (gap !== undefined && gap >= 0)
+            layout.push(["gap", String(gap)]);
+        pushTable(lines, "layout", layout);
         return lines.join("\n") + "\n";
     }
 

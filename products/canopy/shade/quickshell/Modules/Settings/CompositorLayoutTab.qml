@@ -924,5 +924,66 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
                 onSliderValueChanged: newValue => SettingsData.set("mangoLayoutBorderSize", newValue)
             }
         }
+
+        // Mahogany's own overrides. The compositor ships a corner radius, a border
+        // width and a layout gap in its seeded config; these write them through the
+        // fragment MahoganyService owns, so the settings pages never edit the user's
+        // config.toml. Without this card the two settings existed and nothing in the
+        // UI could reach them.
+        SettingsCard {
+            width: parent.width
+            tags: ["mahogany", "canopywc", "layout", "gaps", "radius", "window", "border"]
+            title: I18n.tr("Layout overrides")
+            settingKey: "umbrielLayout"
+            iconName: "crop_square"
+            visible: CompositorService.isUmbriel
+
+            SettingsSliderRow {
+                tags: ["mahogany", "canopywc", "gaps", "override"]
+                settingKey: "umbrielLayoutGapsOverride"
+                resetKeys: []
+                text: I18n.tr("Window gaps")
+                visible: SettingsData.umbrielLayoutGapsOverride >= 0
+                value: Math.max(0, SettingsData.umbrielLayoutGapsOverride)
+                minimum: 0
+                maximum: 50
+                unit: "px"
+                onSliderValueChanged: newValue => SettingsData.set("umbrielLayoutGapsOverride", newValue)
+            }
+
+            SettingsToggleSliderRow {
+                tags: ["mahogany", "canopywc", "gaps", "override"]
+                settingKey: "umbrielLayoutGapsEnabled"
+                text: I18n.tr("Override window gaps")
+                checked: SettingsData.umbrielLayoutGapsOverride >= 0
+                value: Math.max(0, SettingsData.umbrielLayoutGapsOverride)
+                minimum: 0
+                maximum: 50
+                unit: "px"
+                onToggled: checked => SettingsData.set("umbrielLayoutGapsOverride", checked ? 8 : -1)
+                onSliderValueChanged: newValue => SettingsData.set("umbrielLayoutGapsOverride", newValue)
+            }
+
+            SettingsControlledBy {
+                target: "surfaces"
+                parentModal: root.parentModal
+                section: "windowRadius"
+                settingLabel: I18n.tr("Window radius")
+                reason: Math.round(Theme.windowRadius) + "px"
+            }
+
+            SettingsToggleSliderRow {
+                tags: ["mahogany", "canopywc", "border", "override"]
+                settingKey: "umbrielLayoutBorderSizeEnabled"
+                text: I18n.tr("Override border size")
+                checked: SettingsData.umbrielLayoutBorderSize >= 0
+                value: Math.max(0, SettingsData.umbrielLayoutBorderSize)
+                minimum: 0
+                maximum: 10
+                unit: "px"
+                onToggled: checked => SettingsData.set("umbrielLayoutBorderSize", checked ? 2 : -1)
+                onSliderValueChanged: newValue => SettingsData.set("umbrielLayoutBorderSize", newValue)
+            }
+        }
     }
 }

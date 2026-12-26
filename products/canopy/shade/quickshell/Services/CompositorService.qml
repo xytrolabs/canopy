@@ -1265,6 +1265,10 @@ Singleton {
         case "hyprland":
         case "niri":
             return filterCurrentWorkspace(sortedToplevels, screenName).some(t => t?.maximized);
+        case "umbriel":
+            // Mahogany publishes maximized and fullscreen per window, so the bar's
+            // maximize detection and the layout's maximized-screen list work here too.
+            return (UmbrielService.windows || []).some(w => w && w.output === screenName && w.visible !== false && (w.maximized === true || w.fullscreen === true));
         default:
             return false;
         }
@@ -2105,10 +2109,13 @@ Singleton {
             if (record)
                 MangoService.toggleTag(screenName, record.id);
             return;
+        case "umbriel":
+            toggleOverview(screenName);
+            return;
         }
     }
 
-    readonly property bool canStepWindowFocus: compositor === "niri" || compositor === "hyprland" || compositor === "mango"
+    readonly property bool canStepWindowFocus: compositor === "niri" || compositor === "hyprland" || compositor === "mango" || compositor === "umbriel"
 
     function stepWindowFocus(screenName, direction) {
         switch (compositor) {
@@ -2132,6 +2139,9 @@ Singleton {
                     MangoService.dispatch(command);
                 return true;
             }
+        case "umbriel":
+            UmbrielService.action(direction > 0 ? "window-focus-next" : "window-focus-previous");
+            return true;
         default:
             return false;
         }

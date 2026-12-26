@@ -30,6 +30,12 @@ Singleton {
     // overview existed on this compositor, so "show on overview" and the overview
     // button were dead on the desktop Canopy ships.
     property bool overviewOpen: false
+    // Mahogany publishes the keyboard layout list and the active index as a
+    // `keyboard_layout` event, and has a `keyboard-layout-next` action. Without
+    // these the layout widget and the keyboard page had nothing to read on the
+    // compositor Canopy ships.
+    property var keyboardLayoutNames: []
+    property int keyboardLayoutIndex: -1
     readonly property string focusedOutput: workspaces.find(ws => ws.focused)?.output ?? ""
 
     DCommon.DSocket {
@@ -40,7 +46,7 @@ Singleton {
             if (linkUp)
                 send({
                     "cmd": "subscribe",
-                    "events": ["workspaces", "windows", "overview"]
+                    "events": ["workspaces", "windows", "overview", "keyboard_layout"]
                 });
         }
 
@@ -66,6 +72,10 @@ Singleton {
             return;
         case "overview":
             overviewOpen = message.data?.open === true;
+            return;
+        case "keyboard_layout":
+            keyboardLayoutNames = message.data?.names ?? [];
+            keyboardLayoutIndex = message.data?.current_index ?? -1;
             return;
         }
     }
