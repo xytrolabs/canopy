@@ -269,6 +269,13 @@ Singleton {
     property int umbrielMinWorkspaces: Spec.SPEC.umbrielMinWorkspaces.def
     property bool umbrielCyclicWorkspaces: Spec.SPEC.umbrielCyclicWorkspaces.def
     property string umbrielWorkspaceAxis: Spec.SPEC.umbrielWorkspaceAxis.def
+    property string umbrielEffectsBorder: Spec.SPEC.umbrielEffectsBorder.def
+    property string umbrielEffectsWindow: Spec.SPEC.umbrielEffectsWindow.def
+    property string umbrielEffectsScreen: Spec.SPEC.umbrielEffectsScreen.def
+    property string umbrielEffectsCursor: Spec.SPEC.umbrielEffectsCursor.def
+    property int umbrielEffectsMaxFps: Spec.SPEC.umbrielEffectsMaxFps.def
+    property bool umbrielEffectsInCapture: Spec.SPEC.umbrielEffectsInCapture.def
+    property bool umbrielEffectsBorderUnfocused: Spec.SPEC.umbrielEffectsBorderUnfocused.def
     property int focusFollowsMouse: Spec.SPEC.focusFollowsMouse.def
     property bool hyprlandSwallowFocusClick: Spec.SPEC.hyprlandSwallowFocusClick.def
     property bool hyprlandTabletEnabled: Spec.SPEC.hyprlandTabletEnabled.def
@@ -1486,6 +1493,7 @@ Singleton {
     signal blurStrengthRefreshNeeded
     signal compositorInputRefreshNeeded
     signal compositorCursorRefreshNeeded
+    signal compositorEffectsRefreshNeeded
     signal notificationPopupsInvalidated
 
     function refreshAuthAvailability() {
@@ -1525,6 +1533,10 @@ Singleton {
 
     function updateCompositorInput() {
         compositorInputRefreshNeeded();
+    }
+
+    function updateCompositorEffects() {
+        compositorEffectsRefreshNeeded();
     }
 
     function updateBlurStrength() {
@@ -1841,6 +1853,7 @@ Singleton {
             "regenSystemThemes": regenSystemThemes,
             "updateCompositorLayout": updateCompositorLayout,
             "updateCompositorInput": updateCompositorInput,
+            "updateCompositorEffects": updateCompositorEffects,
             "updateBlurStrength": updateBlurStrength,
             "applyStoredIconTheme": applyStoredIconTheme,
             "updateBarConfigs": updateBarConfigs,

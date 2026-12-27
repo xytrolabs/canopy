@@ -399,6 +399,36 @@ var LOCAL_SPEC = {
         def: "",
         onChange: "updateCompositorLayout"
     },
+    // Mahogany runs GLSL on the windows themselves. These pick a preset from the
+    // shipped gallery per slot; empty means the compositor's own default (off).
+    umbrielEffectsBorder: {
+        def: "",
+        onChange: "updateCompositorEffects"
+    },
+    umbrielEffectsWindow: {
+        def: "",
+        onChange: "updateCompositorEffects"
+    },
+    umbrielEffectsScreen: {
+        def: "",
+        onChange: "updateCompositorEffects"
+    },
+    umbrielEffectsCursor: {
+        def: "",
+        onChange: "updateCompositorEffects"
+    },
+    umbrielEffectsMaxFps: {
+        def: 0,
+        onChange: "updateCompositorEffects"
+    },
+    umbrielEffectsInCapture: {
+        def: false,
+        onChange: "updateCompositorEffects"
+    },
+    umbrielEffectsBorderUnfocused: {
+        def: false,
+        onChange: "updateCompositorEffects"
+    },
     focusFollowsMouse: {
         def: -1,
         onChange: "updateCompositorInput"

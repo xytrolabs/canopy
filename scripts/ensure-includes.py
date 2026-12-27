@@ -33,6 +33,7 @@ FRAGMENTS = [
     "windowrules.toml",
     "outputs.toml",
     "binds.toml",
+    "effects.toml",
 ]
 
 TABLE = "include.optional"

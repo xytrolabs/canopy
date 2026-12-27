@@ -203,28 +203,58 @@ Singleton {
         applyConfiguration(heads, callback);
     }
 
+    // A profile can be keyed by connector or by the "<make> <model> <serial>"
+    // descriptor (the Model name format). The live map is always keyed by
+    // connector, so a descriptor key has to be resolved before the head is built
+    // - otherwise the output was skipped and the apply failed with "No monitors".
+    function liveOutputNameFor(key, connectedOutputs) {
+        if (connectedOutputs[key])
+            return key;
+        for (const name in connectedOutputs) {
+            if (OutputModel.profileKeyMatchesOutput(key, connectedOutputs[name], name, SettingsData.displayNameMode, CompositorService.compositor))
+                return name;
+        }
+        return "";
+    }
+
     function outputsConfigHeads(outputsData, connectedOutputs) {
         const heads = [];
-        for (const name in outputsData) {
-            if (!connectedOutputs[name])
+        for (const key in outputsData) {
+            const name = liveOutputNameFor(key, connectedOutputs);
+            if (!name)
                 continue;
-            const output = outputsData[name];
+            const output = outputsData[key];
             const mode = (output.modes && output.current_mode >= 0) ? output.modes[output.current_mode] : null;
-            const enabled = !!mode;
+            // A profile can switch an output off. Reading only the mode turned a
+            // disabled monitor straight back on the moment the profile applied.
+            const enabled = output.enabled !== false && output.disabled !== true && (!!mode || !!output.configured_mode);
             const head = {
                 "name": name,
                 "enabled": enabled
             };
 
             if (enabled) {
-                if (mode.id !== undefined)
+                if (mode && mode.id !== undefined)
                     head.modeId = mode.id;
-                else
+                else if (mode)
                     head.customMode = {
                         "width": mode.width,
                         "height": mode.height,
                         "refresh": mode.refresh_rate
                     };
+                else {
+                    // The profile names a mode the live list does not carry (a
+                    // display that reports it differently, or a mode that is only
+                    // reachable as a custom one). Ask for it by value instead of
+                    // dropping the output.
+                    const parsed = OutputModel.parseModeString(output.configured_mode);
+                    if (parsed)
+                        head.customMode = {
+                            "width": parsed.width,
+                            "height": parsed.height,
+                            "refresh": parsed.refresh
+                        };
+                }
 
                 if (output.logical) {
                     head.position = {

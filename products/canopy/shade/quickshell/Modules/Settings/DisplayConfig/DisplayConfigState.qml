@@ -1271,6 +1271,10 @@ Singleton {
                 result[outputName].vrr_enabled = changes.vrr;
             if (changes.mirror !== undefined)
                 result[outputName].mirror = changes.mirror;
+            // Mahogany powers an output off through its own rule, so the switch
+            // has to reach the live apply as `enabled = false`.
+            if (changes.disabled !== undefined)
+                result[outputName].enabled = !changes.disabled;
         }
         return normalizeOutputPositions(result);
     }
@@ -1450,7 +1454,7 @@ Singleton {
     // Prevents disabling all outputs and prevents disabling the only output
     // in a single-display configuration.
     function canDisableOutput() {
-        if (!CompositorService.isNiri && !CompositorService.isHyprland)
+        if (!CompositorService.isNiri && !CompositorService.isHyprland && !CompositorService.isUmbriel)
             return false;
         const totalOutputs = Object.keys(outputs).length;
         if (totalOutputs <= 1)
@@ -1462,6 +1466,8 @@ Singleton {
                 disabled = getNiriSetting(outputs[name], name, "disabled", false);
             else if (CompositorService.isHyprland)
                 disabled = getHyprlandSetting(outputs[name], name, "disabled", false);
+            else if (CompositorService.isUmbriel)
+                disabled = getPendingValue(name, "disabled") === true;
             if (!disabled)
                 enabledCount++;
         }
@@ -1517,6 +1523,8 @@ Singleton {
                 changeDescriptions.push(outputName + ": " + I18n.tr("Transform") + " → " + getTransformLabel(changes.transform));
             if (changes.vrr !== undefined)
                 changeDescriptions.push(outputName + ": " + "VRR" + " → " + (changes.vrr ? I18n.tr("Enabled") : I18n.tr("Disabled")));
+            if (changes.disabled !== undefined)
+                changeDescriptions.push(outputName + ": " + I18n.tr("Disabled") + " → " + (changes.disabled ? I18n.tr("Yes") : I18n.tr("No")));
         }
 
         for (const outputId in pendingNiriChanges) {
@@ -1794,6 +1802,8 @@ Singleton {
             return getHyprlandSetting(outputs[outputName], outputName, "disabled", false);
         if (CompositorService.isNiri)
             return getNiriSetting(outputs[outputName], outputName, "disabled", false);
+        if (CompositorService.isUmbriel)
+            return getPendingValue(outputName, "disabled") === true;
         return false;
     }
 

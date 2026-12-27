@@ -20,12 +20,15 @@ Column {
     readonly property bool isDisabled: {
         void (DisplayConfigState.pendingHyprlandChanges);
         void (DisplayConfigState.pendingNiriChanges);
+        void (DisplayConfigState.pendingChanges);
         if (!root.isConnected)
             return false;
         if (CompositorService.isHyprland)
             return DisplayConfigState.getHyprlandSetting(root.outputData, root.outputName, "disabled", false);
         if (CompositorService.isNiri)
             return DisplayConfigState.getNiriSetting(root.outputData, root.outputName, "disabled", false);
+        if (CompositorService.isUmbriel)
+            return DisplayConfigState.getPendingValue(root.outputName, "disabled") === true;
         return false;
     }
     readonly property bool isActive: isConnected && !isDisabled
@@ -325,6 +328,8 @@ Column {
                 return "NiriOutputSettings.qml";
             case "hyprland":
                 return "HyprlandOutputSettings.qml";
+            case "umbriel":
+                return "MahoganyOutputSettings.qml";
             default:
                 return "";
             }

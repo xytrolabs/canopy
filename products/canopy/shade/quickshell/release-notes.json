@@ -1,5 +1,21 @@
 [
   {
+    "version": "2026.12.43",
+    "codename": "Helium",
+    "summary": "Display profiles now apply on Mahogany: a profile saved in Model name format resolves to the live output, a disabled output stays disabled, and the per-output policy the compositor reads (HDR, bit depth, tearing, direct scanout, focus at startup) has controls and is saved with the profile. The compositor's GLSL effect engine is reachable from Settings for the first time.",
+    "counts": {
+      "fixes": 4,
+      "features": 1
+    },
+    "highlights": [
+      "Applying a display profile on Mahogany failed with \"No monitors\". The live output map is keyed by connector, but a profile saved in the Model name format is keyed by the \"<make> <model> <serial>\" descriptor, and the apply skipped every key it could not find verbatim. Descriptor keys are resolved to the live connector now, and a mode the live list does not carry is requested by value instead of dropping the output.",
+      "A profile that disables a monitor turned it straight back on when applied: the live apply read only the mode, and the profile never carried the disabled flag. The flag is written into the profile and honoured by the apply, and the display page has a Disable output switch for Mahogany.",
+      "Mahogany's per-output policy had no UI and was not saved: HDR, bit depth, tearing, direct scanout and focus at startup are now on each output's Compositor card, written into the outputs fragment the compositor watches, and carried in the profile.",
+      "The compositor's GLSL effect engine is now in Settings. The shipped gallery (border, window, screen and cursor shaders) is listed per slot, the chosen presets are included from the gallery directory that actually exists, and a preset that is not in the gallery is never referenced - naming an undefined effect makes the compositor reject the whole configuration.",
+      "Two capability flags still excluded Mahogany: the overview state was not reported to the shell, so anything gated on it (night mode exceptions, the workspace OSD) did nothing, and the workspace switcher did not pad to the minimum workspace count."
+    ]
+  },
+  {
     "version": "2026.12.42",
     "codename": "Helium",
     "summary": "The Mahogany workspace controls added in 2026.12.41 wrote to the wrong fragment and never reached the compositor. They are written through the layout fragment the layout card actually saves, and the workspace direction no longer overrides the compositor's own default.",

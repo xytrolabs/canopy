@@ -1020,5 +1020,103 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
                 }
             }
         }
+
+        // Mahogany runs GLSL on the windows themselves. The gallery ships with the
+        // desktop; these pick a preset per slot. Nothing is selected by default,
+        // because an effect shader runs every frame.
+        SettingsCard {
+            id: effectsCard
+
+            width: parent.width
+            tags: ["mahogany", "canopywc", "effects", "shader", "glsl", "border", "cursor"]
+            title: I18n.tr("Window effects")
+            settingKey: "umbrielEffects"
+            iconName: "auto_awesome"
+            visible: CompositorService.isUmbriel
+
+            readonly property var gallery: (typeof MahoganyService !== "undefined" && MahoganyService.galleryPresets) ? MahoganyService.galleryPresets : ({})
+
+            function presetOptions(kind) {
+                const names = gallery[kind] || [];
+                return [I18n.tr("Off")].concat(names);
+            }
+
+            function presetValue(kind, current) {
+                return current ? current : I18n.tr("Off");
+            }
+
+            function presetFromLabel(label) {
+                return label === I18n.tr("Off") ? "" : label;
+            }
+
+            SettingsDropdownRow {
+                tags: ["mahogany", "effects", "border", "shader"]
+                settingKey: "umbrielEffectsBorder"
+                text: I18n.tr("Window border")
+                description: I18n.tr("A shader drawn in the ring around every window")
+                options: effectsCard.presetOptions("border")
+                currentValue: effectsCard.presetValue("border", SettingsData.umbrielEffectsBorder)
+                onValueChanged: value => SettingsData.set("umbrielEffectsBorder", effectsCard.presetFromLabel(value))
+            }
+
+            SettingsDropdownRow {
+                tags: ["mahogany", "effects", "window", "shader"]
+                settingKey: "umbrielEffectsWindow"
+                text: I18n.tr("Window surface")
+                description: I18n.tr("A shader drawn over the window's own pixels")
+                options: effectsCard.presetOptions("window")
+                currentValue: effectsCard.presetValue("window", SettingsData.umbrielEffectsWindow)
+                onValueChanged: value => SettingsData.set("umbrielEffectsWindow", effectsCard.presetFromLabel(value))
+            }
+
+            SettingsDropdownRow {
+                tags: ["mahogany", "effects", "screen", "shader"]
+                settingKey: "umbrielEffectsScreen"
+                text: I18n.tr("Whole output")
+                description: I18n.tr("A shader drawn over the entire screen")
+                options: effectsCard.presetOptions("screen")
+                currentValue: effectsCard.presetValue("screen", SettingsData.umbrielEffectsScreen)
+                onValueChanged: value => SettingsData.set("umbrielEffectsScreen", effectsCard.presetFromLabel(value))
+            }
+
+            SettingsDropdownRow {
+                tags: ["mahogany", "effects", "cursor", "shader"]
+                settingKey: "umbrielEffectsCursor"
+                text: I18n.tr("Cursor")
+                description: I18n.tr("A shader drawn around the pointer")
+                options: effectsCard.presetOptions("cursor")
+                currentValue: effectsCard.presetValue("cursor", SettingsData.umbrielEffectsCursor)
+                onValueChanged: value => SettingsData.set("umbrielEffectsCursor", effectsCard.presetFromLabel(value))
+            }
+
+            SettingsSliderRow {
+                tags: ["mahogany", "effects", "fps", "performance"]
+                settingKey: "umbrielEffectsMaxFps"
+                text: I18n.tr("Frame cap")
+                description: I18n.tr("0 follows the display's refresh rate")
+                value: SettingsData.umbrielEffectsMaxFps
+                minimum: 0
+                maximum: 240
+                step: 10
+                unit: "fps"
+                onSliderValueChanged: newValue => SettingsData.set("umbrielEffectsMaxFps", newValue)
+            }
+
+            SettingsToggleRow {
+                tags: ["mahogany", "effects", "capture", "screenshot"]
+                settingKey: "umbrielEffectsInCapture"
+                text: I18n.tr("Keep effects in screen recordings")
+                checked: SettingsData.umbrielEffectsInCapture
+                onToggled: checked => SettingsData.set("umbrielEffectsInCapture", checked)
+            }
+
+            SettingsToggleRow {
+                tags: ["mahogany", "effects", "border", "unfocused"]
+                settingKey: "umbrielEffectsBorderUnfocused"
+                text: I18n.tr("Draw the border effect on unfocused windows")
+                checked: SettingsData.umbrielEffectsBorderUnfocused
+                onToggled: checked => SettingsData.set("umbrielEffectsBorderUnfocused", checked)
+            }
+        }
     }
 }

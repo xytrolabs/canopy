@@ -37,6 +37,15 @@ QtObject {
     property bool _writing: false
     property var _queue: []
 
+    // Where the shipped effect gallery lives. A user install puts it under
+    // ~/.local/share/canopy/effects, a system install under /usr/local/share.
+    // The fragment has to name the directory that actually exists: an include
+    // of a missing preset file leaves the preset undefined, and selecting an
+    // undefined effect makes the whole compositor config invalid.
+    property string galleryDir: ""
+    property var galleryPresets: ({})
+    property bool _galleryProbed: false
+
     function inputPath() {
         return fragmentDir + "/input.toml";
     }
@@ -48,6 +57,9 @@ QtObject {
     }
     function outputsPath() {
         return fragmentDir + "/outputs.toml";
+    }
+    function effectsPath() {
+        return fragmentDir + "/effects.toml";
     }
 
     // ---------------------------------------------------------------- writers --
@@ -70,6 +82,52 @@ QtObject {
         write(layoutPath(), layoutFragment());
     }
 
+    function writeEffects() {
+        if (!available)
+            return;
+        if (!_galleryProbed) {
+            probeGallery(() => write(effectsPath(), effectsFragment()));
+            return;
+        }
+        write(effectsPath(), effectsFragment());
+    }
+
+    // Lists the gallery once: the directory, then one "kind/name" per preset.
+    // The layout is effects/<kind>/<name>/effect.toml, so the preset file sits
+    // three levels below the gallery root.
+    function probeGallery(callback) {
+        const script = 'for d in "$HOME/.local/share/canopy/effects" "${XDG_DATA_HOME:-$HOME/.local/share}/canopy/effects" "/usr/local/share/canopy/effects"; do [ -d "$d" ] || continue; echo "$d"; find "$d" -mindepth 3 -maxdepth 3 -name effect.toml 2>/dev/null | sort; break; done';
+        Proc.runCommand("mahogany-gallery", ["sh", "-c", script], (output, exitCode) => {
+            const lines = (exitCode === 0 ? output : "").split("\n").map(line => line.trim()).filter(line => line !== "");
+            const dir = lines.length > 0 ? lines[0] : "";
+            const presets = {};
+            for (const line of lines.slice(1)) {
+                const rel = line.startsWith(dir + "/") ? line.slice(dir.length + 1) : line;
+                const parts = rel.split("/");
+                if (parts.length < 3)
+                    continue;
+                const kind = parts[0];
+                const name = parts[1];
+                if (!presets[kind])
+                    presets[kind] = [];
+                if (!presets[kind].includes(name))
+                    presets[kind].push(name);
+            }
+            root.galleryDir = dir;
+            root.galleryPresets = presets;
+            root._galleryProbed = true;
+            if (callback)
+                callback();
+        });
+    }
+
+    Component.onCompleted: {
+        // The gallery is a directory on disk, not a compositor feature, so it is
+        // probed unconditionally: compositor detection may not have finished yet
+        // when this singleton is constructed.
+        probeGallery();
+    }
+
     // Persists the current outputs so the compositor restores them on the next
     // output hotplug or session: the live wlr-output-management apply is not
     // stored anywhere on its own.
@@ -88,6 +146,7 @@ QtObject {
         writeInput();
         writeCursor();
         writeLayout();
+        writeEffects();
     }
 
     // One write at a time: three settings changed in a row would otherwise race
@@ -277,6 +336,52 @@ QtObject {
         return lines.join("\n") + "\n";
     }
 
+    // The effect slots. A preset is only referenced when the gallery actually
+    // carries it: naming an undefined effect makes the compositor reject the
+    // whole configuration, which would take the desktop down with it.
+    function effectsFragment() {
+        const lines = ["# Written by Canopy from the settings pages. Edits here are overwritten.", ""];
+        const s = SettingsData;
+        const slots = [
+            ["border", s.umbrielEffectsBorder],
+            ["window", s.umbrielEffectsWindow],
+            ["screen", s.umbrielEffectsScreen],
+            ["cursor", s.umbrielEffectsCursor]
+        ];
+        const chosen = [];
+        for (const [slot, name] of slots) {
+            if (!name)
+                continue;
+            const available = galleryPresets[slot] || [];
+            if (!available.includes(name)) {
+                log.warn("effect preset", name, "is not in the gallery; leaving", slot, "alone");
+                continue;
+            }
+            chosen.push([slot, name]);
+        }
+
+        if (chosen.length > 0 && galleryDir) {
+            lines.push("[include.optional]");
+            lines.push("files = [");
+            for (const [slot, name] of chosen)
+                lines.push("  " + quote(galleryDir + "/" + slot + "/" + name + "/effect.toml") + ",");
+            lines.push("]");
+            lines.push("");
+        }
+
+        const effects = [];
+        for (const [slot, name] of chosen)
+            effects.push([slot, quote(name)]);
+        if (s.umbrielEffectsMaxFps > 0)
+            effects.push(["max_fps", String(s.umbrielEffectsMaxFps)]);
+        if (s.umbrielEffectsInCapture)
+            effects.push(["in_capture", "true"]);
+        if (s.umbrielEffectsBorderUnfocused)
+            effects.push(["border_unfocused", "true"]);
+        pushTable(lines, "effects", effects);
+        return lines.join("\n") + "\n";
+    }
+
     // [output."<name>"] tables. Keyed by connector so the rule matches the same
     // physical output after a re-plug, with the profile identifier as fallback
     // for outputs that are not currently connected.
@@ -305,6 +410,19 @@ QtObject {
                     fields.push(["transform", quote(compositorTransform(entry.logical.transform))]);
                 }
                 fields.push(["vrr", quote(entry.vrr_enabled ? "always" : "disabled")]);
+                // Mahogany's own per-output policy. Written only when it differs
+                // from the compositor's default, so an untouched output keeps the
+                // compositor's own behaviour.
+                if (entry.hdr && entry.hdr !== "off")
+                    fields.push(["hdr", quote(entry.hdr)]);
+                if (entry.bit_depth === 10)
+                    fields.push(["bit_depth", "10"]);
+                if (entry.tearing === true)
+                    fields.push(["tearing", "true"]);
+                if (entry.direct_scanout === false)
+                    fields.push(["direct_scanout", "false"]);
+                if (entry.focus_at_startup === true)
+                    fields.push(["focus_at_startup", "true"]);
             }
 
             lines.push("[output." + quote(key) + "]");

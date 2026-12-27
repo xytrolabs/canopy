@@ -24,6 +24,8 @@ Rectangle {
                 return false;
             if (CompositorService.isNiri && DisplayConfigState.getNiriSetting(od, k, "disabled", false))
                 return false;
+            if (CompositorService.isUmbriel && DisplayConfigState.getPendingValue(k, "disabled") === true)
+                return false;
             return true;
         });
     }

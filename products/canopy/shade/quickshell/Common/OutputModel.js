@@ -66,6 +66,11 @@ function profileIdentifier(output, name, displayNameMode, compositor) {
         return niriIdentifier(output, name, displayNameMode);
     case "hyprland":
         return [output.make, output.model, output.serial].filter(p => p).join(" ");
+    case "umbriel":
+        // Mahogany matches a configured name as a connector or as the full
+        // "<make> <model> <serial>" descriptor. A bare "<make> <model>" key
+        // matched neither, so a profile saved in Model mode never applied.
+        return [output.make, output.model, output.serial || "Unknown"].join(" ");
     default:
         return modelIdentifier(output);
     }
@@ -629,7 +634,12 @@ function parseMahoganyOutputs(content) {
                 "modes": [],
                 "current_mode": -1,
                 "vrr_enabled": false,
-                "vrr_supported": true
+                "vrr_supported": true,
+                "hdr": "off",
+                "bit_depth": 8,
+                "tearing": false,
+                "direct_scanout": true,
+                "focus_at_startup": false
             };
             continue;
         }
@@ -672,6 +682,20 @@ function parseMahoganyOutputs(content) {
             const match = value.match(/^"([^"]+)"$/);
             if (match)
                 output.vrr_enabled = match[1] !== "disabled";
+        } else if (key === "hdr") {
+            const match = value.match(/^"([^"]+)"$/);
+            if (match)
+                output.hdr = match[1];
+        } else if (key === "bit_depth") {
+            const depth = parseInt(value);
+            if (depth === 8 || depth === 10)
+                output.bit_depth = depth;
+        } else if (key === "tearing") {
+            output.tearing = value === "true";
+        } else if (key === "direct_scanout") {
+            output.direct_scanout = value !== "false";
+        } else if (key === "focus_at_startup") {
+            output.focus_at_startup = value === "true";
         }
     }
     return result;
@@ -741,6 +765,15 @@ function outputNeutralConfig(outputName, outputData, niriSettings, hyprlandSetti
         "vrr": outputData.vrr_enabled ?? false,
         "disabled": false
     };
+    if (compositor === "umbriel") {
+        // Mahogany's own per-output policy. Carried in the profile so a saved
+        // setup restores HDR, bit depth and tearing along with the geometry.
+        cfg.hdr = outputData.hdr ?? "off";
+        cfg.bit_depth = outputData.bit_depth ?? 8;
+        cfg.tearing = outputData.tearing === true;
+        cfg.direct_scanout = outputData.direct_scanout !== false;
+        cfg.focus_at_startup = outputData.focus_at_startup === true;
+    }
     switch (compositor) {
     case "niri":
         cfg.niri = Object.assign({}, niriSettings?.[niriIdentifier(outputData, outputName, displayNameMode)] || {});
@@ -759,6 +792,11 @@ function outputNeutralConfig(outputName, outputData, niriSettings, hyprlandSetti
         }
         return cfg;
     default:
+        // Mahogany powers an output off through its own rule, so the profile has
+        // to carry the flag: without it a profile that disables a monitor turned
+        // it straight back on the moment it was applied.
+        if (compositor === "umbriel")
+            cfg.disabled = outputData.enabled === false;
         return cfg;
     }
 }
@@ -796,6 +834,9 @@ function outputsDataFromConfigEntry(configEntry, outputs, displayNameMode, compo
         const entry = {
             "name": outputId,
             "explicitIdentifier": true,
+            // A disabled output in a profile has to stay disabled when the profile
+            // is applied; the live apply reads this flag, not the profile's own.
+            "enabled": !cfg.disabled,
             "configured_mode": cfg.mode || "",
             "make": liveOutput?.make || "",
             "model": liveOutput?.model || "",
@@ -804,6 +845,11 @@ function outputsDataFromConfigEntry(configEntry, outputs, displayNameMode, compo
             "current_mode": currentMode,
             "vrr_supported": liveOutput?.vrr_supported ?? false,
             "vrr_enabled": cfg.vrr ?? false,
+            "hdr": cfg.hdr ?? "off",
+            "bit_depth": cfg.bit_depth ?? 8,
+            "tearing": cfg.tearing === true,
+            "direct_scanout": cfg.direct_scanout !== false,
+            "focus_at_startup": cfg.focus_at_startup === true,
             "logical": {
                 "x": cfg.position?.x ?? 0,
                 "y": cfg.position?.y ?? 0,

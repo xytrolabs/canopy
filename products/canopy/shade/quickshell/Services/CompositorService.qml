@@ -32,7 +32,7 @@ Singleton {
     readonly property bool genericPowerBackend: compositorDetected && !isNiri && !isHyprland && !isMango && !isSway && !isScroll && !isMiracle && !isLabwc && !isUmbriel
     onGenericPowerBackendChanged: probeOutputPower()
 
-    readonly property bool inOverview: (isHyprland && HyprlandService.inOverview) || (isNiri && NiriService.inOverview) || (isMango && MangoService.inOverview)
+    readonly property bool inOverview: (isHyprland && HyprlandService.inOverview) || (isNiri && NiriService.inOverview) || (isMango && MangoService.inOverview) || (isUmbriel && UmbrielService.overviewOpen)
 
     function probeOutputPower() {
         outputPowerAvailable = false;
@@ -148,7 +148,7 @@ Singleton {
     readonly property bool supportsBarAutoHideReveal: isNiri || isHyprland || isMango || isUmbriel
     readonly property bool supportsWorkspaces: isNiri || isHyprland || isMango || isUmbriel
     // compositors where a workspace that does not exist yet is still a valid switch target
-    readonly property bool supportsPersistentWorkspaces: isHyprland || isMango || isSway || isScroll || isMiracle
+    readonly property bool supportsPersistentWorkspaces: isHyprland || isMango || isSway || isScroll || isMiracle || isUmbriel
     readonly property bool supportsWorkspaceUrgency: isKnownCompositor && !isLabwc
     readonly property bool supportsWorkspaceFollowFocus: isKnownCompositor && !isLabwc
     // labwc root menu and desktop scroll, sway/scroll --whole-window binds, plasmashell desktop menu
@@ -2221,6 +2221,11 @@ Singleton {
             }
             if (root.isUmbriel && typeof MahoganyService !== "undefined")
                 MahoganyService.writeCursor();
+        }
+
+        function onCompositorEffectsRefreshNeeded() {
+            if (root.isUmbriel && typeof MahoganyService !== "undefined")
+                MahoganyService.writeEffects();
         }
     }
 }

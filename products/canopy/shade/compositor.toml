@@ -370,4 +370,5 @@ files = [
   "./canopy/windowrules.toml",
   "./canopy/outputs.toml",
   "./canopy/binds.toml",
+  "./canopy/effects.toml",
 ]
