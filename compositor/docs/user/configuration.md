@@ -63,6 +63,11 @@ files = [
 files = [
   "~/.config/canopy/noctalia.toml",
 ]
+
+[include.override]
+files = [
+  "./canopy/layout.toml",
+]
 ```
 
 Paths are relative to the file containing the include. `~`, `$VAR`, and `${VAR}` are expanded. Missing optional files are ignored and watched, so creating one later reloads the configuration.
@@ -73,6 +78,8 @@ Included files are applied in list order. The including file is applied last:
 - Rule lists such as `[[window_rule]]` and `[[workspace]]` collect entries.
 - Plain arrays and scalar values are replaced by the last file that sets them.
 - Setting a rule list to `[]` discards entries collected earlier.
+
+`[include.override]` is the exception to that order: its files are merged **after** the including file, so a fragment can win over a value the main file also sets. That is what lets a settings page own a key the shipped config already declares - the gap, the corner radius, the border width, the palette - without rewriting the user's `config.toml`. Override files are optional in the same sense as `[include.optional]`: a missing one is ignored and watched.
 
 Every file must contain valid TOML. Duplicate device or workspace selectors, and an effect preset defined in two files, are errors even when they come from different files. At startup, any configuration error makes Canopy use the default configuration and show an error banner; a reload keeps the previous configuration.
 

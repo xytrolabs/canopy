@@ -199,6 +199,9 @@ namespace mahogany::configmerge {
       };
       std::vector<Entry> files;
       std::vector<Entry> optionalFiles;
+      // Merged after the including file's own keys, so a fragment the settings
+      // pages own can win over a value the seeded config.toml also sets.
+      std::vector<Entry> overrideFiles;
     };
 
     void readIncludeFiles(
@@ -253,7 +256,7 @@ namespace mahogany::configmerge {
       // A malformed directive can hide the only file containing DRM exclusions.
       // Reject it even when the successfully loaded files have no [drm] section.
       for (const auto& [key, value] : *include) {
-        if (key.str() != "files" && key.str() != "optional") {
+        if (key.str() != "files" && key.str() != "optional" && key.str() != "override") {
           emit(
               result, ConfigDiagnostic::Severity::Error, &value.source(),
               std::format("unknown key include.{}", key.str())
@@ -276,6 +279,23 @@ namespace mahogany::configmerge {
             }
           }
           readIncludeFiles(optional->get("files"), "include.optional.files", directive.optionalFiles, result);
+        }
+      }
+      const toml::node* overrideNode = include->get("override");
+      if (overrideNode != nullptr) {
+        const auto* overrides = overrideNode->as_table();
+        if (overrides == nullptr) {
+          emit(result, ConfigDiagnostic::Severity::Error, &overrideNode->source(), "include.override must be a table");
+        } else {
+          for (const auto& [key, value] : *overrides) {
+            if (key.str() != "files") {
+              emit(
+                  result, ConfigDiagnostic::Severity::Error, &value.source(),
+                  std::format("unknown key include.override.{}", key.str())
+              );
+            }
+          }
+          readIncludeFiles(overrides->get("files"), "include.override.files", directive.overrideFiles, result);
         }
       }
       return directive;
@@ -339,7 +359,7 @@ namespace mahogany::configmerge {
       IncludeDirective directive = readInclude(parsed, result);
       parsed.erase("include");
 
-      if (directive.files.empty() && directive.optionalFiles.empty()) {
+      if (directive.files.empty() && directive.optionalFiles.empty() && directive.overrideFiles.empty()) {
         recordEffectOrigins(parsed, result);
         // No includes: return parsed directly, preserving toml++ source regions
         // (copies lose them; only moves keep line/column/path).
@@ -384,6 +404,10 @@ namespace mahogany::configmerge {
       mergeEntries(directive.optionalFiles, true);
       recordEffectOrigins(parsed, result);
       deepMerge(base, std::move(parsed));
+      // Overrides are merged last, after the file's own keys. A settings fragment
+      // has to be able to win over a value the seeded config.toml also sets, or
+      // the control that writes it does nothing.
+      mergeEntries(directive.overrideFiles, true);
       return base;
     }
 

@@ -269,6 +269,16 @@ Singleton {
     property int umbrielMinWorkspaces: Spec.SPEC.umbrielMinWorkspaces.def
     property bool umbrielCyclicWorkspaces: Spec.SPEC.umbrielCyclicWorkspaces.def
     property string umbrielWorkspaceAxis: Spec.SPEC.umbrielWorkspaceAxis.def
+    property string umbrielLayoutMode: Spec.SPEC.umbrielLayoutMode.def
+    property bool umbrielBlurEnabled: Spec.SPEC.umbrielBlurEnabled.def
+    property int umbrielBlurRadius: Spec.SPEC.umbrielBlurRadius.def
+    property int umbrielBlurPasses: Spec.SPEC.umbrielBlurPasses.def
+    property real umbrielBlurNoise: Spec.SPEC.umbrielBlurNoise.def
+    property real umbrielBlurBrightness: Spec.SPEC.umbrielBlurBrightness.def
+    property real umbrielBlurSaturation: Spec.SPEC.umbrielBlurSaturation.def
+    property bool umbrielShadowEnabled: Spec.SPEC.umbrielShadowEnabled.def
+    property int umbrielShadowSoftness: Spec.SPEC.umbrielShadowSoftness.def
+    property int umbrielShadowOffsetY: Spec.SPEC.umbrielShadowOffsetY.def
     property string umbrielEffectsBorder: Spec.SPEC.umbrielEffectsBorder.def
     property string umbrielEffectsWindow: Spec.SPEC.umbrielEffectsWindow.def
     property string umbrielEffectsScreen: Spec.SPEC.umbrielEffectsScreen.def

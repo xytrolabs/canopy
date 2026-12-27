@@ -973,6 +973,20 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
             }
 
             SettingsToggleSliderRow {
+                tags: ["mahogany", "canopywc", "radius", "corner", "override"]
+                settingKey: "umbrielLayoutRadiusOverride"
+                text: I18n.tr("Override window radius")
+                description: I18n.tr("The compositor draws the window corners; this is the radius it uses")
+                checked: SettingsData.umbrielLayoutRadiusOverride >= 0
+                value: Math.max(0, SettingsData.umbrielLayoutRadiusOverride)
+                minimum: 0
+                maximum: 32
+                unit: "px"
+                onToggled: checked => SettingsData.set("umbrielLayoutRadiusOverride", checked ? 8 : -1)
+                onSliderValueChanged: newValue => SettingsData.set("umbrielLayoutRadiusOverride", newValue)
+            }
+
+            SettingsToggleSliderRow {
                 tags: ["mahogany", "canopywc", "border", "override"]
                 settingKey: "umbrielLayoutBorderSizeEnabled"
                 text: I18n.tr("Override border size")
@@ -1018,6 +1032,149 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
                         return;
                     SettingsData.set("umbrielWorkspaceAxis", index === 1 ? "vertical" : "horizontal");
                 }
+            }
+
+            SettingsButtonGroupRow {
+                tags: ["mahogany", "canopywc", "layout", "tiling", "stacking", "dwindle", "master", "scrolling"]
+                settingKey: "umbrielLayoutMode"
+                text: I18n.tr("Tiling layout")
+                description: I18n.tr("Stacking floats windows; the others tile them")
+                model: [I18n.tr("Default"), I18n.tr("Stacking"), I18n.tr("Dwindle"), I18n.tr("Master"), I18n.tr("Scrolling")]
+                currentIndex: {
+                    switch (SettingsData.umbrielLayoutMode) {
+                    case "stacking":
+                        return 1;
+                    case "dwindle":
+                        return 2;
+                    case "master":
+                        return 3;
+                    case "scrolling":
+                        return 4;
+                    default:
+                        return 0;
+                    }
+                }
+                onSelectionChanged: (index, selected) => {
+                    if (!selected)
+                        return;
+                    const modes = ["", "stacking", "dwindle", "master", "scrolling"];
+                    SettingsData.set("umbrielLayoutMode", modes[index]);
+                }
+            }
+        }
+
+        // Mahogany's own blur and shadow. This is not ext-background-effect: the
+        // compositor blurs its own chrome - title bars, the overview, dialogs -
+        // and the shell is the only thing that can drive it. The seeded config
+        // ships these values, so the controls start from them.
+        SettingsCard {
+            width: parent.width
+            tags: ["mahogany", "canopywc", "blur", "shadow", "appearance", "mica"]
+            title: I18n.tr("Compositor appearance")
+            settingKey: "umbrielAppearance"
+            iconName: "blur_on"
+            visible: CompositorService.isUmbriel
+
+            SettingsToggleRow {
+                tags: ["mahogany", "blur", "glass", "mica"]
+                settingKey: "umbrielBlurEnabled"
+                text: I18n.tr("Blur the compositor's own chrome")
+                description: I18n.tr("Title bars, the overview and dialogs")
+                checked: SettingsData.umbrielBlurEnabled
+                onToggled: checked => SettingsData.set("umbrielBlurEnabled", checked)
+            }
+
+            SettingsSliderRow {
+                tags: ["mahogany", "blur", "radius", "size"]
+                settingKey: "umbrielBlurRadius"
+                text: I18n.tr("Blur radius")
+                visible: SettingsData.umbrielBlurEnabled
+                value: SettingsData.umbrielBlurRadius
+                minimum: 0
+                maximum: 40
+                unit: "px"
+                onSliderValueChanged: newValue => SettingsData.set("umbrielBlurRadius", newValue)
+            }
+
+            SettingsSliderRow {
+                tags: ["mahogany", "blur", "passes", "quality"]
+                settingKey: "umbrielBlurPasses"
+                text: I18n.tr("Blur passes")
+                description: I18n.tr("Each pass is another render target per translucent surface")
+                visible: SettingsData.umbrielBlurEnabled
+                value: SettingsData.umbrielBlurPasses
+                minimum: 0
+                maximum: 6
+                unit: ""
+                onSliderValueChanged: newValue => SettingsData.set("umbrielBlurPasses", newValue)
+            }
+
+            SettingsSliderRow {
+                tags: ["mahogany", "blur", "noise", "grain"]
+                settingKey: "umbrielBlurNoise"
+                text: I18n.tr("Grain")
+                visible: SettingsData.umbrielBlurEnabled
+                value: Math.round(SettingsData.umbrielBlurNoise * 100)
+                minimum: 0
+                maximum: 20
+                unit: "%"
+                onSliderValueChanged: newValue => SettingsData.set("umbrielBlurNoise", newValue / 100.0)
+            }
+
+            SettingsSliderRow {
+                tags: ["mahogany", "blur", "brightness"]
+                settingKey: "umbrielBlurBrightness"
+                text: I18n.tr("Brightness")
+                visible: SettingsData.umbrielBlurEnabled
+                value: Math.round(SettingsData.umbrielBlurBrightness * 100)
+                minimum: 50
+                maximum: 150
+                unit: "%"
+                onSliderValueChanged: newValue => SettingsData.set("umbrielBlurBrightness", newValue / 100.0)
+            }
+
+            SettingsSliderRow {
+                tags: ["mahogany", "blur", "saturation"]
+                settingKey: "umbrielBlurSaturation"
+                text: I18n.tr("Saturation")
+                visible: SettingsData.umbrielBlurEnabled
+                value: Math.round(SettingsData.umbrielBlurSaturation * 100)
+                minimum: 50
+                maximum: 200
+                unit: "%"
+                onSliderValueChanged: newValue => SettingsData.set("umbrielBlurSaturation", newValue / 100.0)
+            }
+
+            SettingsToggleRow {
+                tags: ["mahogany", "shadow", "elevation"]
+                settingKey: "umbrielShadowEnabled"
+                text: I18n.tr("Window shadows")
+                checked: SettingsData.umbrielShadowEnabled
+                onToggled: checked => SettingsData.set("umbrielShadowEnabled", checked)
+            }
+
+            SettingsSliderRow {
+                tags: ["mahogany", "shadow", "softness"]
+                settingKey: "umbrielShadowSoftness"
+                text: I18n.tr("Shadow softness")
+                visible: SettingsData.umbrielShadowEnabled
+                value: SettingsData.umbrielShadowSoftness
+                minimum: 0
+                maximum: 80
+                unit: "px"
+                onSliderValueChanged: newValue => SettingsData.set("umbrielShadowSoftness", newValue)
+            }
+
+            SettingsSliderRow {
+                tags: ["mahogany", "shadow", "offset"]
+                settingKey: "umbrielShadowOffsetY"
+                text: I18n.tr("Shadow offset")
+                visible: SettingsData.umbrielShadowEnabled
+                value: SettingsData.umbrielShadowOffsetY
+                minimum: 0
+                maximum: 40
+                unit: "px"
+                onSliderValueChanged: newValue => SettingsData.set("umbrielShadowOffsetY", newValue)
             }
         }
 

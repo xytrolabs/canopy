@@ -61,6 +61,9 @@ QtObject {
     function effectsPath() {
         return fragmentDir + "/effects.toml";
     }
+    function colorsPath() {
+        return fragmentDir + "/colors.toml";
+    }
 
     // ---------------------------------------------------------------- writers --
 
@@ -90,6 +93,15 @@ QtObject {
             return;
         }
         write(effectsPath(), effectsFragment());
+    }
+
+    // The compositor's own chrome - title bars, borders, the overview, the
+    // cheatsheet - follows the shell's palette. No other desktop can do this:
+    // the shell and the compositor are the same product here.
+    function writeColors() {
+        if (!available)
+            return;
+        write(colorsPath(), colorsFragment());
     }
 
     // Lists the gallery once: the directory, then one "kind/name" per preset.
@@ -126,6 +138,32 @@ QtObject {
         // probed unconditionally: compositor detection may not have finished yet
         // when this singleton is constructed.
         probeGallery();
+        // If the compositor was already detected before this singleton existed,
+        // onAvailableChanged will not fire - write the palette now.
+        if (available)
+            writeColors();
+    }
+
+    // The palette is the one fragment that has to be written without the user
+    // touching a setting: the compositor draws its own chrome, so the theme the
+    // shell picked is the theme the whole desktop uses. Only the palette - the
+    // other fragments are written when a control changes, so a hand-edited
+    // config.toml is never clobbered by defaults.
+    onAvailableChanged: {
+        if (available)
+            writeColors();
+    }
+
+    // QtObject has no default property, so a child has to be named. The palette
+    // the shell picked is the palette the compositor draws its own chrome with.
+    readonly property Connections themeConnection: Connections {
+        target: Theme
+        function onCurrentThemeChanged() {
+            root.writeColors();
+        }
+        function onIsLightModeChanged() {
+            root.writeColors();
+        }
     }
 
     // Persists the current outputs so the compositor restores them on the next
@@ -147,6 +185,7 @@ QtObject {
         writeCursor();
         writeLayout();
         writeEffects();
+        writeColors();
     }
 
     // One write at a time: three settings changed in a row would otherwise race
@@ -304,7 +343,40 @@ QtObject {
         const gap = SettingsData.umbrielLayoutGapsOverride;
         if (gap !== undefined && gap >= 0)
             layout.push(["gap", String(gap)]);
+        // Mahogany's tiling layouts. Empty leaves the compositor's own default
+        // (the seeded config ships stacking).
+        if (SettingsData.umbrielLayoutMode)
+            layout.push(["mode", quote(SettingsData.umbrielLayoutMode)]);
         pushTable(lines, "layout", layout);
+
+        // Mahogany's own blur. It is not ext-background-effect: the compositor
+        // blurs its own chrome - title bars, the overview, dialogs - and this is
+        // the only desktop where the shell can drive that. Written only when it
+        // differs from the seeded default, so an untouched install leaves the
+        // user's config.toml authoritative.
+        const blur = [];
+        if (SettingsData.umbrielBlurEnabled !== true)
+            blur.push(["enabled", "false"]);
+        if (SettingsData.umbrielBlurRadius !== 8)
+            blur.push(["radius", String(SettingsData.umbrielBlurRadius)]);
+        if (SettingsData.umbrielBlurPasses !== 2)
+            blur.push(["passes", String(SettingsData.umbrielBlurPasses)]);
+        if (Math.abs(SettingsData.umbrielBlurNoise - 0.03) > 0.001)
+            blur.push(["noise", number(SettingsData.umbrielBlurNoise)]);
+        if (Math.abs(SettingsData.umbrielBlurBrightness - 1.02) > 0.001)
+            blur.push(["brightness", number(SettingsData.umbrielBlurBrightness)]);
+        if (Math.abs(SettingsData.umbrielBlurSaturation - 1.15) > 0.001)
+            blur.push(["saturation", number(SettingsData.umbrielBlurSaturation)]);
+        pushTable(lines, "appearance.blur", blur);
+
+        const shadow = [];
+        if (SettingsData.umbrielShadowEnabled !== true)
+            shadow.push(["enabled", "false"]);
+        if (SettingsData.umbrielShadowSoftness !== 24)
+            shadow.push(["softness", String(SettingsData.umbrielShadowSoftness)]);
+        if (SettingsData.umbrielShadowOffsetY !== 6)
+            shadow.push(["offset_y", String(SettingsData.umbrielShadowOffsetY)]);
+        pushTable(lines, "appearance.shadow", shadow);
 
         // Workspace policy is per output, so it goes in [output."<name>"] tables.
         // The compositor merges these with the ones outputs.toml writes, so the
@@ -379,6 +451,70 @@ QtObject {
         if (s.umbrielEffectsBorderUnfocused)
             effects.push(["border_unfocused", "true"]);
         pushTable(lines, "effects", effects);
+        return lines.join("\n") + "\n";
+    }
+
+    // The compositor's own chrome follows the shell's palette. This is the one
+    // thing a shell on somebody else's compositor cannot do: the title bars, the
+    // window borders, the overview and the cheatsheet are drawn by Mahogany, so
+    // the palette the shell picked is the palette the whole desktop uses.
+    function colorsFragment() {
+        const lines = ["# Written by Canopy from the settings pages. Edits here are overwritten.", ""];
+        const t = Theme;
+        const colors = [
+            ["background", hex(t.surface)],
+            ["text_primary", hex(t.surfaceText)],
+            ["text_muted", hex(t.surfaceVariantText)],
+            ["accent_primary", hex(t.primary)],
+            ["accent_secondary", hex(t.secondary)],
+            ["warning", hex(t.warning)],
+            ["error", hex(t.error)],
+            ["insert_hint", hex(t.primary, 0.5)],
+            ["backdrop", hex(t.background)],
+            ["shadow", hex("#000000", 0.5)]
+        ];
+        pushTable(lines, "colors", colors);
+
+        // A focused window is outlined in the accent; unfocused is a hairline.
+        pushTable(lines, "colors.border", [
+            ["focused", hex(t.primary)],
+            ["unfocused", hex(t.outline)],
+            ["outer", hex(t.surface)]
+        ]);
+
+        // The title bar is translucent so the blur behind it shows through.
+        pushTable(lines, "colors.title_bar", [
+            ["background", hex(t.surfaceContainerHigh, 0.85)],
+            ["background_unfocused", hex(t.surface)],
+            ["text", hex(t.surfaceText)],
+            ["text_unfocused", hex(t.surfaceVariantText)],
+            ["close", hex(t.error)],
+            ["close_glyph", hex(t.surface)],
+            ["close_glyph_hover", hex(t.surface)],
+            ["maximize", hex(t.secondary)],
+            ["maximize_glyph", hex(t.surface)],
+            ["maximize_glyph_hover", hex(t.surface)],
+            ["minimize", hex(t.tertiary)],
+            ["minimize_glyph", hex(t.surface)],
+            ["minimize_glyph_hover", hex(t.surface)]
+        ]);
+
+        pushTable(lines, "colors.overview", [
+            ["background_tint", hex(t.background, 0.19)],
+            ["workspace_background", hex("#000000", 0.27)],
+            ["badge", hex(t.primary)]
+        ]);
+
+        pushTable(lines, "colors.tab_bar", [
+            ["background", hex(t.surfaceContainerHigh)],
+            ["text", hex(t.surfaceVariantText)],
+            ["active", hex(t.primary)],
+            ["active_text", hex(t.surface)],
+            ["active_unfocused", hex(t.outline)],
+            ["active_unfocused_text", hex(t.surfaceText)],
+            ["urgent", hex(t.error)],
+            ["urgent_text", hex(t.surface)]
+        ]);
         return lines.join("\n") + "\n";
     }
 
@@ -480,6 +616,18 @@ QtObject {
 
     function quote(value) {
         return "\"" + String(value).replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\"";
+    }
+
+    // A QML colour as the compositor's #RRGGBBAA. Qt's color.toString() drops the
+    // alpha, and the compositor's translucent surfaces need it.
+    function hex(color, alpha) {
+        const c = (typeof color === "string") ? Qt.color(color) : color;
+        const a = alpha === undefined ? c.a : alpha;
+        const channel = value => {
+            const byte = Math.round(Math.max(0, Math.min(1, value)) * 255);
+            return (byte < 16 ? "0" : "") + byte.toString(16);
+        };
+        return "#" + channel(c.r) + channel(c.g) + channel(c.b) + channel(a);
     }
 
     function number(value) {

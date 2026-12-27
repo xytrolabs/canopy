@@ -1,5 +1,21 @@
 [
   {
+    "version": "2026.12.44",
+    "codename": "Helium",
+    "summary": "The settings fragments now actually win over the seeded compositor config: a new [include.override] table is merged after the including file, so the gap, corner radius, border width and palette controls reach Mahogany instead of being shadowed by the values the installer wrote. The compositor's own chrome follows the shell's palette, and its tiling layouts, blur and shadows have controls.",
+    "counts": {
+      "fixes": 2,
+      "features": 3
+    },
+    "highlights": [
+      "Every Mahogany control that wrote a key the seeded config.toml also sets did nothing. An ordinary include is merged *before* the file that includes it, so the installer's gap = 8, corner_radius = 8 and border_width = 1 won over the fragment the settings page wrote. Mahogany now has [include.override], merged after the including file, and the fragments that own those keys moved into it - the seeded config and the migration script both do this, so existing installs are fixed on the next session.",
+      "The compositor's own chrome now follows the shell's palette. Title bars, window borders, the overview, the tab bar and the cheatsheet are drawn by Mahogany, so the theme picked in Settings is the theme the whole desktop uses - a new colors.toml fragment is written on every theme change and at startup. No shell on somebody else's compositor can do this.",
+      "Mahogany's tiling layouts had no UI: stacking, dwindle, master and scrolling are now a choice on the layout card, written through the layout fragment.",
+      "Mahogany's blur and shadows had no UI either. The compositor blurs its own chrome (title bars, the overview, dialogs) with its own parameters - not ext-background-effect - so the shell is the only thing that can drive it. Radius, passes, grain, brightness, saturation, shadow softness and offset are now on a Compositor appearance card.",
+      "The window radius override existed as a setting with no control anywhere. It is on the layout card now, next to the border size."
+    ]
+  },
+  {
     "version": "2026.12.43",
     "codename": "Helium",
     "summary": "Display profiles now apply on Mahogany: a profile saved in Model name format resolves to the live output, a disabled output stays disabled, and the per-output policy the compositor reads (HDR, bit depth, tearing, direct scanout, focus at startup) has controls and is saved with the profile. The compositor's GLSL effect engine is reachable from Settings for the first time.",

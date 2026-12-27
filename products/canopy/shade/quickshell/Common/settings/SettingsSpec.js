@@ -399,6 +399,50 @@ var LOCAL_SPEC = {
         def: "",
         onChange: "updateCompositorLayout"
     },
+    // Mahogany's tiling layouts. Empty leaves the compositor's own default (the
+    // seeded config ships stacking).
+    umbrielLayoutMode: {
+        def: "",
+        onChange: "updateCompositorLayout"
+    },
+    // Mahogany's own blur. It is not ext-background-effect: the compositor blurs
+    // its own chrome, and the shell is the only thing that can drive it.
+    umbrielBlurEnabled: {
+        def: true,
+        onChange: "updateCompositorLayout"
+    },
+    umbrielBlurRadius: {
+        def: 8,
+        onChange: "updateCompositorLayout"
+    },
+    umbrielBlurPasses: {
+        def: 2,
+        onChange: "updateCompositorLayout"
+    },
+    umbrielBlurNoise: {
+        def: 0.03,
+        onChange: "updateCompositorLayout"
+    },
+    umbrielBlurBrightness: {
+        def: 1.02,
+        onChange: "updateCompositorLayout"
+    },
+    umbrielBlurSaturation: {
+        def: 1.15,
+        onChange: "updateCompositorLayout"
+    },
+    umbrielShadowEnabled: {
+        def: true,
+        onChange: "updateCompositorLayout"
+    },
+    umbrielShadowSoftness: {
+        def: 24,
+        onChange: "updateCompositorLayout"
+    },
+    umbrielShadowOffsetY: {
+        def: 6,
+        onChange: "updateCompositorLayout"
+    },
     // Mahogany runs GLSL on the windows themselves. These pick a preset from the
     // shipped gallery per slot; empty means the compositor's own default (off).
     umbrielEffectsBorder: {
