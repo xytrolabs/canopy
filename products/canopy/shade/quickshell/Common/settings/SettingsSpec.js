@@ -383,8 +383,8 @@ var LOCAL_SPEC = {
         def: -1,
         onChange: "updateCompositorLayout"
     },
-    // Mahogany's per-output workspace policy. 0 means "leave the compositor's
-    // own default alone", so an untouched install writes nothing.
+    // Mahogany's per-output workspace policy. 0 / false / "" mean "leave the
+    // compositor's own default alone", so an untouched install writes nothing.
     umbrielMinWorkspaces: {
         def: 0,
         onChange: "updateCompositorLayout"
@@ -393,8 +393,10 @@ var LOCAL_SPEC = {
         def: false,
         onChange: "updateCompositorLayout"
     },
+    // The compositor defaults to vertical; empty keeps that default rather than
+    // writing a value that would change it.
     umbrielWorkspaceAxis: {
-        def: "horizontal",
+        def: "",
         onChange: "updateCompositorLayout"
     },
     focusFollowsMouse: {

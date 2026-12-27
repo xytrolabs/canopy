@@ -1,5 +1,17 @@
 [
   {
+    "version": "2026.12.42",
+    "codename": "Helium",
+    "summary": "The Mahogany workspace controls added in 2026.12.41 wrote to the wrong fragment and never reached the compositor. They are written through the layout fragment the layout card actually saves, and the workspace direction no longer overrides the compositor's own default.",
+    "counts": {
+      "fixes": 2
+    },
+    "highlights": [
+      "Minimum workspaces, wrap-around and workspace direction were written into outputs.toml, but the layout card saves layout.toml - so changing any of them did nothing. The policy is now written into the layout fragment, in the same [output.\"<name>\"] tables the compositor reads, and the two fragments merge without fighting over a key.",
+      "The workspace direction setting defaulted to horizontal and was written on every save, which silently changed Mahogany's own default of vertical for anyone who never touched it. It now defaults to unset and is only written once a direction is chosen."
+    ]
+  },
+  {
     "version": "2026.12.41",
     "codename": "Helium",
     "summary": "The keyboard shortcuts page works on Mahogany, and the settings that were visible but wrote nothing now reach the compositor: mouse scroll speed, hide-cursor-while-typing, per-window keyboard layout, the minimum-workspace floor, cyclic workspaces and the workspace axis.",

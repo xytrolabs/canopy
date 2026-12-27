@@ -246,6 +246,34 @@ QtObject {
         if (gap !== undefined && gap >= 0)
             layout.push(["gap", String(gap)]);
         pushTable(lines, "layout", layout);
+
+        // Workspace policy is per output, so it goes in [output."<name>"] tables.
+        // The compositor merges these with the ones outputs.toml writes, so the
+        // two fragments never fight over the same keys - and writing them here
+        // is what makes the layout card's controls take effect, because that
+        // card calls writeLayout() and never writeOutputs().
+        const live = (typeof WlrOutputService !== "undefined" && WlrOutputService.outputs) ? WlrOutputService.outputs : [];
+        const policy = [];
+        if (SettingsData.umbrielMinWorkspaces > 0) {
+            policy.push(["workspaces", quote("dynamic")]);
+            policy.push(["min_workspaces", String(SettingsData.umbrielMinWorkspaces)]);
+        }
+        if (SettingsData.umbrielCyclicWorkspaces)
+            policy.push(["cyclic_workspaces", "true"]);
+        // Empty means "leave the compositor's own default alone"; the compositor
+        // defaults to vertical, so writing a value here would change it.
+        if (SettingsData.umbrielWorkspaceAxis)
+            policy.push(["workspace_axis", quote(SettingsData.umbrielWorkspaceAxis)]);
+        if (policy.length > 0) {
+            for (const output of live) {
+                if (!output || !output.name)
+                    continue;
+                lines.push("[output." + quote(output.name) + "]");
+                for (const field of policy)
+                    lines.push(field[0] + " = " + field[1]);
+                lines.push("");
+            }
+        }
         return lines.join("\n") + "\n";
     }
 
@@ -278,16 +306,6 @@ QtObject {
                 }
                 fields.push(["vrr", quote(entry.vrr_enabled ? "always" : "disabled")]);
             }
-            // Workspace policy. min_workspaces is only legal on a dynamic
-            // workspace set, so asking for a floor also asks for dynamic.
-            if (SettingsData.umbrielMinWorkspaces > 0) {
-                fields.push(["workspaces", quote("dynamic")]);
-                fields.push(["min_workspaces", String(SettingsData.umbrielMinWorkspaces)]);
-            }
-            if (SettingsData.umbrielCyclicWorkspaces)
-                fields.push(["cyclic_workspaces", "true"]);
-            if (SettingsData.umbrielWorkspaceAxis)
-                fields.push(["workspace_axis", quote(SettingsData.umbrielWorkspaceAxis)]);
 
             lines.push("[output." + quote(key) + "]");
             for (const field of fields)

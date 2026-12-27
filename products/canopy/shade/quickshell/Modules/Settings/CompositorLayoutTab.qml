@@ -1012,7 +1012,7 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
                 settingKey: "umbrielWorkspaceAxis"
                 text: I18n.tr("Workspace direction")
                 model: [I18n.tr("Horizontal"), I18n.tr("Vertical")]
-                currentIndex: SettingsData.umbrielWorkspaceAxis === "vertical" ? 1 : 0
+                currentIndex: SettingsData.umbrielWorkspaceAxis === "horizontal" ? 0 : 1
                 onSelectionChanged: (index, selected) => {
                     if (!selected)
                         return;
