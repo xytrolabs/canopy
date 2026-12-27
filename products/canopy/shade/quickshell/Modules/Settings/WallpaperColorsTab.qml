@@ -645,7 +645,7 @@ Column {
             tab: "wallpaper"
             tags: ["blur", "overview", "niri"]
             settingKey: "blurWallpaperOnOverview"
-            visible: CompositorService.isNiri
+            visible: CompositorService.supportsNativeOverview
             text: I18n.tr("Blur on overview")
             checked: SettingsData.blurWallpaperOnOverview
             onToggled: checked => SettingsData.set("blurWallpaperOnOverview", checked)
@@ -1018,14 +1018,23 @@ Column {
             tags: ["cursor", "hide", "typing", "keyboard"]
             settingKey: "cursorHideWhenTyping"
             text: I18n.tr("Hide cursor when typing")
-            visible: CompositorService.isNiri || CompositorService.isHyprland
+            visible: CompositorService.isNiri || CompositorService.isHyprland || CompositorService.isUmbriel
             modified: checked
-            checked: CompositorService.isNiri ? (SettingsData.cursorSettings.niri?.hideWhenTyping || false) : (SettingsData.cursorSettings.hyprland?.hideOnKeyPress || false)
+            checked: {
+                if (CompositorService.isNiri)
+                    return SettingsData.cursorSettings.niri?.hideWhenTyping || false;
+                if (CompositorService.isUmbriel)
+                    return SettingsData.cursorSettings.umbriel?.hideWhenTyping || false;
+                return SettingsData.cursorSettings.hyprland?.hideOnKeyPress || false;
+            }
             onToggled: checked => {
                 const updated = JSON.parse(JSON.stringify(SettingsData.cursorSettings));
                 if (CompositorService.isNiri) {
                     updated.niri = updated.niri || {};
                     updated.niri.hideWhenTyping = checked;
+                } else if (CompositorService.isUmbriel) {
+                    updated.umbriel = updated.umbriel || {};
+                    updated.umbriel.hideWhenTyping = checked;
                 } else {
                     updated.hyprland = updated.hyprland || {};
                     updated.hyprland.hideOnKeyPress = checked;

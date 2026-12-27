@@ -266,6 +266,9 @@ Singleton {
     property int umbrielLayoutRadiusOverride: Spec.SPEC.umbrielLayoutRadiusOverride.def
     property int umbrielLayoutBorderSize: Spec.SPEC.umbrielLayoutBorderSize.def
     property int umbrielLayoutGapsOverride: Spec.SPEC.umbrielLayoutGapsOverride.def
+    property int umbrielMinWorkspaces: Spec.SPEC.umbrielMinWorkspaces.def
+    property bool umbrielCyclicWorkspaces: Spec.SPEC.umbrielCyclicWorkspaces.def
+    property string umbrielWorkspaceAxis: Spec.SPEC.umbrielWorkspaceAxis.def
     property int focusFollowsMouse: Spec.SPEC.focusFollowsMouse.def
     property bool hyprlandSwallowFocusClick: Spec.SPEC.hyprlandSwallowFocusClick.def
     property bool hyprlandTabletEnabled: Spec.SPEC.hyprlandTabletEnabled.def

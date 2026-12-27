@@ -522,7 +522,6 @@ Singleton {
                     "text": I18n.tr("Running apps"),
                     "icon": "app_registration",
                     "tabIndex": 19,
-                    "hyprlandNiriOnly": true,
                     "hint": I18n.tr("App ID substitutions")
                 }
             ]

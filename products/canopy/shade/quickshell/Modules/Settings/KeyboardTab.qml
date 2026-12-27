@@ -129,7 +129,7 @@ Item {
             iconName: "settings"
 
             SettingsButtonGroupRow {
-                visible: CompositorService.isNiri
+                visible: CompositorService.isNiri || CompositorService.isUmbriel
                 tags: ["keyboard", "track", "layout"]
                 settingKey: "keyboardTrackLayout"
                 text: I18n.tr("Remember layout")

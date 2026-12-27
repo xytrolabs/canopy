@@ -144,6 +144,11 @@ QtObject {
             mouse.push(["scroll_button", quote("MouseMiddle")]);
             mouse.push(["scroll_button_lock", "false"]);
         }
+        // Mahogany names the wheel step in scroll units and its own default is 60,
+        // while the settings page shows a multiplier. 1.0x is that default, so only
+        // a changed value is written and the compositor keeps its own otherwise.
+        if (s.mouseScrollFactor !== 1.0)
+            mouse.push(["scroll_wheel_step", String(Math.round(60 * s.mouseScrollFactor))]);
         pushTable(lines, "input.mouse", mouse);
 
         const touchpad = [];
@@ -192,8 +197,10 @@ QtObject {
             keyboard.push(["repeat_rate", String(s.keyboardRepeatRate)]);
         if (s.keyboardNumlock)
             keyboard.push(["numlock_toggle", "true"]);
-        if (s.keyboardTrackLayout === "window")
-            keyboard.push(["track_layout", quote("window")]);
+        // "global" is Mahogany's own default, but writing it explicitly is what
+        // clears a previous "window" choice - leaving the key out would keep it.
+        if (s.keyboardTrackLayout === "window" || s.keyboardTrackLayout === "global")
+            keyboard.push(["track_layout", quote(s.keyboardTrackLayout)]);
         pushTable(lines, "input.keyboard", keyboard);
 
         const focus = [];
@@ -218,6 +225,8 @@ QtObject {
         // milliseconds, so the conversion belongs here and not in the settings page.
         if (hide > 0)
             cursor.push(["hide_timeout_ms", String(Math.round(hide * 1000))]);
+        if (settings.umbriel?.hideWhenTyping)
+            cursor.push(["hide_when_typing", "true"]);
         pushTable(lines, "input.cursor", cursor);
         return lines.join("\n") + "\n";
     }
@@ -269,6 +278,16 @@ QtObject {
                 }
                 fields.push(["vrr", quote(entry.vrr_enabled ? "always" : "disabled")]);
             }
+            // Workspace policy. min_workspaces is only legal on a dynamic
+            // workspace set, so asking for a floor also asks for dynamic.
+            if (SettingsData.umbrielMinWorkspaces > 0) {
+                fields.push(["workspaces", quote("dynamic")]);
+                fields.push(["min_workspaces", String(SettingsData.umbrielMinWorkspaces)]);
+            }
+            if (SettingsData.umbrielCyclicWorkspaces)
+                fields.push(["cyclic_workspaces", "true"]);
+            if (SettingsData.umbrielWorkspaceAxis)
+                fields.push(["workspace_axis", quote(SettingsData.umbrielWorkspaceAxis)]);
 
             lines.push("[output." + quote(key) + "]");
             for (const field of fields)

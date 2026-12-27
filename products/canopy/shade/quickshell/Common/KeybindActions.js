@@ -1890,10 +1890,112 @@ const HYPRLAND_ACTIONS = {
     ]
 };
 
+// Mahogany (canopywc) actions. The names are the compositor's own, from
+// compositor/src/config/keybind_parse.cpp, so a bind written here is exactly
+// what `canopywc` accepts.
+const CANOPYCW_ACTIONS = {
+    "Window": [
+        { id: "window-close", label: "Close Window" },
+        { id: "window-kill", label: "Force Close Window" },
+        { id: "window-minimize", label: "Minimize Window" },
+        { id: "window-restore-minimized", label: "Restore Minimized Window" },
+        { id: "window-toggle-floating", label: "Toggle Floating" },
+        { id: "window-toggle-fullscreen", label: "Toggle Fullscreen" },
+        { id: "window-toggle-maximize", label: "Toggle Maximize" },
+        { id: "window-toggle-maximize-to-edges", label: "Maximize to Edges" },
+        { id: "window-toggle-pinned", label: "Toggle Pinned" },
+        { id: "window-focus-left", label: "Focus Left" },
+        { id: "window-focus-right", label: "Focus Right" },
+        { id: "window-focus-up", label: "Focus Up" },
+        { id: "window-focus-down", label: "Focus Down" },
+        { id: "window-focus-next", label: "Focus Next Window" },
+        { id: "window-focus-previous", label: "Focus Previous Window" },
+        { id: "window-focus-last", label: "Focus Last Window" },
+        { id: "window-move-left", label: "Move Window Left" },
+        { id: "window-move-right", label: "Move Window Right" },
+        { id: "window-move-up", label: "Move Window Up" },
+        { id: "window-move-down", label: "Move Window Down" },
+        { id: "window-move-to-output-next", label: "Send to Next Display" },
+        { id: "window-move-to-output-previous", label: "Send to Previous Display" },
+        { id: "window-move-to-workspace", label: "Send to Workspace" },
+        { id: "window-move-to-workspace-next", label: "Send to Next Workspace" },
+        { id: "window-move-to-workspace-previous", label: "Send to Previous Workspace" },
+        { id: "window-swap-left", label: "Swap Left" },
+        { id: "window-swap-right", label: "Swap Right" },
+        { id: "window-swap-up", label: "Swap Up" },
+        { id: "window-swap-down", label: "Swap Down" }
+    ],
+    "Workspace": [
+        { id: "workspace-switch", label: "Switch to Workspace" },
+        { id: "workspace-next", label: "Next Workspace" },
+        { id: "workspace-previous", label: "Previous Workspace" },
+        { id: "workspace-focus-last", label: "Last Workspace" },
+        { id: "workspace-toggle-show-desktop", label: "Show Desktop" },
+        { id: "workspace-move-up", label: "Move Workspace Up" },
+        { id: "workspace-move-down", label: "Move Workspace Down" },
+        { id: "workspace-set-layout", label: "Set Workspace Layout" }
+    ],
+    "Layout": [
+        { id: "layout-master-count-increase", label: "Increase Master Count" },
+        { id: "layout-master-count-decrease", label: "Decrease Master Count" },
+        { id: "layout-toggle-split", label: "Toggle Split" },
+        { id: "layout-scroll-left", label: "Scroll Left" },
+        { id: "layout-scroll-right", label: "Scroll Right" },
+        { id: "layout-scroll-up", label: "Scroll Up" },
+        { id: "layout-scroll-down", label: "Scroll Down" },
+        { id: "column-center", label: "Center Column" },
+        { id: "column-focus-first", label: "Focus First Column" },
+        { id: "column-focus-last", label: "Focus Last Column" },
+        { id: "column-move-left", label: "Move Column Left" },
+        { id: "column-move-right", label: "Move Column Right" },
+        { id: "column-toggle-tabbed", label: "Toggle Tabbed Column" },
+        { id: "column-toggle-tab-bar", label: "Toggle Tab Bar" }
+    ],
+    "Overview": [
+        { id: "overview-toggle", label: "Toggle Overview" },
+        { id: "overview-open", label: "Open Overview" },
+        { id: "overview-close", label: "Close Overview" }
+    ],
+    "Scratchpad": [
+        { id: "scratchpad-toggle", label: "Toggle Scratchpad" },
+        { id: "scratchpad-focus-next", label: "Focus Next Scratchpad" },
+        { id: "window-move-to-scratchpad", label: "Move to Scratchpad" },
+        { id: "window-restore-from-scratchpad", label: "Restore from Scratchpad" }
+    ],
+    "Monitor": [
+        { id: "output-focus-next", label: "Focus Next Display" },
+        { id: "output-focus-previous", label: "Focus Previous Display" },
+        { id: "output-focus-left", label: "Focus Display Left" },
+        { id: "output-focus-right", label: "Focus Display Right" },
+        { id: "output-focus-up", label: "Focus Display Up" },
+        { id: "output-focus-down", label: "Focus Display Down" },
+        { id: "output-toggle", label: "Toggle Display" },
+        { id: "output-enable", label: "Enable Display" },
+        { id: "output-disable", label: "Disable Display" },
+        { id: "dpms-on", label: "Turn Displays On" },
+        { id: "dpms-off", label: "Turn Displays Off" }
+    ],
+    "System": [
+        { id: "session-quit", label: "Quit Session" },
+        { id: "config-reload", label: "Reload Config" },
+        { id: "keyboard-layout-next", label: "Next Keyboard Layout" },
+        { id: "cheatsheet-toggle", label: "Toggle Cheat Sheet" },
+        { id: "cheatsheet-open", label: "Open Cheat Sheet" },
+        { id: "cheatsheet-close", label: "Close Cheat Sheet" },
+        { id: "shortcuts-inhibit-toggle", label: "Toggle Shortcut Inhibit" },
+        { id: "cursor-hide", label: "Hide Cursor" },
+        { id: "cursor-show", label: "Show Cursor" }
+    ],
+    "Execute": [
+        { id: "spawn", label: "Run Command" }
+    ]
+};
+
 const COMPOSITOR_ACTIONS = {
     niri: NIRI_ACTIONS,
     mangowc: MANGOWC_ACTIONS,
-    hyprland: HYPRLAND_ACTIONS
+    hyprland: HYPRLAND_ACTIONS,
+    canopywc: CANOPYCW_ACTIONS
 };
 
 const CATEGORY_ORDER = ["Canopy", "Execute", "Workspace", "Tags", "Window", "Move/Resize", "Focus", "Move", "Layout", "Groups", "Monitor", "Scratchpad", "Screenshot", "System", "Pass-through", "Overview", "Alt-Tab", "Other"];
@@ -2783,10 +2885,84 @@ const HYPRLAND_ACTION_ARGS = {
     }
 };
 
+const CANOPYCW_ACTION_ARGS = {
+    "spawn": {
+        args: [
+            {
+                name: "command",
+                type: "text",
+                label: "Command",
+                placeholder: "kitty"
+            }
+        ]
+    },
+    "workspace-switch": {
+        args: [
+            {
+                name: "workspace",
+                type: "text",
+                label: "Workspace",
+                placeholder: "1"
+            }
+        ]
+    },
+    "window-move-to-workspace": {
+        args: [
+            {
+                name: "workspace",
+                type: "text",
+                label: "Workspace",
+                placeholder: "1"
+            }
+        ]
+    },
+    "workspace-set-layout": {
+        args: [
+            {
+                name: "layout",
+                type: "text",
+                label: "Layout",
+                placeholder: "dwindle, master, scrolling"
+            }
+        ]
+    },
+    "window-focus": {
+        args: [
+            {
+                name: "window",
+                type: "text",
+                label: "Window",
+                placeholder: "window id"
+            }
+        ]
+    },
+    "window-move-to": {
+        args: [
+            {
+                name: "window",
+                type: "text",
+                label: "Window",
+                placeholder: "window id"
+            }
+        ]
+    },
+    "window-move-by": {
+        args: [
+            {
+                name: "amount",
+                type: "text",
+                label: "Amount",
+                placeholder: "10"
+            }
+        ]
+    }
+};
+
 const ACTION_ARGS = {
     niri: NIRI_ACTION_ARGS,
     mangowc: MANGOWC_ACTION_ARGS,
-    hyprland: HYPRLAND_ACTION_ARGS
+    hyprland: HYPRLAND_ACTION_ARGS,
+    canopywc: CANOPYCW_ACTION_ARGS
 };
 
 const SCREENSHOT_FLAGS = [

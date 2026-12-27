@@ -984,6 +984,41 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
                 onToggled: checked => SettingsData.set("umbrielLayoutBorderSize", checked ? 2 : -1)
                 onSliderValueChanged: newValue => SettingsData.set("umbrielLayoutBorderSize", newValue)
             }
+
+            SettingsToggleSliderRow {
+                tags: ["mahogany", "canopywc", "workspaces", "minimum", "dynamic"]
+                settingKey: "umbrielMinWorkspaces"
+                text: I18n.tr("Minimum workspaces")
+                description: I18n.tr("Workspaces up to the count always exist and can be opened")
+                checked: SettingsData.umbrielMinWorkspaces > 0
+                value: Math.max(1, SettingsData.umbrielMinWorkspaces)
+                minimum: 1
+                maximum: 10
+                unit: ""
+                onToggled: checked => SettingsData.set("umbrielMinWorkspaces", checked ? 4 : 0)
+                onSliderValueChanged: newValue => SettingsData.set("umbrielMinWorkspaces", newValue)
+            }
+
+            SettingsToggleRow {
+                tags: ["mahogany", "canopywc", "workspaces", "cyclic", "wrap"]
+                settingKey: "umbrielCyclicWorkspaces"
+                text: I18n.tr("Wrap around at the last workspace")
+                checked: SettingsData.umbrielCyclicWorkspaces
+                onToggled: checked => SettingsData.set("umbrielCyclicWorkspaces", checked)
+            }
+
+            SettingsButtonGroupRow {
+                tags: ["mahogany", "canopywc", "workspaces", "axis", "direction"]
+                settingKey: "umbrielWorkspaceAxis"
+                text: I18n.tr("Workspace direction")
+                model: [I18n.tr("Horizontal"), I18n.tr("Vertical")]
+                currentIndex: SettingsData.umbrielWorkspaceAxis === "vertical" ? 1 : 0
+                onSelectionChanged: (index, selected) => {
+                    if (!selected)
+                        return;
+                    SettingsData.set("umbrielWorkspaceAxis", index === 1 ? "vertical" : "horizontal");
+                }
+            }
         }
     }
 }

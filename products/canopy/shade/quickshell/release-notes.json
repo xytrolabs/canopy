@@ -1,5 +1,22 @@
 [
   {
+    "version": "2026.12.41",
+    "codename": "Helium",
+    "summary": "The keyboard shortcuts page works on Mahogany, and the settings that were visible but wrote nothing now reach the compositor: mouse scroll speed, hide-cursor-while-typing, per-window keyboard layout, the minimum-workspace floor, cyclic workspaces and the workspace axis.",
+    "counts": {
+      "fixes": 5,
+      "features": 1
+    },
+    "highlights": [
+      "Keyboard shortcuts was hidden on Mahogany. The runtime had no keybinds provider for Canopy's own compositor, so the page had nothing to read or write. There is one now: it reads and writes the [keybinds] table of ~/.config/canopywc/config.toml directly, so the editor, the cheat sheet and the action catalogue all work on the compositor Canopy ships. The catalogue is Mahogany's own action names, and executing a bind from the editor goes through `canopywc msg`.",
+      "Three input settings were shown on Mahogany and stored a value nothing read. Mouse scroll speed now writes `input.mouse.scroll_wheel_step`, hide-cursor-while-typing writes `input.cursor.hide_when_typing`, and the keyboard page's \"Remember layout\" writes `input.keyboard.track_layout` - which the compositor has had all along.",
+      "Mahogany's workspace policy had no UI: the compositor reads `min_workspaces`, `cyclic_workspaces` and `workspace_axis` per output, and the settings pages never wrote them. The layout overrides card now has a minimum-workspaces slider, a wrap-around switch and a workspace direction choice, written through the fragment the compositor watches.",
+      "The touchpad's middle-click emulation switch was visible on Mahogany even though the compositor has no such key, so it stored a value that did nothing. It is hidden there now.",
+      "The dock's \"Show on overview\" and the wallpaper's \"Blur on overview\" were niri-only. Mahogany has its own overview and publishes its open state, so both work there now.",
+      "The Running apps page (app ID substitutions) was gated on Hyprland/niri/Mango for no reason - it is a shell-side icon mapping. It is available everywhere now."
+    ]
+  },
+  {
     "version": "2026.12.40",
     "codename": "Helium",
     "summary": "Every remaining setting that was gated on another compositor now works on Mahogany: the keyboard layout widget and page, window focus stepping, the bar's maximize detection, the workspace right-click overview, the touchpad's external-mouse switch, and a layout-overrides card for the gaps, radius and border the compositor actually reads.",

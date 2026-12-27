@@ -301,6 +301,9 @@ Item {
             }
 
             SettingsToggleRow {
+                // Mahogany has no middle-button emulation key, so the switch would
+                // store a value nothing reads.
+                visible: !CompositorService.isUmbriel
                 tags: ["touchpad", "middle", "click", "emulation"]
                 settingKey: "touchpadMiddleEmulation"
                 text: I18n.tr("Middle click emulation")

@@ -15,7 +15,7 @@ Singleton {
     id: root
     readonly property var log: Log.scoped("KeybindsService")
 
-    property bool available: CompositorService.isNiri || CompositorService.isHyprland || CompositorService.isMango
+    property bool available: CompositorService.isNiri || CompositorService.isHyprland || CompositorService.isMango || CompositorService.isUmbriel
     property string currentProvider: {
         if (CompositorService.isNiri)
             return "niri";
@@ -23,14 +23,17 @@ Singleton {
             return "hyprland";
         if (CompositorService.isMango)
             return "mangowc";
+        if (CompositorService.isUmbriel)
+            return "canopywc";
         return "";
     }
 
-    // Canopy's compositor keeps its binds in its own TOML file, which the runtime
-    // cannot read - so the shell parses it itself. Every other provider still goes
-    // through `canopy keybinds show`.
+    // Canopy's compositor keeps its binds in the [keybinds] table of its own
+    // config.toml. The runtime reads and writes that table directly through the
+    // canopywc provider, so the editor and the cheat sheet both go through
+    // `canopy keybinds show canopywc` like every other compositor.
     readonly property string canopywcProvider: "canopywc"
-    readonly property string canopywcConfigPath: configDir + "/canopywc/config.toml"
+    readonly property string canopywcConfigPath: configDir + (Quickshell.env("CANOPY_PRODUCT") === "canopy-go" ? "/canopywc-go" : "/canopywc") + "/config.toml"
     readonly property string cheatsheetProvider: {
         if (CompositorService.isNiri)
             return "niri";
@@ -90,6 +93,8 @@ Singleton {
             return configDir + "/hypr";
         case "mangowc":
             return MangoService.configDir + "/mango";
+        case "canopywc":
+            return configDir + "/canopywc";
         default:
             return "";
         }
@@ -404,7 +409,7 @@ Singleton {
             return false;
         if (provider === "hyprland" && (!luaAction || !HyprlandService.luaConfigActive))
             return false;
-        return provider === "niri" || provider === "hyprland" || provider === "mangowc";
+        return provider === "niri" || provider === "hyprland" || provider === "mangowc" || provider === "canopywc";
     }
 
     function executeAction(action, luaAction) {
@@ -465,6 +470,14 @@ Singleton {
             const trimmed = action.trim();
             const space = trimmed.indexOf(" ");
             MangoService.dispatch(space < 0 ? trimmed : trimmed.slice(0, space) + "," + trimmed.slice(space + 1).trim());
+            return true;
+        }
+        if (provider === "canopywc") {
+            // Mahogany takes its actions as words: `canopywc msg window-close`.
+            const words = action.trim().split(/\s+/).filter(word => word !== "");
+            if (words.length === 0)
+                return false;
+            UmbrielService.action(...words);
             return true;
         }
 

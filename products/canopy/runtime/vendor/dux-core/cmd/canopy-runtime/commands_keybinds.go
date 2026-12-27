@@ -148,9 +148,12 @@ func initializeProviders() {
 		log.Warnf("Failed to register Niri provider: %v", err)
 	}
 
-	config := keybinds.DefaultDiscoveryConfig()
-	if err := keybinds.AutoDiscoverProviders(registry, config); err != nil {
-		log.Warnf("Failed to auto-discover providers: %v", err)
+	// Mahogany is Canopy's own compositor: its binds live in the [keybinds]
+	// table of ~/.config/canopywc/config.toml, which the runtime reads and
+	// writes directly.
+	canopyWCProvider := providers.NewCanopyWCProvider("")
+	if err := registry.Register(canopyWCProvider); err != nil {
+		log.Warnf("Failed to register Mahogany provider: %v", err)
 	}
 }
 
@@ -216,6 +219,8 @@ func makeProviderWithPath(name, path string) keybinds.Provider {
 		return providers.NewMiracleProvider(path)
 	case "niri":
 		return providers.NewNiriProvider(path)
+	case "canopywc":
+		return providers.NewCanopyWCProvider(path)
 	default:
 		return nil
 	}

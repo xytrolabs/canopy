@@ -383,6 +383,20 @@ var LOCAL_SPEC = {
         def: -1,
         onChange: "updateCompositorLayout"
     },
+    // Mahogany's per-output workspace policy. 0 means "leave the compositor's
+    // own default alone", so an untouched install writes nothing.
+    umbrielMinWorkspaces: {
+        def: 0,
+        onChange: "updateCompositorLayout"
+    },
+    umbrielCyclicWorkspaces: {
+        def: false,
+        onChange: "updateCompositorLayout"
+    },
+    umbrielWorkspaceAxis: {
+        def: "horizontal",
+        onChange: "updateCompositorLayout"
+    },
     focusFollowsMouse: {
         def: -1,
         onChange: "updateCompositorInput"
@@ -1065,7 +1079,8 @@ var LOCAL_SPEC = {
                 cursorHideTimeout: 0
             },
             umbriel: {
-                cursorHideTimeout: 0
+                cursorHideTimeout: 0,
+                hideWhenTyping: false
             }
         },
         onChange: "updateCompositorCursor"
