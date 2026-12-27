@@ -5,6 +5,7 @@
 
 #include <cinttypes>
 #include <cstdlib>
+#include <cstring>
 #include <drm_fourcc.h>
 #include <fcntl.h>
 #include <linux/udmabuf.h>
@@ -17,6 +18,8 @@ extern "C" {
 #include <wlr/interfaces/wlr_buffer.h>
 #include <wlr/render/allocator.h>
 #include <wlr/render/dmabuf.h>
+// wlroots 0.20 exports the shm allocator but ships no public header for it.
+struct wlr_allocator* wlr_shm_allocator_create(void);
 }
 
 namespace mahogany {
@@ -183,6 +186,14 @@ namespace mahogany {
   wlr_allocator* createAllocator(wlr_backend* backend, wlr_renderer* renderer) {
     if (wantsAlignedSoftwareAllocator(wlr_backend_get_drm_fd(backend), wlr_renderer_get_drm_fd(renderer))) {
       if (wlr_allocator* alloc = createAlignedUdmabufAllocator()) {
+        return alloc;
+      }
+      // No /dev/udmabuf: a container or sandbox without the device, or a kernel
+      // built without udmabuf. The aligned allocator cannot exist there, and
+      // wlroots' autocreate tries udmabuf before shm, so it fails the same way.
+      // Fall back to the plain shm allocator so a headless session still starts.
+      if (wlr_allocator* alloc = wlr_shm_allocator_create()) {
+        wlr_log(WLR_INFO, "udmabuf unavailable; using the shm allocator");
         return alloc;
       }
     }

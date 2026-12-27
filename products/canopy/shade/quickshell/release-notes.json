@@ -1,5 +1,17 @@
 [
   {
+    "version": "2026.12.45",
+    "codename": "Helium",
+    "summary": "Mahogany now starts on a machine with no /dev/udmabuf: when the aligned software allocator cannot be created, the compositor falls back to wlroots' shm allocator instead of failing with \"failed to create wlr_allocator\". That is what a container, a sandbox or a kernel without udmabuf looks like, and it is the last thing that stopped a headless Canopy session there.",
+    "counts": {
+      "fixes": 1
+    },
+    "highlights": [
+      "A headless session in a container or sandbox died at startup with \"Failed to open /dev/udmabuf\" and \"failed to create wlr_allocator\". The compositor's aligned software allocator needs udmabuf, and wlroots' own autocreate tries udmabuf before shm, so both failed the same way. When the aligned allocator cannot be created, Mahogany now falls back to the plain shm allocator and logs that it did - a software-rendered session starts where it used to abort.",
+      "Verified headless with WLR_RENDERER_FORCE_SOFTWARE=1: the fx renderer initialises on llvmpipe, the allocator is created, and the compositor runs until it is told to stop."
+    ]
+  },
+  {
     "version": "2026.12.44",
     "codename": "Helium",
     "summary": "The settings fragments now actually win over the seeded compositor config: a new [include.override] table is merged after the including file, so the gap, corner radius, border width and palette controls reach Mahogany instead of being shadowed by the values the installer wrote. The compositor's own chrome follows the shell's palette, and its tiling layouts, blur and shadows have controls.",
