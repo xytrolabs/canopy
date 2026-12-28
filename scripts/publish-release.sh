@@ -151,9 +151,29 @@ if [ "$WITH_SITE" -eq 1 ] && [ -d "$SITE/releases" ]; then
     # answered 2026.12.34 for a release after 2026.12.35 was published.
     run sh -c "printf '%s\n' '$VERSION' > '$SITE/latest'"
     run sh -c "printf '%s\n' 'canopy-$VERSION.run' > '$SITE/releases/latest'"
+    # Both checksum files, because they are two different files with two different
+    # path conventions and only one of them was ever updated:
+    #   <site>/SHA256SUMS            entries are "releases/canopy-X.run"
+    #   <site>/releases/SHA256SUMS   entries are "canopy-X.run"
+    # The second one is what install.sh and canopy-update fetch (REL_BASE is
+    # <site>/releases), and it sat at 2026.12.34 for a dozen releases because this
+    # script only ever appended to the first. Regenerate it from the installers
+    # actually present rather than appending, so a missing file cannot leave a
+    # digest for something that is not there.
+    run sh -c "cd '$SITE/releases' && sha256sum *.run | sort -k2 > SHA256SUMS.new && mv SHA256SUMS.new SHA256SUMS"
     # Append, then keep one line per file: publishing the same version twice (a rebuild)
     # must not leave the mirror with two digests for one file.
     run sh -c "cd '$SITE' && sha256sum 'releases/canopy-$VERSION.run' >> SHA256SUMS && awk '!seen[\$2]++' SHA256SUMS | sort -k2 > SHA256SUMS.new && mv SHA256SUMS.new SHA256SUMS"
+    # The landing page hardcodes the build number in six places (the pill, the
+    # download link, the release row, the SHA-256 row, two shell snippets and the
+    # footer). Nothing rewrote them, so the page kept offering the previous
+    # installer after every release. Rewrite the version and the digest fragments
+    # in place; the size is read from the file so it cannot drift either.
+    if [ -f "$SITE/index.html" ]; then
+        run sh -c "cd '$SITE' && v='$VERSION' && old=\$(grep -o 'Build 2026\.[0-9]*\.[0-9]*' index.html | head -1 | sed 's/^Build //') && [ -n \"\$old\" ] && sed -i \"s/\$old/\$v/g\" index.html"
+        run sh -c "cd '$SITE' && digest=\$(sha256sum 'releases/canopy-$VERSION.run' | cut -d' ' -f1) && sed -i \"s|<dd class=\\\"mono\\\">[0-9a-f]*…[0-9a-f]*</dd>|<dd class=\\\"mono\\\">\${digest%??????????????????????????}…\${digest#??????????????????????????}</dd>|\" index.html"
+        run sh -c "cd '$SITE' && mb=\$(( (\$(stat -c%s 'releases/canopy-$VERSION.run') + 500000) / 1000000 )) && sed -i \"s|canopy-$VERSION.run · [0-9]* MB|canopy-$VERSION.run · \${mb} MB|\" index.html"
+    fi
 else
     say "   skipping the site mirror"
 fi
