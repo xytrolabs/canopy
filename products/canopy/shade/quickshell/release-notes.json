@@ -1,5 +1,19 @@
 [
   {
+    "version": "2026.12.47",
+    "codename": "Helium",
+    "summary": "Three startup failures found by an external probe are fixed: the compositor now reports the release it was shipped in rather than the tag that existed when it was compiled, Xwayland no longer refuses to start when /tmp/.X11-unix was pre-created without the sticky bit, and canopy-shade no longer exits 1 before it prints anything when HOME is unset.",
+    "counts": {
+      "fixes": 3
+    },
+    "highlights": [
+      "`canopywc --version` reported the previous release with a `-dirty` suffix. The revision was stamped by `vcs_tag` at compile time, and a payload is always built before its tag exists, so the binary could only ever name the release before it. Mahogany now reads the `VERSION` file that ships beside it in the payload and falls back to the git stamp only when there is no such file.",
+      "Xwayland failed with \"sticky bit not set on /tmp/.X11-unix\" and then \"No display available in the first 33\" on any machine where that directory already existed with mode 0755 - a container image that ran `mkdir -p`, or a leftover from a previous session. wlroots creates the directory but never sets the sticky bit, so the compositor now creates it 01777 when it is missing and chmods it when the mode is wrong.",
+      "`canopy-shade` exited with status 1 and no message at all when `HOME` was unset, which is what a container, a scrubbed systemd unit or a display manager that clears the environment gives it. `set -u` turned the first `$HOME` into an immediate abort on a stderr the compositor never shows. The launcher now recovers the home directory from the password database, falls back to a temp dir, and defaults `PATH`.",
+      "The launcher's `[ -x ... ] && { ...; break; }` loops are now `if` blocks. A failing AND-list is the last command of a `set -e` script's iteration and aborts it, so a payload whose bundled `qs` was not executable exited 1 silently instead of falling through to the host engine."
+    ]
+  },
+  {
     "version": "2026.12.46",
     "codename": "Helium",
     "summary": "Mahogany can now render into shared memory, so a headless session on a machine with no DRM device and no udmabuf starts instead of aborting in create_swapchain. The fx renderer advertises shared-memory render targets, renders into a plain GL texture, and reads the result back into the buffer's own memory.",
@@ -169,7 +183,9 @@
     "version": "2026.12.34",
     "codename": "Helium",
     "summary": "The installer puts canopy-update and canopy-screenshot on your PATH, so the screenshot keys work and the updater command exists - and the updater stops reaching for another project.",
-    "counts": { "fixes": 2 },
+    "counts": {
+      "fixes": 2
+    },
     "highlights": [
       "canopy-update and canopy-screenshot are installed beside the other commands. They were in the payload but never linked onto PATH, so every screenshot chord - which spawns canopy-screenshot by name - was a no-op, and canopy-update was a command that only existed in the source tree.",
       "The updater no longer pulls another project. Its version check compared Canopy against the upstream shell's releases, its update path downloaded that project's CLI and then cloned its shell over yours, and the command-line update looked for packages called dux-shell. All three now answer for Canopy: the version check reads this project's releases, and updating goes through canopy-update or your package manager instead of a download."
@@ -179,7 +195,9 @@
     "version": "2026.12.33",
     "codename": "Helium",
     "summary": "The screenshot tool grows up: click the window you want, repeat the last region, capture to the clipboard and write nothing, wait for a menu to open, or name the output.",
-    "counts": { "features": 4 },
+    "counts": {
+      "features": 4
+    },
     "highlights": [
       "Mod+Shift+Print picks a window: every window is outlined on the frozen screen and the one under the pointer is captured on click. It used to capture whichever window happened to have focus, which meant focusing the window you wanted and losing the one you had.",
       "A capture can go straight to the clipboard without leaving a file behind (Ctrl+Print for an area, Ctrl+Shift+Print for the whole output), or to a file without touching the clipboard. Ctrl+Print is the one most screenshots are actually for.",
@@ -191,7 +209,9 @@
     "version": "2026.12.32",
     "codename": "Helium",
     "summary": "A new install arrives with working portals - screenshots included - and Canopy's own apps show their icon instead of a blank square.",
-    "counts": { "fixes": 2 },
+    "counts": {
+      "fixes": 2
+    },
     "highlights": [
       "The portal stack is a required dependency now, not an optional one, and the desktop's portal configuration ships in the payload and is installed where xdg-desktop-portal looks for it. Without both halves a fresh install had no portal at all, so every screenshot and screen recording request failed - and a screenshot button that does nothing reads as a broken shortcut. A root install installs them; a user install prints the single command that does.",
       "Canopy's own entries in the launcher, the task manager and the search results draw the real icon file. They went through a generated SVG wrapper, and a bitmap wrapped in an SVG is something the SVG renderer is not obliged to draw - so those entries came up blank. The wrapper is gone."
@@ -201,7 +221,9 @@
     "version": "2026.12.31",
     "codename": "Helium",
     "summary": "The red Canopy icon is the one every path uses again - app and session icon, launcher, About, task manager, search - and the Windows layout keeps the taskbar it got last time.",
-    "counts": { "fixes": 1 },
+    "counts": {
+      "fixes": 1
+    },
     "highlights": [
       "The red icon is back in every place the desktop reads it, and the scalable entry a theme prefers is generated from it, so a bitmap cannot lose to an older vector. The release before this one had swapped it out for different artwork by mistake.",
       "The shell's own notifications no longer try to draw a logo that is not this one; they use the icon."
@@ -211,7 +233,9 @@
     "version": "2026.12.30",
     "codename": "Helium",
     "summary": "The Windows layout is a real taskbar again - one panel along the bottom with every running app in it.",
-    "counts": { "fixes": 1 },
+    "counts": {
+      "fixes": 1
+    },
     "highlights": [
       "Windows no longer borrows the dock: the taskbar is the panel itself, start at the left, the running-apps widget in the middle, tray, battery, clock and system controls at the right, full width and squared off. The dock version of it was drawing a full-width strip whose contents did not behave like a taskbar."
     ]
@@ -220,7 +244,9 @@
     "version": "2026.12.29",
     "codename": "Helium",
     "summary": "The desktop draws the current Canopy icon everywhere - session entry, launcher, About, task manager, search and its own notifications - instead of the older artwork.",
-    "counts": { "fixes": 1 },
+    "counts": {
+      "fixes": 1
+    },
     "highlights": [
       "Every copy of the Canopy icon in the tree was the previous artwork: the app and session icon, the launcher button, the About page, the task manager's row for the shell, the app-search entry and the greeter all read it. They carry the current icon now, and the scalable icon a theme prefers is generated from it, so an install cannot fall back to the old drawing.",
       "The shell's own notifications pointed at an icon file that does not exist in the tree, so they fell back to a letter. The file is there now."
@@ -230,7 +256,10 @@
     "version": "2026.12.28",
     "codename": "Helium",
     "summary": "The first-run wizard asks which desktop you are coming from, docks stop drawing their islands in the wrong place when nothing is pinned, and the wallpaper gallery can reach Canopy's own wallpapers.",
-    "counts": { "features": 1, "fixes": 2 },
+    "counts": {
+      "features": 1,
+      "fixes": 2
+    },
     "highlights": [
       "Setup asks the question a new install actually needs answered: Canopy, Windows, macOS, ChromeOS or Ubuntu. Each one lays out the panel and the dock the way that desktop does - the same layouts the settings page offers - and everything it sets stays editable afterwards. It used to offer Standard, Frame and Island, which are three shapes of one bar and say nothing about where your apps live.",
       "Dock islands are now computed from the same positions and sizes the icons are placed with, instead of from a snapshot of the icons' geometry. The snapshot was only refreshed when a size changed, so the moment a section boundary appeared or disappeared - which is what happens when the last pinned app goes away - the islands kept the old coordinates and sat a few pixels off their icons. That is why it only ever showed up on a dock with nothing pinned.",
@@ -241,7 +270,9 @@
     "version": "2026.12.27",
     "codename": "Helium",
     "summary": "The four layouts behave like the desktops they are named after: Windows and ChromeOS get a real taskbar and shelf that hold the running apps, macOS is one dock with a rule in it, and a dock on the left edge draws properly.",
-    "counts": { "fixes": 4 },
+    "counts": {
+      "fixes": 4
+    },
     "highlights": [
       "Windows was a panel with the focused window in it and no dock, so the only app it ever showed was the one you were already using. It is one taskbar across the bottom now: start, the running apps, then a rule and the tray, battery, clock and system controls - the dock carries the status cluster itself, and the panel above it is off.",
       "macOS is a single dock again. Section islands were splitting it into pinned, running and the launcher; macOS draws one shelf with a rule between pinned and running, so islands are off for that layout and the rule is what separates them.",
@@ -253,7 +284,9 @@
     "version": "2026.12.26",
     "codename": "Helium",
     "summary": "The layout picker has the whole set now: Canopy, Windows, macOS, ChromeOS and Ubuntu, each searchable by name.",
-    "counts": { "features": 1 },
+    "counts": {
+      "features": 1
+    },
     "highlights": [
       "ChromeOS is a layout in its own right: one shelf floating at the bottom edge, only as wide as what it holds - the launcher and workspaces at the left, the focused window in the middle, status at the right - with no panel above it and no second surface.",
       "Every layout answers to its own name in the settings search, so typing windows, macos, chromeos or ubuntu lands on the picker instead of on nothing."
@@ -263,7 +296,9 @@
     "version": "2026.12.25",
     "codename": "Helium",
     "summary": "The Canopy look is what a fresh profile actually starts with, and the shipped translation catalogs no longer carry another project's name.",
-    "counts": { "fixes": 2 },
+    "counts": {
+      "fixes": 2
+    },
     "highlights": [
       "A fresh profile records that it is running the Canopy look, but its dock started from the shell's own spacing instead of the look's numbers - so the setting said one thing and the dock did another until somebody re-picked the preset. The dock's defaults are the Canopy look's values now.",
       "The translation catalogs no longer hold entries for messages that named another project. The strings the shell shows were rewritten a release ago; these were the dead keys left behind, shipped in every locale."
@@ -273,7 +308,9 @@
     "version": "2026.12.24",
     "codename": "Helium",
     "summary": "The settings search no longer answers to another project's vocabulary, and the release before this one is the one with the dock and changelog fixes.",
-    "counts": { "fixes": 1 },
+    "counts": {
+      "fixes": 1
+    },
     "highlights": [
       "Settings search keywords no longer carry another project's names. Typing an upstream product name into the settings search used to match the island, the dot and the wallpaper colour sections, so the last place that described this desktop as something else was the search box."
     ]
@@ -282,7 +319,9 @@
     "version": "2026.12.23",
     "codename": "Helium",
     "summary": "Dock islands sit around their own icons instead of leaning at each other, the divider inside the running island is gone, and the changelog describes Canopy instead of the shell it forked.",
-    "counts": { "fixes": 4 },
+    "counts": {
+      "fixes": 4
+    },
     "highlights": [
       "Every dock island now carries the same padding on all four edges. The gap between two islands is widened for that by the strip itself, so an island with one icon - the launcher, with nothing pinned - is centred on its icon instead of being padded on the outside and shaved on the inside, which made it read as pulled towards its neighbour.",
       "The divider inside the running island is gone. With section islands on, the boundary between pinned and running is already the gap between two surfaces, so the separator entry drew a second line with nothing left to separate.",
@@ -294,7 +333,9 @@
     "version": "2026.12.22",
     "codename": "Helium",
     "summary": "The installer now installs what a desktop needs, a package install finds its compositor config, and the release scripts that were silently rolled back are back in the build.",
-    "counts": { "fixes": 5 },
+    "counts": {
+      "fixes": 5
+    },
     "highlights": [
       "A package install keeps its compositor config in /etc/xdg/canopy/compositor.toml, and the session seeded from share/ only - so a fresh Arch install started with an empty [keybinds] table and every shortcut was dead. The session reads both locations, the package ships the file in both, and the compositor now says so when it read no keybinds at all instead of starting silently.",
       "The installer installs the runtime dependencies a bare system is missing (seatd, libdrm, mesa and an icon theme, plus xdg-open and update-desktop-database), so a desktop that starts actually has a session bus, a GPU and icons.",
@@ -307,7 +348,9 @@
     "version": "2026.12.21",
     "codename": "Helium",
     "summary": "Super+Tab opens the window switcher again, the dock's islands land on whole device pixels, and a fresh install starts from the dock configuration that actually works.",
-    "counts": { "fixes": 6 },
+    "counts": {
+      "fixes": 6
+    },
     "highlights": [
       "Super+Tab and Alt+Tab did nothing because the window switcher called a show() its modal base class does not have: every press threw an error and the overlay never appeared. It uses the real open()/close() now.",
       "Dock islands are snapped to whole device pixels, outwards. At scale 1 this is invisible; at 1.25 or 1.5 it is the difference between an icon sitting on its island and hanging over its edge by half a pixel - which a nested session at scale 1 can never reproduce.",
@@ -321,7 +364,10 @@
     "version": "2026.12.20",
     "codename": "Helium",
     "summary": "A fresh Arch install had no keybinds at all: the package put the compositor config in /etc/xdg, and the session only looked in share. It looks there now, repairs a config that was seeded empty, and the system check has a row that says so out loud.",
-    "counts": { "features": 1, "fixes": 5 },
+    "counts": {
+      "features": 1,
+      "fixes": 5
+    },
     "highlights": [
       "A package install keeps the compositor config in /etc/xdg/canopy/compositor.toml, and the session only looked under share/ - so it seeded an empty ~/.config/canopywc/config.toml and the desktop started with no [keybinds] table at all. Every shortcut was dead, and nothing was logged. The session reads both locations now, and the package ships the file in both.",
       "A config that already got seeded empty is repaired: the keybind table is appended when the file has none, so those installs get their shortcuts back without touching anything else in the file.",
@@ -335,7 +381,10 @@
     "version": "2026.12.19",
     "codename": "Helium",
     "summary": "The welcome window now appears after every update — once per release, not once per release line — and it lists what actually changed, from this file, instead of a page of features from a year ago.",
-    "counts": { "features": 2, "fixes": 4 },
+    "counts": {
+      "features": 2,
+      "fixes": 4
+    },
     "highlights": [
       "The welcome window is triggered per version, so installing an update always shows it. It used to key on the release line (2026.12), so the first update of the month was the only one you ever saw.",
       "Its contents come from release-notes.json, shipped inside the install and written per release, so it describes the version you are running.",
@@ -347,7 +396,9 @@
     "version": "2026.12.18",
     "codename": "Helium",
     "summary": "The startup command written into Hyprland's config no longer names a program that is not installed.",
-    "counts": { "fixes": 2 },
+    "counts": {
+      "fixes": 2
+    },
     "highlights": [
       "The snippet written into hyprland.lua ran `dms run`; it runs `canopy-runtime run`.",
       "Install progress no longer says dms."
@@ -357,7 +408,9 @@
     "version": "2026.12.17",
     "codename": "Helium",
     "summary": "The console banner spells CANOPY, not DMS.",
-    "counts": { "fixes": 1 },
+    "counts": {
+      "fixes": 1
+    },
     "highlights": [
       "`canopy-runtime --help` and every run of the backend used to print DMS in block letters."
     ]
@@ -366,7 +419,10 @@
     "version": "2026.12.16",
     "codename": "Helium",
     "summary": "The desktop stopped using another project's names for things it owns: the palette, the theme templates, the user service, the D-Bus paths and the VS Code theme are Canopy's, and the documentation the desktop links to now exists on xytro.site.",
-    "counts": { "features": 1, "fixes": 5 },
+    "counts": {
+      "features": 1,
+      "fixes": 5
+    },
     "highlights": [
       "The palette namespace is canopy16, and the theme templates are canopy.json, canopy-zed.json and canopy-emacs.el. The KDE colour scheme is CanopyMatugen and the VS Code theme is XytroLabs/canopy-theme (the old extension folder is still recognised).",
       "The user service is canopy.service, the dependency packages carry is Canopy, and the NetworkManager hotspot is \"Canopy Hotspot\".",
@@ -379,7 +435,9 @@
     "version": "2026.12.14",
     "codename": "Helium",
     "summary": "The dock stopped rebuilding its islands on every animation frame, and the volume keys still work while the desktop is restarting.",
-    "counts": { "fixes": 3 },
+    "counts": {
+      "fixes": 3
+    },
     "highlights": [
       "The dock republished its slot geometry on every width change, rebuilding every island rectangle once per frame while it animated. It only does that when the geometry actually moves.",
       "Volume keys fall back to wpctl when the desktop's IPC is unreachable, so they keep working during a restart or after a crash.",
@@ -390,7 +448,9 @@
     "version": "2026.12.13",
     "codename": "Helium",
     "summary": "Brightness keys that came from Canopy-Go are repaired, the media keys are allowed through apps that grab the keyboard, and the dock groups by app by default.",
-    "counts": { "fixes": 3 },
+    "counts": {
+      "fixes": 3
+    },
     "highlights": [
       "A config that still carried `spawn canopy msg ...` kept those chords forever — the program is not installed, so the key was pressed and nothing happened. It is replaced with the shipped action.",
       "Media and brightness keys set allow_when_inhibited, so a game or a remote desktop holding the keyboard no longer takes them.",
@@ -401,7 +461,9 @@
     "version": "2026.12.12",
     "codename": "Helium",
     "summary": "A brand-new install had a config the compositor rejected, so no shortcut worked, and the dock drew its icons hanging off their islands.",
-    "counts": { "fixes": 5 },
+    "counts": {
+      "fixes": 5
+    },
     "highlights": [
       "The default compositor config defined Mod+Tab twice; the parser rejected the whole file and every keybind in it was dead.",
       "The installer only printed the host packages it needed. It installs them now.",
@@ -414,7 +476,9 @@
     "version": "2026.12.11",
     "codename": "Helium",
     "summary": "Writing the display configuration no longer makes the desktop stop responding to clicks.",
-    "counts": { "fixes": 2 },
+    "counts": {
+      "fixes": 2
+    },
     "highlights": [
       "Saving outputs.toml triggered a reload that re-committed the output policy and rescaled layer surfaces even when the display state already matched, which swallowed clicks.",
       "The shell only reloads its own colour fragment when the file actually changed."

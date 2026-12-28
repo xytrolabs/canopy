@@ -17,7 +17,7 @@ set -eu
 self="$0"
 if command -v readlink >/dev/null 2>&1; then
     resolved="$(readlink -f "$self" 2>/dev/null || true)"
-    [ -n "$resolved" ] && self="$resolved"
+    if [ -n "$resolved" ]; then self="$resolved"; fi
 fi
 here="$(cd "$(dirname "$self")" && pwd)"
 shell_dir="$here/quickshell"
@@ -33,6 +33,21 @@ missing_components() {
         [ -e "$shell_dir/$need" ] || printf '%s ' "$need"
     done
 }
+
+# HOME is not guaranteed. A container, a systemd unit, a display manager that
+# scrubs the environment and a bare `env -i` shell all start without it, and
+# `set -u` turns the first `$HOME` below into an immediate exit 1 whose only
+# message is "HOME: unbound variable" on a stderr the compositor never shows.
+# That is the whole failure: the shell never starts and the log says nothing.
+# Recover the home directory from the password database, and only fall back to a
+# temp dir when even that is unavailable.
+if [ -z "${HOME:-}" ]; then
+    HOME="$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6)"
+fi
+[ -n "${HOME:-}" ] || HOME="${TMPDIR:-/tmp}"
+export HOME
+PATH="${PATH:-/usr/local/bin:/usr/bin:/bin}"
+export PATH
 
 conf="${XDG_CONFIG_HOME:-$HOME/.config}"
 state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
@@ -135,7 +150,7 @@ doctor() {
     # that will actually run, or it reports a version the session never uses.
     _doctor_qs=""
     for _cand in "$here/qs" "$here/../bin/qs"; do
-        [ -x "$_cand" ] && { _doctor_qs="$_cand"; break; }
+        if [ -x "$_cand" ]; then _doctor_qs="$_cand"; break; fi
     done
     [ -n "$_doctor_qs" ] || _doctor_qs="$(command -v qs 2>/dev/null || true)"
     if [ -n "$_doctor_qs" ]; then
@@ -364,7 +379,7 @@ runtime="$here/canopy-runtime"
 # against.
 qs_bin=""
 for candidate in "$here/qs" "$here/../bin/qs"; do
-    [ -x "$candidate" ] && { qs_bin="$candidate"; break; }
+    if [ -x "$candidate" ]; then qs_bin="$candidate"; break; fi
 done
 if [ -z "$qs_bin" ]; then
     qs_bin="$(command -v qs 2>/dev/null || command -v quickshell 2>/dev/null || true)"

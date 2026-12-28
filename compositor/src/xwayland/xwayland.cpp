@@ -71,6 +71,26 @@ namespace mahogany {
   Xwayland::Xwayland(Server& server)
       : m_server(server), m_nativeResolution(config().general.xwaylandNativeResolution),
         m_xsettingsEnabled(config().general.xwaylandXsettings) {
+    // wlroots creates /tmp/.X11-unix if it is missing, but it does not set the
+    // sticky bit, and it refuses to use a directory without it ("sticky bit not
+    // set on /tmp/.X11-unix" -> "No display available in the first 33"). A
+    // container image that pre-creates the directory with mkdir -p leaves it
+    // 0755, so Xwayland never starts there. Make sure it is 1777 first: that is
+    // the mode every X server expects, and it is what lets any user own a socket
+    // in it without being able to remove someone else's.
+    {
+      constexpr const char* kX11SocketDir = "/tmp/.X11-unix";
+      struct stat info {};
+      if (stat(kX11SocketDir, &info) != 0) {
+        if (mkdir(kX11SocketDir, 01777) == 0) {
+          (void)chmod(kX11SocketDir, 01777);
+        }
+      } else if ((info.st_mode & S_ISVTX) == 0 || (info.st_mode & 0777) != 0777) {
+        if (chmod(kX11SocketDir, 01777) != 0) {
+          kLog.warn("could not set the sticky bit on {}: {}", kX11SocketDir, std::strerror(errno));
+        }
+      }
+    }
     m_wlr = wlr_xwayland_create(server.display(), server.compositor(), /*lazy=*/true);
     if (m_wlr == nullptr) {
       kLog.error("failed to create the Xwayland server");
