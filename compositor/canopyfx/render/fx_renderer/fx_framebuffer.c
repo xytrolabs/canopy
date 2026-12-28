@@ -1,5 +1,6 @@
 #include "render/egl.h"
 #include "render/fx_renderer/fx_renderer.h"
+#include "render/pixel_format.h"
 
 #include <drm_fourcc.h>
 #include <stdlib.h>
@@ -24,8 +25,39 @@ static bool framebuffer_uses_texture(const struct fx_framebuffer* buffer) {
   return buffer->owned && buffer->drm_format != DRM_FORMAT_XRGB2101010 && buffer->drm_format != DRM_FORMAT_XBGR2101010;
 }
 
+// A shared-memory target has no EGLImage to import: the render target is a plain
+// GL texture, and the pass reads it back into the buffer's own memory at submit.
+static bool ensure_shm_texture(struct fx_framebuffer* buffer) {
+  if (buffer->tex != 0) {
+    return true;
+  }
+  const struct fx_pixel_format* fmt = get_fx_format_from_drm(buffer->drm_format);
+  if (fmt == NULL) {
+    wlr_log(WLR_ERROR, "Unsupported shared-memory render format 0x%" PRIX32, buffer->drm_format);
+    return false;
+  }
+  glGenTextures(1, &buffer->tex);
+  if (buffer->tex == 0) {
+    return false;
+  }
+  glBindTexture(GL_TEXTURE_2D, buffer->tex);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexImage2D(
+      GL_TEXTURE_2D, 0, fx_resolve_internal_format(buffer->renderer, fmt), buffer->buffer->width,
+      buffer->buffer->height, 0, fmt->gl_format, fx_resolve_gl_type(buffer->renderer, fmt->gl_type), NULL
+  );
+  glBindTexture(GL_TEXTURE_2D, 0);
+  return true;
+}
+
 GLuint fx_framebuffer_get_texture(struct fx_framebuffer* buffer) {
   struct fx_renderer* renderer = buffer->renderer;
+  if (buffer->shm_target) {
+    return ensure_shm_texture(buffer) ? buffer->tex : 0;
+  }
   if (!renderer->procs.glEGLImageTargetTexture2DOES) {
     return 0;
   }
@@ -65,6 +97,25 @@ GLuint fx_framebuffer_get_fbo(struct fx_framebuffer* buffer) {
   }
 
   push_fx_debug(buffer->renderer);
+
+  if (buffer->shm_target) {
+    if (!ensure_shm_texture(buffer)) {
+      pop_fx_debug(buffer->renderer);
+      return 0;
+    }
+    glGenFramebuffers(1, &buffer->fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, buffer->fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, buffer->tex, 0);
+    GLenum fb_status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    if (fb_status != GL_FRAMEBUFFER_COMPLETE) {
+      wlr_log(WLR_ERROR, "Failed to create FBO for a shared-memory target");
+      glDeleteFramebuffers(1, &buffer->fbo);
+      buffer->fbo = 0;
+    }
+    pop_fx_debug(buffer->renderer);
+    return buffer->fbo;
+  }
 
   const bool texture_attachment = framebuffer_uses_texture(buffer);
   if (texture_attachment) {
@@ -161,9 +212,10 @@ void fx_framebuffer_get_or_create_custom(
     *fx_framebuffer = NULL;
   }
 
-  // Get the best supported DRM format (DMABUF if supported)
+  // Get the best supported DRM format for the allocator we are allocating from:
+  // a shared-memory allocator only accepts shared-memory formats.
   const struct wlr_drm_format_set* texture_formats =
-      wlr_renderer_get_texture_formats(&renderer->wlr_renderer, renderer->wlr_renderer.render_buffer_caps);
+      wlr_renderer_get_texture_formats(&renderer->wlr_renderer, allocator->buffer_caps);
   const struct wlr_drm_format_set* formats =
       format == DRM_FORMAT_ABGR16161616F ? wlr_egl_get_dmabuf_render_formats(renderer->egl) : texture_formats;
   const struct wlr_drm_format* drm_format = wlr_drm_format_set_get(formats, format);
@@ -228,14 +280,19 @@ struct fx_framebuffer* fx_framebuffer_get_or_create(struct fx_renderer* renderer
   buffer->renderer = renderer;
 
   struct wlr_dmabuf_attributes dmabuf = {0};
-  if (!wlr_buffer_get_dmabuf(wlr_buffer, &dmabuf)) {
-    goto error_buffer;
-  }
-  buffer->drm_format = dmabuf.format;
-
-  buffer->image = wlr_egl_create_image_from_dmabuf(renderer->egl, &dmabuf, &buffer->external_only);
-  if (buffer->image == EGL_NO_IMAGE_KHR) {
-    goto error_buffer;
+  if (wlr_buffer_get_dmabuf(wlr_buffer, &dmabuf)) {
+    buffer->drm_format = dmabuf.format;
+    buffer->image = wlr_egl_create_image_from_dmabuf(renderer->egl, &dmabuf, &buffer->external_only);
+    if (buffer->image == EGL_NO_IMAGE_KHR) {
+      goto error_buffer;
+    }
+  } else {
+    struct wlr_shm_attributes shm = {0};
+    if (!wlr_buffer_get_shm(wlr_buffer, &shm)) {
+      goto error_buffer;
+    }
+    buffer->drm_format = shm.format;
+    buffer->shm_target = true;
   }
 
   wlr_addon_init(&buffer->addon, &wlr_buffer->addons, renderer, &buffer_addon_impl);
@@ -253,6 +310,55 @@ error_buffer:
 
 void fx_framebuffer_bind(struct fx_framebuffer* fx_buffer) {
   glBindFramebuffer(GL_FRAMEBUFFER, fx_framebuffer_get_fbo(fx_buffer));
+}
+
+bool fx_framebuffer_readback_shm(struct fx_framebuffer* buffer) {
+  if (!buffer->shm_target) {
+    return true;
+  }
+  if (buffer->fbo == 0) {
+    return false;
+  }
+  const struct fx_pixel_format* fmt = get_fx_format_from_drm(buffer->drm_format);
+  if (fmt == NULL) {
+    wlr_log(WLR_ERROR, "Cannot read back shared-memory target: unsupported format 0x%" PRIX32, buffer->drm_format);
+    return false;
+  }
+  const struct wlr_pixel_format_info* drm_fmt = drm_get_pixel_format_info(buffer->drm_format);
+  if (drm_fmt == NULL || pixel_format_info_pixels_per_block(drm_fmt) != 1) {
+    wlr_log(WLR_ERROR, "Cannot read back shared-memory target: block formats are not supported");
+    return false;
+  }
+
+  void* data = NULL;
+  uint32_t format = 0;
+  size_t stride = 0;
+  if (!wlr_buffer_begin_data_ptr_access(buffer->buffer, WLR_BUFFER_DATA_PTR_ACCESS_WRITE, &data, &format, &stride)) {
+    wlr_log(WLR_ERROR, "Cannot map shared-memory target for readback");
+    return false;
+  }
+
+  const GLenum gl_type = fx_resolve_gl_type(buffer->renderer, fmt->gl_type);
+  const int width = buffer->buffer->width;
+  const int height = buffer->buffer->height;
+  const uint32_t min_stride = pixel_format_info_min_stride(drm_fmt, width);
+
+  glBindFramebuffer(GL_FRAMEBUFFER, buffer->fbo);
+  glFinish();
+  glGetError(); // Clear the error flag
+  glPixelStorei(GL_PACK_ALIGNMENT, 1);
+  if (stride == min_stride) {
+    glReadPixels(0, 0, width, height, fmt->gl_format, gl_type, data);
+  } else {
+    // GLES2 has no GL_PACK_ROW_LENGTH, so a padded stride is read row by row.
+    for (int y = 0; y < height; ++y) {
+      glReadPixels(0, y, width, 1, fmt->gl_format, gl_type, (char*)data + (size_t)y * stride);
+    }
+  }
+  const bool ok = glGetError() == GL_NO_ERROR;
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  wlr_buffer_end_data_ptr_access(buffer->buffer);
+  return ok;
 }
 
 void fx_framebuffer_release_effect_capture(struct fx_framebuffer* fx_buffer) {
@@ -317,7 +423,11 @@ void fx_framebuffer_destroy(struct fx_framebuffer* fx_buffer) {
   glDeleteRenderbuffers(1, &fx_buffer->sb);
   fx_buffer->sb = -1;
 
-  wlr_egl_destroy_image(fx_buffer->renderer->egl, fx_buffer->image);
+  // A shared-memory target never had an EGLImage to destroy.
+  if (fx_buffer->image != EGL_NO_IMAGE_KHR) {
+    wlr_egl_destroy_image(fx_buffer->renderer->egl, fx_buffer->image);
+    fx_buffer->image = EGL_NO_IMAGE_KHR;
+  }
 
   wlr_egl_restore_context(&prev_ctx);
 

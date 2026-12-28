@@ -60,16 +60,28 @@ fx_get_texture_formats(struct wlr_renderer* wlr_renderer, uint32_t buffer_caps) 
   struct fx_renderer* renderer = fx_get_renderer(wlr_renderer);
   if (buffer_caps & WLR_BUFFER_CAP_DMABUF) {
     return wlr_egl_get_dmabuf_texture_formats(renderer->egl);
-  } else if (buffer_caps & WLR_BUFFER_CAP_DATA_PTR) {
+  } else if (buffer_caps & (WLR_BUFFER_CAP_DATA_PTR | WLR_BUFFER_CAP_SHM)) {
     return &renderer->shm_texture_formats;
   } else {
     return NULL;
   }
 }
 
+static int fx_get_drm_fd(struct wlr_renderer* wlr_renderer);
+
 static const struct wlr_drm_format_set* fx_get_render_formats(struct wlr_renderer* wlr_renderer) {
   struct fx_renderer* renderer = fx_get_renderer(wlr_renderer);
-  return wlr_egl_get_dmabuf_render_formats(renderer->egl);
+  if (fx_get_drm_fd(wlr_renderer) < 0) {
+    // No DRM device: shared memory is the only render target this renderer can
+    // offer. Without it the output swapchain has no format to pick and the
+    // compositor aborts in create_swapchain.
+    return &renderer->shm_texture_formats;
+  }
+  const struct wlr_drm_format_set* dmabuf = wlr_egl_get_dmabuf_render_formats(renderer->egl);
+  if (dmabuf != NULL && dmabuf->len > 0) {
+    return dmabuf;
+  }
+  return &renderer->shm_texture_formats;
 }
 
 static int fx_get_drm_fd(struct wlr_renderer* wlr_renderer) {
@@ -592,7 +604,9 @@ struct wlr_renderer* fx_renderer_create_egl(struct wlr_egl* egl) {
   if (renderer == NULL) {
     return NULL;
   }
-  wlr_renderer_init(&renderer->wlr_renderer, &renderer_impl, WLR_BUFFER_CAP_DMABUF);
+  wlr_renderer_init(
+      &renderer->wlr_renderer, &renderer_impl, WLR_BUFFER_CAP_DMABUF | WLR_BUFFER_CAP_SHM | WLR_BUFFER_CAP_DATA_PTR
+  );
   renderer->wlr_renderer.color_encodings = 0;
   renderer->wlr_renderer.features.input_color_transform = true;
   renderer->wlr_renderer.features.output_color_transform = false;

@@ -505,6 +505,11 @@ static bool render_pass_submit(struct wlr_render_pass* wlr_pass) {
   }
 
   ok = !pass->capture_blocked;
+  if (ok && pass->output_buffer != NULL) {
+    // A shared-memory target has no EGLImage to present: the pixels live in the
+    // GL texture until they are read back into the buffer's own memory.
+    ok = fx_framebuffer_readback_shm(pass->output_buffer);
+  }
 
 out:
   animation_history_commit_updates(pass, ok);

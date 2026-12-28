@@ -1,5 +1,18 @@
 [
   {
+    "version": "2026.12.46",
+    "codename": "Helium",
+    "summary": "Mahogany can now render into shared memory, so a headless session on a machine with no DRM device and no udmabuf starts instead of aborting in create_swapchain. The fx renderer advertises shared-memory render targets, renders into a plain GL texture, and reads the result back into the buffer's own memory.",
+    "counts": {
+      "fixes": 1
+    },
+    "highlights": [
+      "The shm allocator fallback from 2026.12.45 got past allocator creation, then the compositor aborted with \"renderer and allocator buffer capabilities don't match\" and an assertion in create_swapchain. The fx renderer only advertised DMA-BUF render targets, so a shared-memory allocator had no format to offer it. It now advertises shared-memory render targets too, and offers its shared-memory formats as render formats when there is no DRM device.",
+      "A shared-memory buffer has no EGLImage to import, so the fx framebuffer now renders into a plain GL texture for those targets and reads the pixels back into the buffer's own memory when the pass submits. DMA-BUF targets are unchanged.",
+      "Offscreen effect buffers now pick their format from the allocator they are allocating from rather than from the renderer's own capabilities, so a shared-memory allocator is never asked for a DMA-BUF format."
+    ]
+  },
+  {
     "version": "2026.12.45",
     "codename": "Helium",
     "summary": "Mahogany now starts on a machine with no /dev/udmabuf: when the aligned software allocator cannot be created, the compositor falls back to wlroots' shm allocator instead of failing with \"failed to create wlr_allocator\". That is what a container, a sandbox or a kernel without udmabuf looks like, and it is the last thing that stopped a headless Canopy session there.",

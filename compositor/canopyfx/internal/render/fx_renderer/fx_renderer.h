@@ -84,6 +84,10 @@ struct fx_framebuffer {
   GLuint fbo;
   GLuint tex;
   GLuint sb; // Stencil
+  // The buffer is shared memory, not a DMA-BUF: there is no EGLImage to import,
+  // so the framebuffer is a plain GL texture and the result is read back into
+  // the buffer's own memory after the pass.
+  bool shm_target;
 
   struct wlr_addon addon;
 };
@@ -100,6 +104,13 @@ void fx_framebuffer_get_or_create_custom(
 struct fx_framebuffer* fx_framebuffer_get_or_create(struct fx_renderer* renderer, struct wlr_buffer* wlr_buffer);
 
 void fx_framebuffer_bind(struct fx_framebuffer* buffer);
+
+/**
+ * Copies a shared-memory target's rendered pixels back into the buffer's own
+ * memory. A no-op for a DMA-BUF target. Must be called with the renderer's GL
+ * context current, after the pass has finished drawing.
+ */
+bool fx_framebuffer_readback_shm(struct fx_framebuffer* buffer);
 
 /**
  * Destroy the fx_framebuffer.
