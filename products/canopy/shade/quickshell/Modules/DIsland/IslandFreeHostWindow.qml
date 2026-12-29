@@ -153,7 +153,7 @@ PanelWindow {
 
     color: "transparent"
     exclusiveZone: -1
-    WlrLayershell.namespace: "canopy:dankisland"
+    WlrLayershell.namespace: "canopy:island"
     WlrLayershell.layer: LayerShell.fromEnv("CANOPY_DANKISLAND_LAYER", body.usesOverlayLayer ? WlrLayer.Overlay : WlrLayer.Top)
     WlrLayershell.keyboardFocus: islandChrome.keyboardFocusPolicy
     BackgroundEffect.blurRegion: root.blurWanted && BlurService.enabled && BlurService.available && body.surfaceOpacity > 0 && body.surfaceOpacity < 1 ? surfaceBlurRegion : null
@@ -248,7 +248,7 @@ PanelWindow {
         visible: body.islandController.outsideClickCollapses && !body.inputSuspended
         color: "transparent"
         exclusiveZone: -1
-        WlrLayershell.namespace: "canopy:dankisland-dismiss"
+        WlrLayershell.namespace: "canopy:island-dismiss"
         WlrLayershell.layer: root.WlrLayershell.layer
         anchors {
             top: true

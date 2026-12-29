@@ -78,6 +78,12 @@ namespace mahogany {
     // 0755, so Xwayland never starts there. Make sure it is 1777 first: that is
     // the mode every X server expects, and it is what lets any user own a socket
     // in it without being able to remove someone else's.
+    //
+    // A non-root session cannot repair a directory owned by root, so when the
+    // chmod fails say what to run instead of leaving wlroots' "No display
+    // available in the first 33" as the only clue. The tmpfiles.d entry shipped
+    // in packaging/tmpfiles.d/canopy-x11.conf is the permanent fix; this is the
+    // one-line repair for a machine that predates it.
     {
       constexpr const char* kX11SocketDir = "/tmp/.X11-unix";
       struct stat info {};
@@ -87,7 +93,11 @@ namespace mahogany {
         }
       } else if ((info.st_mode & S_ISVTX) == 0 || (info.st_mode & 0777) != 0777) {
         if (chmod(kX11SocketDir, 01777) != 0) {
-          kLog.warn("could not set the sticky bit on {}: {}", kX11SocketDir, std::strerror(errno));
+          kLog.warn(
+              "{} is mode {:o} and cannot be repaired by this user ({}); Xwayland needs it 1777. "
+              "Run: sudo chmod 1777 {}",
+              kX11SocketDir, static_cast<unsigned>(info.st_mode & 07777), std::strerror(errno), kX11SocketDir
+          );
         }
       }
     }

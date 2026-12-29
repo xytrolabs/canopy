@@ -52,10 +52,30 @@ die() { printf 'build-shade: %s\n' "$*" >&2; exit 1; }
 say ">> staging $PRODUCT_LABEL $VERSION (Shade)"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/share/canopy/shade" \
-         "$STAGE/share/wayland-sessions" "$STAGE/share/doc/canopy"
+         "$STAGE/share/wayland-sessions" "$STAGE/share/doc/canopy" \
+         "$STAGE/share/tmpfiles.d"
+
+# Xwayland's socket directory. wlroots creates /tmp/.X11-unix without the sticky
+# bit and then refuses to use it, and a non-root session cannot chmod a directory
+# root owns. The tmpfiles entry is the one place the mode can be set before any
+# session runs; the compositor also repairs it when it can.
+install -m644 "$PROJECT_DIR/packaging/tmpfiles.d/canopy-x11.conf" \
+    "$STAGE/share/tmpfiles.d/canopy-x11.conf"
 
 install -m755 "$COMPOSITOR" "${STAGE}/bin/canopywc"
 install -m755 "$SHADE/canopy-shade" "$STAGE/bin/canopy-shade"
+
+# canopy-stream — the GameStream server. A Wayland client and a network server in
+# one process: it creates a virtual output at the client's mode, captures it
+# through ext-image-copy-capture, and injects input through the compositor's
+# virtual devices. Built from the same tree as the shell, so it is the same
+# release and the same protocol support.
+STREAM="${CANOPY_STREAM_BIN:-$PROJECT_DIR/build-release/canopy-stream}"
+if [ -x "$STREAM" ]; then
+    install -m755 "$STREAM" "$STAGE/bin/canopy-stream"
+else
+    say "   canopy-stream not built ($STREAM); the payload will not carry it"
+fi
 
 # The session entry must start a session, not just a shell. `canopy-shade` draws
 # the desktop but owns no compositor: a display manager that ran it directly gave
@@ -136,7 +156,7 @@ install -m755 "$PROJECT_DIR/scripts/ensure-includes.py" "$STAGE/share/canopy/ens
 # The payload bundles Qt6 (LGPL-3.0) and the Quickshell engine (LGPL-3.0/GPL-3.0), and
 # those licences require their text to travel with the binaries. It is also the only
 # place a user can read what they actually installed, since a .run carries no package
-# metadata. Apache-2.0 (ours), MIT (the parts we descend from) and the GPL/LGPL texts
+# metadata. XPL-1.0 (ours), MIT (the parts we descend from) and the GPL/LGPL texts
 # all land in share/canopy/licenses/.
 mkdir -p "$STAGE/share/canopy/licenses"
 for f in LICENSE NOTICE THIRD-PARTY.md LICENSE-MIT; do
@@ -518,7 +538,7 @@ cp -a "$work" "$root"
 # bare name, so the payload's own build has to be first on PATH. A symlink is safe
 # because Qt resolves qt.conf and $ORIGIN through proc/self/exe, which follows the
 # link to the real bin/ inside the payload.
-for exe in canopywc canopy-shade canopy-runtime canopy-session canopy-ipc canopy-autostart qs; do
+for exe in canopywc canopy-shade canopy-runtime canopy-session canopy-ipc canopy-autostart canopy-stream qs; do
     [ -x "$root/bin/$exe" ] || continue
     ln -sfn "$root/bin/$exe" "$bindir/$exe"
 done
@@ -553,7 +573,7 @@ if [ "$(id -u)" -eq 0 ]; then
         [ -n "$_home" ] || _home="$(awk -F: -v u="$_user" '$1 == u { print $6 }' /etc/passwd 2>/dev/null)"
         _ubindir="$_home/.local/bin"
         if [ -n "$_home" ] && [ -d "$_ubindir" ]; then
-            for exe in canopywc canopy-shade canopy-runtime canopy-session canopy-ipc canopy-autostart canopy-screenshot canopy-update qs quickshell canopy-shade-session; do
+            for exe in canopywc canopy-shade canopy-runtime canopy-session canopy-ipc canopy-autostart canopy-screenshot canopy-update canopy-stream qs quickshell canopy-shade-session; do
                 _link="$_ubindir/$exe"
                 [ -L "$_link" ] || continue
                 case "$(readlink "$_link" 2>/dev/null)" in
@@ -604,6 +624,33 @@ if [ -f "$root/share/xdg-desktop-portal/canopy-portals.conf" ]; then
         install -m644 "$root/share/xdg-desktop-portal/canopy-portals.conf" "$_pdir/xdg-desktop-portal/canopy-portals.conf"
     fi
     say "   portal configuration: screenshot and screencast go to the wlr backend"
+fi
+
+# Xwayland's socket directory, created 1777 before any session runs. A container
+# image or an earlier session that left /tmp/.X11-unix 0755 makes Xwayland fail
+# with "No display available in the first 33", and a non-root session cannot
+# repair a root-owned directory. systemd-tmpfiles is the portable way to set it;
+# the compositor also tries, and says what to run when it cannot.
+if [ -f "$root/share/tmpfiles.d/canopy-x11.conf" ]; then
+    if [ "$(id -u)" -eq 0 ]; then
+        mkdir -p /usr/lib/tmpfiles.d
+        install -m644 "$root/share/tmpfiles.d/canopy-x11.conf" /usr/lib/tmpfiles.d/canopy-x11.conf
+        if command -v systemd-tmpfiles >/dev/null 2>&1; then
+            systemd-tmpfiles --create /usr/lib/tmpfiles.d/canopy-x11.conf >/dev/null 2>&1 || true
+        fi
+        say "   X11 socket directory: /tmp/.X11-unix 1777 (tmpfiles.d)"
+    else
+        # A user install cannot write /usr/lib/tmpfiles.d, and the directory is
+        # shared by every user on the machine. Repair it when this user owns it,
+        # and otherwise say the one command that does.
+        if [ -d /tmp/.X11-unix ] && [ ! -k /tmp/.X11-unix ] && [ -O /tmp/.X11-unix ]; then
+            chmod 1777 /tmp/.X11-unix 2>/dev/null || true
+        fi
+        if [ -d /tmp/.X11-unix ] && [ ! -k /tmp/.X11-unix ]; then
+            say "   X11 socket directory: /tmp/.X11-unix is not 1777; Xwayland needs it."
+            say "     sudo chmod 1777 /tmp/.X11-unix"
+        fi
+    fi
 fi
 
 # Keybind defaults. canopywc reads ~/.config/canopywc/config.toml, and an

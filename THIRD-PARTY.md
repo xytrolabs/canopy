@@ -1,6 +1,6 @@
 # Third-party licences
 
-Canopy's own source is Apache-2.0 (`LICENSE`, `NOTICE`). Everything below is
+Canopy's own source is XPL-1.0 (`LICENSE`, `NOTICE`). Everything below is
 someone else's work, shipped with Canopy under its own licence. The texts are in
 the repository next to each component and, for the prebuilt payload, in
 `share/canopy/licenses/`.
@@ -18,18 +18,24 @@ the repository next to each component and, for the prebuilt payload, in
 | JetBrains Mono, Inter | UI fonts in the shell tree | OFL-1.1 | `OFL-1.1.txt` |
 | Wayland protocol XML | `protocols/` | MIT | upstream headers |
 
-## Why Apache-2.0 and GPL-3.0 in the same product
+## Why XPL-1.0 and GPL-3.0 in the same product
 
-Apache-2.0 is compatible with GPL-3.0 in one direction: an Apache-2.0 work may be
-combined into a GPL-3.0 work, and the result is distributed under GPL-3.0. Canopy
-bundles Quickshell (LGPL-3.0 / GPL-3.0) and Qt 6 (LGPL-3.0), so:
+Canopy's own source is under the Xytro Public License 1.0. XPL-1.0 is not a
+copyleft licence: it grants use, modification and private distribution freely,
+requires attribution and the source of modifications on public distribution, and
+reserves commercial use of the Software *as a standalone product* to the
+Licensor. It does not, and cannot, relicense anything Canopy did not write.
 
-* **the source files we wrote** are offered under Apache-2.0, with the patent grant
-  and the attribution NOTICE that licence requires;
-* **a release as a whole** — the payload somebody downloads — is a combined work
-  that also carries GPL-3.0 and LGPL-3.0 parts, and is distributed under those
-  licences for those parts;
-* nothing in the Apache-2.0 grant adds a restriction to the GPL code, so no one
+Canopy bundles Quickshell (LGPL-3.0 / GPL-3.0) and Qt 6 (LGPL-3.0). Those are
+separate works aggregated with Canopy, and they stay under their own licences:
+
+* **the source files we wrote** are offered under XPL-1.0, with the attribution
+  NOTICE that licence requires;
+* **the bundled components** — Quickshell, Qt, wlroots, the MIT parts — remain
+  under their original licences, and their copyright notices are retained;
+* **a release as a whole** is an aggregate: the payload somebody downloads
+  contains XPL-1.0 code and GPL-3.0/LGPL-3.0 components side by side, each under
+  its own terms. Nothing in XPL-1.0 adds a restriction to the GPL code, so no one
   loses the rights GPL-3.0 gives them over it.
 
 What this rules out is the opposite direction: a proprietary or

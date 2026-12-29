@@ -7,13 +7,15 @@ listed below with the licence each part is under. The full texts ship beside
 this file in the payload (share/canopy/licenses) and in the repository.
 
 Canopy's own source - the compositor's Canopy changes, the shell tree, the
-runtime core, the session scripts and the build tooling - is under the Apache
-License, Version 2.0 (LICENSE).
+runtime core, the session scripts and the build tooling - is licensed under the
+Xytro Public License, Version 1.0 (XPL 1.0). See LICENSE, or
+https://xytro.site/licenses/xpl-1.0 for the canonical text.
 
 Parts inherited from the projects Canopy descends from stay under their original
-licences, and their copyright notices are retained. That is not a formality: a
-combined work carrying GPL-3.0 components is distributed under GPL-3.0, and
-Apache-2.0 is one-way compatible with it. Nothing here removes anyone's rights.
+licences, and their copyright notices are retained. Those components are
+separate works aggregated with Canopy, not relicensed by it: Quickshell and Qt
+remain under LGPL-3.0 / GPL-3.0, and the MIT parts remain under MIT. Nothing
+here removes anyone's rights over them.
 
   Umbriel / Noctalia    compositor canopywc                  MIT
   DuX shell core        runtime (vendored Go core)           MIT

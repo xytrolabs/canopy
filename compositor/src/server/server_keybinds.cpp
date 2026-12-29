@@ -21,24 +21,6 @@
 
 namespace mahogany {
   namespace {
-    uint32_t modifierMaskForKeysym(uint32_t keysym) {
-      switch (keysym) {
-      case XKB_KEY_Shift_L:
-      case XKB_KEY_Shift_R:
-        return WLR_MODIFIER_SHIFT;
-      case XKB_KEY_Control_L:
-      case XKB_KEY_Control_R:
-        return WLR_MODIFIER_CTRL;
-      case XKB_KEY_Alt_L:
-      case XKB_KEY_Alt_R:
-        return WLR_MODIFIER_ALT;
-      case XKB_KEY_Super_L:
-      case XKB_KEY_Super_R:
-        return WLR_MODIFIER_LOGO;
-      default:
-        return 0;
-      }
-    }
   } // namespace
 
   bool Server::handleVtSwitch(uint32_t keysym, uint32_t modifiers) {
@@ -332,6 +314,9 @@ namespace mahogany {
       // through shortcut matching. Their last mask can also outlive the grab,
       // so folding it back in can turn a later plain key into a stale chord.
       modifiers |= wlr_keyboard_get_modifiers(keyboard->wlr());
+      // A sticky-keys latch is a modifier the user asked to keep held for the
+      // next key, so a bind matches against it exactly as if the key were down.
+      modifiers |= keyboard->stickyLatched();
     }
     return modifiers;
   }

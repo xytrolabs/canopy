@@ -5,7 +5,33 @@
 #include <cstdint>
 #include <optional>
 
+extern "C" {
+#include <wlr/types/wlr_keyboard.h>
+}
+
 namespace mahogany {
+  // The modifier a keysym represents, or zero for a key that is not a modifier.
+  // Shared by the modifier-tap matcher and the sticky-keys latch so both read
+  // the same table.
+  inline uint32_t modifierMaskForKeysym(uint32_t keysym) {
+    switch (keysym) {
+    case XKB_KEY_Shift_L:
+    case XKB_KEY_Shift_R:
+      return WLR_MODIFIER_SHIFT;
+    case XKB_KEY_Control_L:
+    case XKB_KEY_Control_R:
+      return WLR_MODIFIER_CTRL;
+    case XKB_KEY_Alt_L:
+    case XKB_KEY_Alt_R:
+      return WLR_MODIFIER_ALT;
+    case XKB_KEY_Super_L:
+    case XKB_KEY_Super_R:
+      return WLR_MODIFIER_LOGO;
+    default:
+      return 0;
+    }
+  }
+
   // wlroots emits a key event before applying that key to its modifier state.
   // Include the modifier represented by the current press when matching.
   bool modifierTapPressMatches(uint32_t modifiers, uint32_t pressedModifier, uint32_t expected);

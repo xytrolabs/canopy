@@ -409,6 +409,8 @@ foreach _p : [
     'protocols/wlr-screencopy-unstable-v1.xml'],
   ['wlr-output-management-unstable-v1',
     'protocols/wlr-output-management-unstable-v1.xml'],
+  ['wlr-virtual-pointer-unstable-v1',
+    'protocols/wlr-virtual-pointer-unstable-v1.xml'],
 ]
   _name = _p[0]
   _xml  = _p[1]
@@ -1192,6 +1194,23 @@ canopy_exe = executable('canopy',
   # Release payloads bundle their libraries in ../lib next to the binary. A
   # relative rpath lets the same executable work both installed system-wide
   # (where the loader finds the system copies normally) and from a payload.
+  install_rpath: '$ORIGIN/../lib',
+  build_rpath: '$ORIGIN/../lib',
+  install: true,
+)
+
+# canopy-stream — the GameStream server. A Wayland client and a network server in
+# one process, next to canopy-runtime in the payload. It is not part of canopywc:
+# a network server must not be able to take the compositor down, and the
+# compositor must not grow a dependency on an encoder.
+#
+# The session skeleton is here (virtual output + capture + virtual input); the
+# protocol layer is built on top of it. See docs/STREAMING.md.
+canopy_stream_exe = executable('canopy-stream',
+  sources: files('products/canopy/stream/main.cpp') + _protocol_headers + _protocol_sources,
+  dependencies: [wayland_client_dep, xkbcommon_dep],
+  include_directories: include_directories('.'),
+  cpp_args: ['-Wall', '-Wextra', '-Wno-missing-field-initializers'],
   install_rpath: '$ORIGIN/../lib',
   build_rpath: '$ORIGIN/../lib',
   install: true,

@@ -357,6 +357,13 @@ namespace mahogany {
           real("follows_mouse_max_scroll", 0.0, kMaxFollowsMouseScroll, &In::Focus::followsMouseMaxScroll),
           boolean("hover_raises", &In::Focus::hoverRaises),
       };
+      static const Fields<In::Accessibility> accessibility{
+          boolean("sticky_keys", &In::Accessibility::stickyKeys),
+          boolean("bounce_keys", &In::Accessibility::bounceKeys),
+          integer("bounce_keys_delay_ms", 0, 5000, &In::Accessibility::bounceKeysDelayMs),
+          boolean("slow_keys", &In::Accessibility::slowKeys),
+          integer("slow_keys_delay_ms", 0, 5000, &In::Accessibility::slowKeysDelayMs),
+      };
       static const Fields<In::Device> device{
           custom<In::Device>(
               "name", registry::KeyDescription("string"),
@@ -422,6 +429,7 @@ namespace mahogany {
           table("cursor", &In::cursor, cursor),
           table("drag_edge_scroll", &In::dragEdgeScroll, dragEdgeScroll),
           table("focus", &In::focus, focus),
+          table("accessibility", &In::accessibility, accessibility),
           registry::rules("device", &In::devices, device, registry::Shape::Error, acceptDevice),
       };
       return fields;

@@ -785,6 +785,21 @@ if [ "$COMPOSITOR" = "canopywc" ] || [ "$COMPOSITOR" = "umbriel" ]; then
         printf 'canopy-session: added %s to autostart in %s\n' "$SHELL_BIN" "$WC_CONFIG"
     fi
     log_note "starting compositor=$COMPOSITOR_BIN nested=${NESTED:-no} backend=${WLR_BACKENDS:-auto} wayland=${WAYLAND_DISPLAY:-unset} display=${DISPLAY:-unset}"
+    # Xwayland needs /tmp/.X11-unix to be 1777. wlroots creates it without the
+    # sticky bit and then refuses to use it, and a non-root session cannot chmod a
+    # directory root owns - so repair it here when this user can, and say the one
+    # command that does when they cannot, instead of leaving wlroots' "No display
+    # available in the first 33" as the only clue.
+    if [ -d /tmp/.X11-unix ] && [ ! -k /tmp/.X11-unix ]; then
+        if [ -O /tmp/.X11-unix ]; then
+            chmod 1777 /tmp/.X11-unix 2>/dev/null || true
+        fi
+        if [ ! -k /tmp/.X11-unix ]; then
+            log_note "/tmp/.X11-unix is not 1777; Xwayland will fail. Run: sudo chmod 1777 /tmp/.X11-unix"
+            printf 'canopy-session: /tmp/.X11-unix is not 1777; Xwayland will fail.\n' >&2
+            printf '  run: sudo chmod 1777 /tmp/.X11-unix\n' >&2
+        fi
+    fi
     start_autostart
     exec "$COMPOSITOR_BIN"
 fi

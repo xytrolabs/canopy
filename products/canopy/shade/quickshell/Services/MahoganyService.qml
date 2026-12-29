@@ -306,6 +306,21 @@ QtObject {
             focus.push(["follows_mouse", s.focusFollowsMouse === 1 ? "true" : "false"]);
         pushTable(lines, "input.focus", focus);
 
+        // Accessibility filters. Every key is off by default, so an ordinary
+        // session writes nothing here and the compositor keeps its own defaults.
+        const accessibility = [];
+        if (s.accessibilityStickyKeys)
+            accessibility.push(["sticky_keys", "true"]);
+        if (s.accessibilityBounceKeys) {
+            accessibility.push(["bounce_keys", "true"]);
+            accessibility.push(["bounce_keys_delay_ms", String(s.accessibilityBounceKeysDelay)]);
+        }
+        if (s.accessibilitySlowKeys) {
+            accessibility.push(["slow_keys", "true"]);
+            accessibility.push(["slow_keys_delay_ms", String(s.accessibilitySlowKeysDelay)]);
+        }
+        pushTable(lines, "input.accessibility", accessibility);
+
         return lines.join("\n") + "\n";
     }
 
@@ -618,8 +633,11 @@ QtObject {
         return "\"" + String(value).replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\"";
     }
 
-    // A QML colour as the compositor's #RRGGBBAA. Qt's color.toString() drops the
-    // alpha, and the compositor's translucent surfaces need it.
+    // A QML colour as the compositor's #RRGGBBAA, quoted for TOML. Qt's
+    // color.toString() drops the alpha, and the compositor's translucent surfaces
+    // need it. The quotes are not optional: TOML has no bare hex literal, so an
+    // unquoted #1a1110ff is a parse error that fails the whole config load and
+    // takes the session down with it.
     function hex(color, alpha) {
         const c = (typeof color === "string") ? Qt.color(color) : color;
         const a = alpha === undefined ? c.a : alpha;
@@ -627,7 +645,7 @@ QtObject {
             const byte = Math.round(Math.max(0, Math.min(1, value)) * 255);
             return (byte < 16 ? "0" : "") + byte.toString(16);
         };
-        return "#" + channel(c.r) + channel(c.g) + channel(c.b) + channel(a);
+        return quote("#" + channel(c.r) + channel(c.g) + channel(c.b) + channel(a));
     }
 
     function number(value) {

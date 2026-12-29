@@ -425,7 +425,7 @@ Singleton {
             if (right <= left || bottom <= top)
                 continue;
             results.push({
-                "name": "canopy:dankisland-surface",
+                "name": "canopy:island-surface",
                 "type": "island",
                 "x": Math.round((screen.x ?? 0) + left),
                 "y": Math.round((screen.y ?? 0) + top),

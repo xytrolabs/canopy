@@ -1221,6 +1221,24 @@ namespace mahogany {
         bool operator==(const Focus&) const = default;
       } focus;
 
+      // Keyboard behaviours that make the desktop usable without holding a
+      // chord or with unsteady hands. All off by default, so an ordinary
+      // session takes none of these paths. They belong to the compositor
+      // because it is the only place every key passes through before a client
+      // sees it: a shell cannot filter a key it never receives.
+      struct Accessibility {
+        // A modifier pressed and released on its own stays active for the next
+        // key, so a chord can be typed one key at a time.
+        bool stickyKeys = false;
+        // Ignore a key that repeats inside this window, for hands that bounce.
+        bool bounceKeys = false;
+        int bounceKeysDelayMs = 300;
+        // Require a key to be held this long before it reaches the client.
+        bool slowKeys = false;
+        int slowKeysDelayMs = 300;
+        bool operator==(const Accessibility&) const = default;
+      } accessibility;
+
       struct Tablet {
         // false silences the tablet and its pads via libinput
         bool enabled = true;

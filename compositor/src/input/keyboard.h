@@ -4,6 +4,7 @@
 
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <unordered_set>
 #include <wayland-server-core.h>
 #include <xkbcommon/xkbcommon.h>
@@ -11,6 +12,7 @@
 struct wlr_input_device;
 struct wlr_input_method_keyboard_grab_v2;
 struct wlr_keyboard;
+struct wlr_keyboard_key_event;
 
 namespace mahogany {
 
@@ -42,6 +44,9 @@ namespace mahogany {
     // event reaches clients. A focus enter must exclude them: the client never
     // saw the press and will never see the release.
     const std::unordered_set<uint32_t>& consumedKeycodes() const { return m_consumedKeycodes; }
+    // Modifiers a sticky-keys tap is holding for the next key. Folded into the
+    // seat-wide mask so a chord typed one key at a time still matches a bind.
+    uint32_t stickyLatched() const { return m_stickyLatched; }
     // Forget consumed keys whose release will never arrive, for example after a
     // VT switch. Otherwise the stale entry swallows a later, unrelated release.
     void forgetConsumedKeycodes() { m_consumedKeycodes.clear(); }
@@ -65,6 +70,13 @@ namespace mahogany {
     void armRepeat(const Keybind& bind, uint32_t keycode);
     void cancelRepeat();
     static int onRepeatTimer(void* data);
+    // Accessibility filters. Returns true when the event was swallowed and must
+    // not reach a bind or a client.
+    bool accessibilityFilter(
+        wlr_keyboard_key_event* event, bool modifierOnly, const xkb_keysym_t* syms, int nsyms
+    );
+    void sendStickyModifiers();
+    static int onSlowKeyTimer(void* data);
 
     Server* m_server = nullptr;
     wlr_keyboard* m_keyboard = nullptr;
@@ -84,6 +96,23 @@ namespace mahogany {
     bool m_repeatArmed = false;
     // Keycodes whose press a keybind consumed, so the release is withheld from the focused client too.
     std::unordered_set<uint32_t> m_consumedKeycodes;
+
+    // Sticky keys: a modifier tapped on its own stays latched for the next key.
+    uint32_t m_stickyLatched = 0;
+    uint32_t m_stickyPending = 0;
+    uint32_t m_stickyPendingKeycode = 0;
+    bool m_stickyPendingValid = false;
+    bool m_stickyClearAfterKey = false;
+    // Bounce keys: the last accepted press of each keycode, and the keycodes
+    // whose release belongs to a swallowed bounce.
+    std::unordered_map<uint32_t, uint32_t> m_lastPressTime;
+    std::unordered_set<uint32_t> m_bouncedKeycodes;
+    // Slow keys: a press held back until it has been held for the delay.
+    wl_event_source* m_slowKeyTimer = nullptr;
+    uint32_t m_slowKeycode = 0;
+    uint32_t m_slowTimeMsec = 0;
+    bool m_slowPending = false;
+    bool m_slowReplay = false;
   };
 
 } // namespace mahogany

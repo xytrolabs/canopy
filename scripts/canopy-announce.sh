@@ -6,18 +6,23 @@
 #   sh scripts/canopy-announce.sh --dry-run       # print the payload, post nothing
 #
 # The webhook URL is a credential: anyone who has it can post to the channel. It is
-# therefore never kept in the repository. It comes from, in order:
+# therefore never kept in the repository, and never in the shell's config directory
+# either - `canopy backup create` archives all of ~/.config/canopy, so a secret kept
+# there travels into every backup the user takes. It lives in the state directory,
+# which is not backed up and not synced. It comes from, in order:
 #
 #   1. CANOPY_DISCORD_WEBHOOK
-#   2. $XDG_CONFIG_HOME/canopy/discord-webhook   (or ~/.config/canopy/discord-webhook)
+#   2. $XDG_STATE_HOME/canopy/discord-webhook   (or ~/.local/state/canopy/discord-webhook)
+#   3. $XDG_CONFIG_HOME/canopy/discord-webhook  (the old location, read only)
 #
 # That file is written 0600 and is covered by .gitignore. `--set-webhook <url>` stores
 # it there so the URL never has to be typed into a shell history or a commit.
 set -eu
 
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/canopy"
-SECRET_FILE="$CONFIG_DIR/discord-webhook"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/canopy"
+SECRET_FILE="$STATE_DIR/discord-webhook"
+LEGACY_SECRET_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/canopy/discord-webhook"
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'canopy-announce: %s\n' "$*" >&2; exit 1; }
@@ -30,10 +35,16 @@ while [ $# -gt 0 ]; do
         --dry-run|-n) DRY_RUN=1; shift ;;
         --set-webhook)
             [ -n "${2:-}" ] || die "--set-webhook needs a URL"
-            mkdir -p "$CONFIG_DIR"
+            mkdir -p "$STATE_DIR"
             umask 077
             printf '%s\n' "$2" > "$SECRET_FILE"
             chmod 600 "$SECRET_FILE"
+            # A copy left in the config directory by an older release would keep
+            # travelling into backups, so remove it once the new one is written.
+            if [ -f "$LEGACY_SECRET_FILE" ]; then
+                rm -f "$LEGACY_SECRET_FILE"
+                say "removed the old copy at $LEGACY_SECRET_FILE"
+            fi
             say "stored the webhook at $SECRET_FILE (0600)"
             exit 0 ;;
         *) die "unknown argument: $1" ;;
@@ -47,6 +58,12 @@ webhook() {
     fi
     if [ -f "$SECRET_FILE" ]; then
         tr -d ' \t\r\n' < "$SECRET_FILE"
+        return 0
+    fi
+    # The old location, read but never written: a machine that stored the webhook
+    # before it moved keeps working, and the next --set-webhook migrates it.
+    if [ -f "$LEGACY_SECRET_FILE" ]; then
+        tr -d ' \t\r\n' < "$LEGACY_SECRET_FILE"
         return 0
     fi
     return 1

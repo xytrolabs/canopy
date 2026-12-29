@@ -1301,7 +1301,7 @@ blur {
         // canopy:frame only in separate mode — connected-mode frame blur overlaps windows via popouts/arcs
         const excludeNamespaces = ["canopy:bar"];
         if (typeof SettingsData !== "undefined" && SettingsData.dankIslandEnabled)
-            excludeNamespaces.push("canopy:dankisland");
+            excludeNamespaces.push("canopy:island");
         if (frameEnabled && SettingsData.frameMode !== "connected")
             excludeNamespaces.push("canopy:frame");
 

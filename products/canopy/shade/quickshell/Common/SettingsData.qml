@@ -319,6 +319,11 @@ Singleton {
     property int keyboardRepeatDelay: Spec.SPEC.keyboardRepeatDelay.def
     property int keyboardRepeatRate: Spec.SPEC.keyboardRepeatRate.def
     property bool keyboardNumlock: Spec.SPEC.keyboardNumlock.def
+    property bool accessibilityStickyKeys: Spec.SPEC.accessibilityStickyKeys.def
+    property bool accessibilityBounceKeys: Spec.SPEC.accessibilityBounceKeys.def
+    property int accessibilityBounceKeysDelay: Spec.SPEC.accessibilityBounceKeysDelay.def
+    property bool accessibilitySlowKeys: Spec.SPEC.accessibilitySlowKeys.def
+    property int accessibilitySlowKeysDelay: Spec.SPEC.accessibilitySlowKeysDelay.def
 
     property int firstDayOfWeek: Spec.SPEC.firstDayOfWeek.def
     property bool showWeekNumber: Spec.SPEC.showWeekNumber.def

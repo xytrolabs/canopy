@@ -540,7 +540,7 @@ Singleton {
         // canopy:frame only in separate mode — connected-mode frame blur overlaps windows via popouts/arcs
         const xrayNamespaces = ["canopy:bar"];
         if (typeof SettingsData !== "undefined" && SettingsData.dankIslandEnabled)
-            xrayNamespaces.push("canopy:dankisland");
+            xrayNamespaces.push("canopy:island");
         if (frameEnabled && SettingsData.frameMode !== "connected")
             xrayNamespaces.push("canopy:frame");
 
@@ -578,7 +578,7 @@ ${sections.join("\n")}
 })
 
 -- Hand-written or migrated hyprland.lua often lacks this; tweened island lifts misplace the drag pointer.
-hl.layer_rule({ match = { namespace = "^canopy:dankisland$" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "^canopy:island$" }, no_anim = true })
 `;
 
         if (layoutXrayEnabled) {

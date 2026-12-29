@@ -77,7 +77,7 @@ PanelWindow {
     color: "transparent"
 
     WlrLayershell.layer: dBarLayer
-    WlrLayershell.namespace: isIsland ? "canopy:dankisland" : "canopy:bar"
+    WlrLayershell.namespace: isIsland ? "canopy:island" : "canopy:bar"
     WlrLayershell.keyboardFocus: islandChrome.keyboardFocusPolicy
 
     IslandHostChrome {

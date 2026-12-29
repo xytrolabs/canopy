@@ -71,6 +71,34 @@ Singleton {
     Component.onCompleted: {
         _recomputeGroups();
         Quickshell.execDetached(["mkdir", "-p", Paths.strip(Paths.cache), imageCacheDir]);
+        _pruneOrphanedImages();
+    }
+
+    // Every notification with an image writes a PNG into imageCacheDir, and the
+    // only thing that ever removed one was deleting its history entry. A
+    // notification that was never saved to history - history off, or an urgency
+    // the rules skip - left its file behind for good, so the directory grew with
+    // every notification the desktop ever showed. Sweep the files no history
+    // entry points at, once per start.
+    function _pruneOrphanedImages() {
+        if (!SettingsData.notificationHistoryEnabled)
+            return;
+        const keep = {};
+        for (const item of historyList) {
+            if (item.image && item.image.startsWith("file://"))
+                keep[item.image.replace("file://", "")] = true;
+        }
+        const script = 'for f in "' + imageCacheDir + '"/*.png; do [ -e "$f" ] || continue; echo "$f"; done';
+        Proc.runCommand("notification-image-sweep", ["sh", "-c", script], (output, exitCode) => {
+            if (exitCode !== 0)
+                return;
+            for (const line of output.split("\n")) {
+                const path = line.trim();
+                if (path === "" || keep[path])
+                    continue;
+                Quickshell.execDetached(["rm", "-f", path]);
+            }
+        });
     }
 
     FileView {

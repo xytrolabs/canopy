@@ -198,9 +198,10 @@ attribution and third-party acknowledgements are preserved — see
 [docs/UPSTREAM_FORK.md](docs/UPSTREAM_FORK.md) for the pinned commit and the
 upstream-sync procedure.
 
-Canopy's own source is licensed under the **Apache License 2.0** — see
-[LICENSE](LICENSE) and [NOTICE](NOTICE). The parts Canopy descends from stay under
+Canopy's own source is licensed under the **Xytro Public License 1.0 (XPL-1.0)** —
+see [LICENSE](LICENSE) and [NOTICE](NOTICE), or the canonical text at
+<https://xytro.site/licenses/xpl-1.0>. The parts Canopy descends from stay under
 their original licences, and the payload also carries GPL-3.0 and LGPL-3.0
-components (Quickshell and Qt), which is what the combined release is distributed
-under for those parts. [THIRD-PARTY.md](THIRD-PARTY.md) lists every component, its
-licence, and why Apache-2.0 and GPL-3.0 can sit in the same product.
+components (Quickshell and Qt), which remain under their own terms.
+[THIRD-PARTY.md](THIRD-PARTY.md) lists every component, its licence, and why
+XPL-1.0 and GPL-3.0 can sit in the same product.

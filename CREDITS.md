@@ -79,6 +79,7 @@ External tools Canopy integrates with at runtime when present:
 
 ## License
 
-Canopy is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+Canopy's own source is licensed under the Xytro Public License 1.0 (XPL-1.0).
+See [LICENSE](LICENSE) for the full text, or <https://xytro.site/licenses/xpl-1.0>.
 
 Each dependency listed above is governed by its own respective license. Please refer to their individual projects for licensing information.

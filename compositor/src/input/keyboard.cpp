@@ -7,6 +7,7 @@
 #include "input/input_capture.h"
 #include "input/keyboard_layout.h"
 #include "input/keyboard_state.h"
+#include "input/modifier_tap.h"
 #include "input/seat.h"
 #include "input/shortcut_keysym.h"
 #include "input/text_input.h"
@@ -329,6 +330,12 @@ namespace mahogany {
     const uint32_t rawSym = rawShortcutKeysym(keymap, keycode, layout);
     const bool modifierOnly = nsyms > 0 && syms[0] >= XKB_KEY_Shift_L && syms[0] <= XKB_KEY_Hyper_R;
 
+    // Accessibility filters run before any bind or client sees the key: they
+    // decide whether the event happens at all.
+    if (accessibilityFilter(event, modifierOnly, syms, nsyms)) {
+      return;
+    }
+
     bool handled = false;
     std::optional<Keybind> modifierTap;
     // An XF86 key can arrive from a dedicated hotkey device while its modifiers are held on the main keyboard. Match
@@ -516,12 +523,144 @@ namespace mahogany {
     if (modifierTap.has_value()) {
       m_server->executeAction(*modifierTap);
     }
+    // A sticky-keys latch covers exactly one key: drop it once that key has
+    // been forwarded, so the next key is unmodified again.
+    if (m_stickyClearAfterKey) {
+      m_stickyClearAfterKey = false;
+      m_stickyLatched = 0;
+      sendStickyModifiers();
+    }
+  }
+
+  bool Keyboard::accessibilityFilter(
+      wlr_keyboard_key_event* event, bool modifierOnly, const xkb_keysym_t* syms, int nsyms
+  ) {
+    const Config::Input::Accessibility& acc = config().input.accessibility;
+    const bool pressed = event->state == WL_KEYBOARD_KEY_STATE_PRESSED;
+
+    // Slow keys: a press is held back until it has been held for the delay, so
+    // a key brushed in passing never reaches a client.
+    if (acc.slowKeys && !m_slowReplay) {
+      if (pressed) {
+        if (m_slowPending) {
+          // A second key while one is pending: deliver the pending one now.
+          m_slowPending = false;
+          if (m_slowKeyTimer != nullptr) {
+            wl_event_source_timer_update(m_slowKeyTimer, 0);
+          }
+          wlr_keyboard_key_event replay{};
+          replay.time_msec = m_slowTimeMsec;
+          replay.keycode = m_slowKeycode;
+          replay.state = WL_KEYBOARD_KEY_STATE_PRESSED;
+          m_slowReplay = true;
+          handleKey(&replay);
+          m_slowReplay = false;
+        }
+        m_slowPending = true;
+        m_slowKeycode = event->keycode;
+        m_slowTimeMsec = event->time_msec;
+        if (m_slowKeyTimer == nullptr) {
+          wl_event_loop* loop = wl_display_get_event_loop(m_server->display());
+          m_slowKeyTimer = wl_event_loop_add_timer(loop, onSlowKeyTimer, this);
+        }
+        if (m_slowKeyTimer != nullptr) {
+          wl_event_source_timer_update(m_slowKeyTimer, std::max(1, acc.slowKeysDelayMs));
+        }
+        return true;
+      }
+      // Released before the delay elapsed: neither half reaches a client.
+      if (m_slowPending && event->keycode == m_slowKeycode) {
+        m_slowPending = false;
+        if (m_slowKeyTimer != nullptr) {
+          wl_event_source_timer_update(m_slowKeyTimer, 0);
+        }
+        return true;
+      }
+    }
+
+    // Bounce keys: a press that repeats inside the window is ignored, and its
+    // release is swallowed with it so the client never sees a lone release.
+    if (acc.bounceKeys) {
+      if (pressed) {
+        const auto it = m_lastPressTime.find(event->keycode);
+        if (it != m_lastPressTime.end() && event->time_msec >= it->second
+            && event->time_msec - it->second < static_cast<uint32_t>(std::max(0, acc.bounceKeysDelayMs))) {
+          m_bouncedKeycodes.insert(event->keycode);
+          return true;
+        }
+        m_lastPressTime[event->keycode] = event->time_msec;
+      } else if (m_bouncedKeycodes.erase(event->keycode) > 0) {
+        return true;
+      }
+    }
+
+    // Sticky keys: a modifier tapped on its own stays latched for the next key.
+    if (acc.stickyKeys) {
+      if (modifierOnly) {
+        uint32_t mask = 0;
+        for (int i = 0; i < nsyms; ++i) {
+          mask |= modifierMaskForKeysym(syms[i]);
+        }
+        if (pressed) {
+          m_stickyPending = mask;
+          m_stickyPendingKeycode = event->keycode;
+          m_stickyPendingValid = mask != 0;
+          return false;
+        }
+        if (m_stickyPendingValid && event->keycode == m_stickyPendingKeycode) {
+          m_stickyLatched |= m_stickyPending;
+          m_stickyPending = 0;
+          m_stickyPendingValid = false;
+          sendStickyModifiers();
+        }
+        return false;
+      }
+      // A non-modifier key cancels any pending modifier tap: the modifier was
+      // being held as part of a chord, not tapped on its own.
+      m_stickyPendingValid = false;
+      if (pressed && m_stickyLatched != 0) {
+        sendStickyModifiers();
+        m_stickyClearAfterKey = true;
+      }
+    }
+
+    return false;
+  }
+
+  void Keyboard::sendStickyModifiers() {
+    wlr_seat* seat = m_server->seat()->wlr();
+    if (wlr_seat_get_keyboard(seat) != m_keyboard) {
+      return;
+    }
+    wlr_keyboard_modifiers mods = m_keyboard->modifiers;
+    mods.depressed |= m_stickyLatched;
+    wlr_seat_keyboard_notify_modifiers(seat, &mods);
+  }
+
+  int Keyboard::onSlowKeyTimer(void* data) {
+    auto* self = static_cast<Keyboard*>(data);
+    if (!self->m_slowPending) {
+      return 0;
+    }
+    self->m_slowPending = false;
+    wlr_keyboard_key_event replay{};
+    replay.time_msec = self->m_slowTimeMsec;
+    replay.keycode = self->m_slowKeycode;
+    replay.state = WL_KEYBOARD_KEY_STATE_PRESSED;
+    self->m_slowReplay = true;
+    self->handleKey(&replay);
+    self->m_slowReplay = false;
+    return 0;
   }
 
   void Keyboard::handleDestroy() {
     if (m_repeatTimer != nullptr) {
       wl_event_source_remove(m_repeatTimer);
       m_repeatTimer = nullptr;
+    }
+    if (m_slowKeyTimer != nullptr) {
+      wl_event_source_remove(m_slowKeyTimer);
+      m_slowKeyTimer = nullptr;
     }
     wl_list_remove(&m_modifiers.link);
     wl_list_remove(&m_key.link);

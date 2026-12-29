@@ -144,13 +144,22 @@ DATA_NAME="canopy"
 say ">> staging $PRODUCT $VERSION as an xpkg"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/share/$DATA_NAME" \
-         "$STAGE/etc/xdg/$DATA_NAME" "$STAGE/var/lib" "$STAGE/lib/systemd/user"
+         "$STAGE/etc/xdg/$DATA_NAME" "$STAGE/var/lib" "$STAGE/lib/systemd/user" \
+         "$STAGE/lib/tmpfiles.d"
+
+# Xwayland's socket directory, created 1777 before any session runs. wlroots
+# creates /tmp/.X11-unix without the sticky bit and then refuses to use it, and a
+# non-root session cannot chmod a directory root owns.
+if [ -f "$PROJECT_DIR/packaging/tmpfiles.d/canopy-x11.conf" ]; then
+    install -m644 "$PROJECT_DIR/packaging/tmpfiles.d/canopy-x11.conf" \
+        "$STAGE/lib/tmpfiles.d/canopy-x11.conf"
+fi
 
 # --- binaries -----------------------------------------------------------------
 if [ "$PAYLOAD" = shade ]; then
     # The launcher and the runtime it starts, plus the IPC helper the keybinds call
     # by name. All three are what "the shell" is on this product.
-    for b in canopy-shade canopy-runtime canopy-ipc; do
+    for b in canopy-shade canopy-runtime canopy-ipc canopy-stream; do
         [ -x "$REL/bin/$b" ] && install -m755 "$REL/bin/$b" "$STAGE/bin/$b"
     done
     # The QML engine and its Qt6 runtime. Shade is Quickshell + QML, and the engine

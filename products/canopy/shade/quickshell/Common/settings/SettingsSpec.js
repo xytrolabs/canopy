@@ -601,6 +601,26 @@ var LOCAL_SPEC = {
         def: false,
         onChange: "updateCompositorInput"
     },
+    accessibilityStickyKeys: {
+        def: false,
+        onChange: "updateCompositorInput"
+    },
+    accessibilityBounceKeys: {
+        def: false,
+        onChange: "updateCompositorInput"
+    },
+    accessibilityBounceKeysDelay: {
+        def: 300,
+        onChange: "updateCompositorInput"
+    },
+    accessibilitySlowKeys: {
+        def: false,
+        onChange: "updateCompositorInput"
+    },
+    accessibilitySlowKeysDelay: {
+        def: 300,
+        onChange: "updateCompositorInput"
+    },
     firstDayOfWeek: {
         def: -1
     },

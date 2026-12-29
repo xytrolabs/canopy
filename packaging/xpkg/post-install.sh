@@ -132,6 +132,21 @@ if [ -d "$ROOT/lib/systemd/user" ]; then
     systemctl --user daemon-reload >/dev/null 2>&1 || true
 fi
 
+# Xwayland's socket directory. wlroots creates /tmp/.X11-unix without the sticky
+# bit and then refuses to use it ("No display available in the first 33"), and a
+# non-root session cannot chmod a directory root owns. The tmpfiles entry sets the
+# mode before any session runs; run it now so the first login after install works.
+if [ -d "$ROOT/lib/tmpfiles.d" ]; then
+    mkdir -p /usr/lib/tmpfiles.d
+    for f in "$ROOT"/lib/tmpfiles.d/*; do
+        [ -f "$f" ] || continue
+        ln -sfn "$f" "/usr/lib/tmpfiles.d/$(basename "$f")"
+        if command -v systemd-tmpfiles >/dev/null 2>&1; then
+            systemd-tmpfiles --create "$f" >/dev/null 2>&1 || true
+        fi
+    done
+fi
+
 # Refresh the desktop and icon caches so the launcher and the session list pick
 # the package up without waiting for a rebuild of something else.
 if command -v update-desktop-database >/dev/null 2>&1; then

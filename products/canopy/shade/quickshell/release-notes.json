@@ -1,5 +1,20 @@
 [
   {
+    "version": "2027.1.0",
+    "codename": "Helium",
+    "summary": "Canopy is licensed under the Xytro Public License 1.0, and it now streams its own desktop to Moonlight clients: canopy-stream creates a virtual output at the client's mode, captures it through ext-image-copy-capture, and injects input through the compositor's virtual devices. The shell also stops leaking notification images and drops the last of the DMS naming.",
+    "counts": {
+      "features": 2,
+      "fixes": 2
+    },
+    "highlights": [
+      "Canopy's own source is licensed under the Xytro Public License 1.0 (XPL-1.0) instead of Apache-2.0. XPL-1.0 grants use, modification and private distribution freely, requires attribution and the source of modifications on public distribution, and reserves commercial use of the Software as a standalone product to the Licensor. The bundled components - Quickshell, Qt, wlroots, the MIT parts - stay under their own licences; THIRD-PARTY.md explains why XPL-1.0 and GPL-3.0 can sit in the same product.",
+      "canopy-stream is the GameStream server, built out of Canopy's own compositor instead of around it. The session skeleton is in this release: it creates a virtual output at the client's resolution and refresh rate over the compositor's IPC socket, opens an ext-image-copy-capture session on it so frames are damage-driven rather than polled, and creates the compositor's virtual keyboard and pointer for input - no /dev/uinput, no root, no setcap. The GameStream protocol layer (pairing, RTSP, the encoder) is the next release; docs/STREAMING.md is the design.",
+      "The notification image cache grew without bound. Every notification with an image wrote a PNG into the cache directory, and the only thing that ever removed one was deleting its history entry - so a notification that was never saved to history (history off, or an urgency the rules skip) left its file behind for good. The shell now sweeps the files no history entry points at, once per start.",
+      "The island's layer namespace was still canopy:dankisland, the upstream DMS name, on every surface it creates. It is canopy:island now, and the Hyprland and Niri rules that match it moved with it."
+    ]
+  },
+  {
     "version": "2026.12.47",
     "codename": "Helium",
     "summary": "Three startup failures found by an external probe are fixed: the compositor now reports the release it was shipped in rather than the tag that existed when it was compiled, Xwayland no longer refuses to start when /tmp/.X11-unix was pre-created without the sticky bit, and canopy-shade no longer exits 1 before it prints anything when HOME is unset.",

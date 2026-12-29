@@ -174,5 +174,71 @@ Item {
                 onSliderValueChanged: newValue => SettingsData.set("keyboardRepeatRate", newValue)
             }
         }
+
+        // Accessibility filters live in the compositor, not the shell: it is the
+        // only place every key passes through before a client sees it, so a
+        // shell cannot filter a key it never receives. All three are off by
+        // default and write nothing to the fragment until they are switched on.
+        SettingsCard {
+            width: parent.width
+            visible: CompositorService.isUmbriel
+            tags: ["keyboard", "accessibility", "sticky", "bounce", "slow", "a11y"]
+            title: I18n.tr("Accessibility")
+            settingKey: "keyboardAccessibilitySettings"
+            iconName: "accessibility_new"
+
+            SettingsToggleRow {
+                tags: ["keyboard", "accessibility", "sticky", "a11y"]
+                settingKey: "accessibilityStickyKeys"
+                text: I18n.tr("Sticky keys")
+                description: I18n.tr("A modifier tapped on its own stays held for the next key, so a shortcut can be typed one key at a time.")
+                checked: SettingsData.accessibilityStickyKeys
+                onToggled: checked => SettingsData.set("accessibilityStickyKeys", checked)
+            }
+
+            SettingsToggleRow {
+                tags: ["keyboard", "accessibility", "bounce", "a11y"]
+                settingKey: "accessibilityBounceKeys"
+                text: I18n.tr("Bounce keys")
+                description: I18n.tr("Ignore a key that repeats within the delay below, for hands that bounce on a key.")
+                checked: SettingsData.accessibilityBounceKeys
+                onToggled: checked => SettingsData.set("accessibilityBounceKeys", checked)
+            }
+
+            SettingsSliderRow {
+                visible: SettingsData.accessibilityBounceKeys
+                tags: ["keyboard", "accessibility", "bounce", "delay"]
+                settingKey: "accessibilityBounceKeysDelay"
+                text: I18n.tr("Bounce delay")
+                value: SettingsData.accessibilityBounceKeysDelay || 300
+                minimum: 50
+                maximum: 1000
+                step: 50
+                unit: "ms"
+                onSliderValueChanged: newValue => SettingsData.set("accessibilityBounceKeysDelay", newValue)
+            }
+
+            SettingsToggleRow {
+                tags: ["keyboard", "accessibility", "slow", "a11y"]
+                settingKey: "accessibilitySlowKeys"
+                text: I18n.tr("Slow keys")
+                description: I18n.tr("A key must be held for the delay below before it reaches the application, so a key brushed in passing does nothing.")
+                checked: SettingsData.accessibilitySlowKeys
+                onToggled: checked => SettingsData.set("accessibilitySlowKeys", checked)
+            }
+
+            SettingsSliderRow {
+                visible: SettingsData.accessibilitySlowKeys
+                tags: ["keyboard", "accessibility", "slow", "delay"]
+                settingKey: "accessibilitySlowKeysDelay"
+                text: I18n.tr("Slow keys delay")
+                value: SettingsData.accessibilitySlowKeysDelay || 300
+                minimum: 50
+                maximum: 1000
+                step: 50
+                unit: "ms"
+                onSliderValueChanged: newValue => SettingsData.set("accessibilitySlowKeysDelay", newValue)
+            }
+        }
     }
 }

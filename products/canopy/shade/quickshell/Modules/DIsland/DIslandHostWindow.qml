@@ -51,7 +51,7 @@ Item {
             right: true
         }
 
-        WlrLayershell.namespace: "canopy:dankisland:dismiss"
+        WlrLayershell.namespace: "canopy:island:dismiss"
         WlrLayershell.layer: root.islandLayer
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
