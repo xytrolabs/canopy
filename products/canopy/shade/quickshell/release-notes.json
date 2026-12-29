@@ -1,5 +1,18 @@
 [
   {
+    "version": "2027.1.2",
+    "codename": "Xenon",
+    "summary": "Experimental build: canopy-stream now implements the GameStream pairing handshake, so a Moonlight client can pair with the host. Streaming itself (RTSP, the encoder) is still not implemented. Experimental builds are published as GitHub prereleases and are not offered by canopy-update unless the experimental channel is asked for.",
+    "counts": {
+      "features": 2
+    },
+    "highlights": [
+      "canopy-stream implements the four-phase GameStream pairing handshake over /pair: getservercert, clientchallenge, serverchallengeresp and clientpairingsecret. The server certificate is self-signed and generated once in the state directory, the PIN is generated once and printed at startup, and paired devices are remembered across restarts. The PIN never crosses the wire - both sides derive the AES key from SHA256(salt || pin).",
+      "/launch and /resume answer 503 with a message saying streaming is not implemented in this build, rather than handing back an RTSP URL that would fail to connect.",
+      "Experimental builds: publish-release.sh --experimental marks the GitHub release as a prerelease and leaves the site mirror's latest pointers and landing page at the stable release. canopy-update skips prereleases unless CANOPY_UPDATE_CHANNEL=experimental is set, so a work-in-progress build does not replace a stable desktop."
+    ]
+  },
+  {
     "version": "2027.1.1",
     "codename": "Xenon",
     "summary": "Moonlight can find the host now: canopy-stream publishes the _nvstream._tcp record over mDNS and serves its HTTP surface by default, and the Streaming page is in Settings. The payload also reports the Xenon codename instead of Helium.",

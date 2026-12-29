@@ -16,6 +16,7 @@
 #include "ext-image-copy-capture-v1-client-protocol.h"
 #include "gamestream.h"
 #include "mdns.h"
+#include "pairing.h"
 #include "virtual-keyboard-unstable-v1-client-protocol.h"
 #include "wlr-virtual-pointer-unstable-v1-client-protocol.h"
 
@@ -549,7 +550,30 @@ int main(int argc, char** argv) {
     info.paired = false;
     info.state = "IDLE";
     std::vector<canopy::stream::AppEntry> apps{{.id = 1, .title = "Desktop"}};
-    const auto handler = canopy::stream::gameStreamHandler(info, apps);
+
+    // Pairing state: the server certificate, the PIN and the paired devices all
+    // live in the state directory, so a restart does not unpair anything.
+    canopy::stream::Pairing pairing;
+    std::string pairingError;
+    const std::string stateDir = [] {
+      const char* xdg = std::getenv("XDG_STATE_HOME");
+      const char* home = std::getenv("HOME");
+      if (xdg != nullptr && xdg[0] != '\0') {
+        return std::string(xdg) + "/canopy/stream";
+      }
+      if (home != nullptr && home[0] != '\0') {
+        return std::string(home) + "/.local/state/canopy/stream";
+      }
+      return std::string("/tmp/canopy-stream");
+    }();
+    const bool pairingReady = pairing.loadOrCreate(stateDir, &pairingError);
+    if (pairingReady) {
+      std::println("pairing PIN: {} (state in {})", pairing.pin(), stateDir);
+    } else {
+      std::println(stderr, "canopy-stream: pairing unavailable: {}", pairingError);
+    }
+
+    const auto handler = canopy::stream::gameStreamHandler(info, apps, pairingReady ? &pairing : nullptr);
     std::signal(SIGINT, onSignal);
     std::signal(SIGTERM, onSignal);
     httpThread = std::thread([handler, port = options.port] {

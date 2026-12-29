@@ -1211,6 +1211,7 @@ canopy_exe = executable('canopy',
 # for. It is optional: a host without Avahi still serves HTTP and is reachable
 # by address, it just cannot be discovered.
 avahi_client_dep = dependency('avahi-client', required: false)
+openssl_dep = dependency('openssl', required: false)
 canopy_stream_deps = [wayland_client_dep, xkbcommon_dep, dependency('threads')]
 canopy_stream_sources = files(
   'products/canopy/stream/main.cpp',
@@ -1222,6 +1223,11 @@ if avahi_client_dep.found()
   canopy_stream_cpp_args = ['-DCANOPY_STREAM_HAVE_AVAHI=1']
 else
   canopy_stream_cpp_args = []
+endif
+if openssl_dep.found()
+  canopy_stream_deps += openssl_dep
+  canopy_stream_sources += files('products/canopy/stream/pairing.cpp')
+  canopy_stream_cpp_args += ['-DCANOPY_STREAM_HAVE_OPENSSL=1']
 endif
 
 canopy_stream_exe = executable('canopy-stream',

@@ -26,6 +26,8 @@
 #   --dry-run     print the commands, change nothing
 #   --no-push     tag locally, do not push the tag or the branch
 #   --skip-site   GitHub and xpkg only
+#   --experimental  publish as a GitHub prerelease and leave the site mirror's
+#                 "latest" pointers alone, so canopy-update does not offer it
 set -eu
 
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -46,12 +48,14 @@ VERSION=""
 DRY_RUN=0
 PUSH=1
 WITH_SITE=1
+EXPERIMENTAL=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --version) VERSION="$2"; shift 2 ;;
         --dry-run|-n) DRY_RUN=1; shift ;;
         --no-push) PUSH=0; shift ;;
         --skip-site) WITH_SITE=0; shift ;;
+        --experimental) EXPERIMENTAL=1; shift ;;
         *) die "unknown argument: $1" ;;
     esac
 done
@@ -131,12 +135,20 @@ if [ "$DRY_RUN" -eq 1 ]; then
 else
     if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
         gh release upload "$TAG" --repo "$REPO" --clobber $assets
+        if [ "$EXPERIMENTAL" -eq 1 ]; then
+            gh release edit "$TAG" --repo "$REPO" --prerelease
+        fi
     else
+        # An experimental build is a GitHub prerelease: it is published and
+        # downloadable, but canopy-update skips it unless asked, so a build that
+        # is still being worked on does not replace anyone's desktop.
+        _pre=""
+        [ "$EXPERIMENTAL" -eq 1 ] && _pre="--prerelease"
         if [ -f "$notes" ]; then
-            gh release create "$TAG" --repo "$REPO" --verify-tag \
+            gh release create "$TAG" --repo "$REPO" --verify-tag $_pre \
                 --title "Canopy $VERSION" --notes-file "$notes" $assets
         else
-            gh release create "$TAG" --repo "$REPO" --verify-tag \
+            gh release create "$TAG" --repo "$REPO" --verify-tag $_pre \
                 --title "Canopy $VERSION" --generate-notes $assets
         fi
     fi
@@ -145,12 +157,20 @@ fi
 # ── site mirror ---------------------------------------------------------------
 if [ "$WITH_SITE" -eq 1 ] && [ -d "$SITE/releases" ]; then
     run cp "$RUN" "$SITE/releases/"
+    if [ "$EXPERIMENTAL" -eq 1 ]; then
+        # The installer is mirrored so a direct link works, but the "latest"
+        # pointers and the landing page are left alone: those are what
+        # canopy-update and the download button read, and an experimental build
+        # must not become the default.
+        say "   experimental: latest pointers and index.html left at the stable release"
+    else
     # Two files claim to be "latest" and both are served, so both are written:
     # README and the download link read <site>/canopy/latest, while canopy-update
     # reads <site>/canopy/releases/latest. Leaving one behind is how the mirror
     # answered 2026.12.34 for a release after 2026.12.35 was published.
     run sh -c "printf '%s\n' '$VERSION' > '$SITE/latest'"
     run sh -c "printf '%s\n' 'canopy-$VERSION.run' > '$SITE/releases/latest'"
+    fi
     # Both checksum files, because they are two different files with two different
     # path conventions and only one of them was ever updated:
     #   <site>/SHA256SUMS            entries are "releases/canopy-X.run"

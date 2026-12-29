@@ -32,6 +32,10 @@ GH_REPO="${CANOPY_REPO:-xytrolabs/canopy}"
 SITE_URL="${CANOPY_SITE_URL:-https://xytro.site/canopy}"
 BASE_URL="${CANOPY_BASE_URL:-}"
 SOURCE="${CANOPY_UPDATE_SOURCE:-auto}"
+# "stable" (the default) skips GitHub prereleases; "experimental" offers them.
+# An experimental build is published as a prerelease so it can be tried without
+# replacing a stable desktop for everyone.
+CHANNEL="${CANOPY_UPDATE_CHANNEL:-stable}"
 
 MODE="${1:-check}"
 shift 2>/dev/null || true
@@ -104,18 +108,39 @@ resolve_github() {
     # version it never shipped, and `apply` asked for a canopy-5.8.0.run that does not
     # exist. Walk the release list and take the newest one that carries this product's
     # payload; the asset name is the contract build-shade.sh keeps.
+    #
+    # A prerelease is an experimental build: it is published and downloadable, but
+    # it is not offered as an update unless the user asks for the experimental
+    # channel. Otherwise every work-in-progress build would replace a stable
+    # desktop the moment it was pushed.
     fetch "https://api.github.com/repos/$GH_REPO/releases?per_page=40" "$TMP/gh.json" 2>/dev/null || return 1
     _tags="$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$TMP/gh.json")"
     [ -n "$_tags" ] || return 1
     for _tag in $_tags; do
         _ver="$(printf '%s' "$_tag" | sed 's/^v//')"
-        if grep -q "\"$PRODUCT-$_ver\.run\"" "$TMP/gh.json"; then
-            LATEST="$_ver"
-            REL_BASE="https://github.com/$GH_REPO/releases/download/$_tag"
-            return 0
+        if ! grep -q "\"$PRODUCT-$_ver\.run\"" "$TMP/gh.json"; then
+            continue
         fi
+        if [ "$CHANNEL" != "experimental" ] && _is_prerelease "$_tag"; then
+            continue
+        fi
+        LATEST="$_ver"
+        REL_BASE="https://github.com/$GH_REPO/releases/download/$_tag"
+        return 0
     done
     return 1
+}
+
+# True when the release for `tag` is marked prerelease in the API response.
+# The JSON is one object per release; the tag_name and prerelease fields sit in
+# the same object, so the check is scoped to the object that carries the tag.
+_is_prerelease() {
+    _tag="$1"
+    awk -v tag="\"tag_name\": \"$_tag\"" '
+        index($0, tag) { found = 1; next }
+        found && /"prerelease": true/ { print "yes"; exit }
+        found && /"prerelease": false/ { exit }
+    ' "$TMP/gh.json" | grep -q yes
 }
 
 resolve_mirror() {

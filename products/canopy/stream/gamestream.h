@@ -20,6 +20,8 @@
 
 namespace canopy::stream {
 
+  class Pairing;
+
   // What the server tells a client about itself. Filled in from the running
   // session: the hostname, the address the client reached us on, and the
   // codec mask the encoder actually supports.
@@ -74,7 +76,9 @@ namespace canopy::stream {
   // Returns false when the socket could not be bound, with `error` set.
   bool serveHttp(uint16_t port, const HttpHandler& handler, const std::function<bool()>& stop, std::string* error);
 
-  // The GameStream routes: /serverinfo and /applist, with everything else 404.
-  HttpHandler gameStreamHandler(const ServerInfo& info, const std::vector<AppEntry>& apps);
+  // The GameStream routes: /serverinfo, /applist, /pair, /launch and /resume,
+  // with everything else 404. `pairing` may be null, in which case /pair
+  // answers 503 - a host with no pairing state cannot pair.
+  HttpHandler gameStreamHandler(const ServerInfo& info, const std::vector<AppEntry>& apps, Pairing* pairing = nullptr);
 
 } // namespace canopy::stream
