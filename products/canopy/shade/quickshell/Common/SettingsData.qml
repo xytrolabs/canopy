@@ -1244,6 +1244,8 @@ Singleton {
     property var desktopWidgetInstances: Spec.SPEC.desktopWidgetInstances.def
     property var desktopWidgetGroups: Spec.SPEC.desktopWidgetGroups.def
     property string desktopContextMenu: Spec.SPEC.desktopContextMenu.def
+    property bool desktopIconsEnabled: Spec.SPEC.desktopIconsEnabled.def
+    property string desktopIconsWorkspace: Spec.SPEC.desktopIconsWorkspace.def
     property var lockScreenWidgetInstances: Spec.SPEC.lockScreenWidgetInstances.def
     property var greeterWidgetInstances: Spec.SPEC.greeterWidgetInstances.def
     property bool greeterFollowLockScreen: Spec.SPEC.greeterFollowLockScreen.def
@@ -1514,6 +1516,7 @@ Singleton {
     signal compositorInputRefreshNeeded
     signal compositorCursorRefreshNeeded
     signal compositorEffectsRefreshNeeded
+    signal compositorDesktopIconsRefreshNeeded
     signal notificationPopupsInvalidated
 
     function refreshAuthAvailability() {
@@ -1557,6 +1560,10 @@ Singleton {
 
     function updateCompositorEffects() {
         compositorEffectsRefreshNeeded();
+    }
+
+    function updateCompositorDesktopIcons() {
+        compositorDesktopIconsRefreshNeeded();
     }
 
     function updateBlurStrength() {
@@ -1874,6 +1881,7 @@ Singleton {
             "updateCompositorLayout": updateCompositorLayout,
             "updateCompositorInput": updateCompositorInput,
             "updateCompositorEffects": updateCompositorEffects,
+            "updateCompositorDesktopIcons": updateCompositorDesktopIcons,
             "updateBlurStrength": updateBlurStrength,
             "applyStoredIconTheme": applyStoredIconTheme,
             "updateBarConfigs": updateBarConfigs,

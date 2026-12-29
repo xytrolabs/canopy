@@ -72,6 +72,34 @@ Item {
             desktopPluginBrowserLoader.item.show();
     }
 
+    // The workspace names the compositor knows about, in the order it lists them.
+    // A layer rule matches the workspace's name, which for an unnamed workspace is
+    // its numeric label, so the names here are exactly what the rule can name.
+    function workspaceNames() {
+        const names = [];
+        const seen = {};
+        for (const ws of (UmbrielService.workspaces || [])) {
+            const name = (ws?.name ?? "").toString();
+            if (name === "" || seen[name])
+                continue;
+            seen[name] = true;
+            names.push(name);
+        }
+        return names;
+    }
+
+    function workspaceOptions() {
+        return [I18n.tr("Every workspace", "desktop icons workspace dropdown option")].concat(workspaceNames());
+    }
+
+    function workspaceLabel(value) {
+        return value === "" ? workspaceOptions()[0] : value;
+    }
+
+    function workspaceValue(label) {
+        return label === workspaceOptions()[0] ? "" : label;
+    }
+
     LazyLoader {
         id: widgetBrowserLoader
         active: false
@@ -112,6 +140,32 @@ Item {
                 readonly property var values: ["auto", "on", "off"]
                 currentValue: options[Math.max(0, values.indexOf(SettingsData.desktopContextMenu))]
                 onValueChanged: value => SettingsData.set("desktopContextMenu", values[options.indexOf(value)])
+            }
+        }
+
+        SettingsCard {
+            settingKey: "desktopIcons"
+            tags: ["desktop", "icons", "files", "folder", "shortcuts", "workspace"]
+            width: parent.width
+            iconName: "folder"
+            title: I18n.tr("Desktop icons")
+
+            SettingsToggleRow {
+                settingKey: "desktopIconsEnabled"
+                text: I18n.tr("Show Desktop folder")
+                description: I18n.tr("Draw the files and folders in your Desktop folder on the desktop itself", "desktop icons toggle description")
+                checked: SettingsData.desktopIconsEnabled
+                onToggled: checked => SettingsData.set("desktopIconsEnabled", checked)
+            }
+
+            SettingsDropdownRow {
+                settingKey: "desktopIconsWorkspace"
+                visible: SettingsData.desktopIconsEnabled
+                text: I18n.tr("Show on")
+                description: I18n.tr("A layer surface is per display, so the icons are on every workspace unless one is named here", "desktop icons workspace dropdown description")
+                options: root.workspaceOptions()
+                currentValue: root.workspaceLabel(SettingsData.desktopIconsWorkspace)
+                onValueChanged: value => SettingsData.set("desktopIconsWorkspace", root.workspaceValue(value))
             }
         }
 

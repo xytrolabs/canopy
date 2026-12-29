@@ -2227,5 +2227,10 @@ Singleton {
             if (root.isUmbriel && typeof MahoganyService !== "undefined")
                 MahoganyService.writeEffects();
         }
+
+        function onCompositorDesktopIconsRefreshNeeded() {
+            if (root.isUmbriel && typeof MahoganyService !== "undefined")
+                MahoganyService.writeDesktopIcons();
+        }
     }
 }

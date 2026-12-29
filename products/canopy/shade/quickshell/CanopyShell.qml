@@ -61,6 +61,8 @@ Item {
 
     DesktopWidgetLayer {}
 
+    DesktopIcons {}
+
     DesktopWidgetEditor {}
 
     DesktopContextMenu {

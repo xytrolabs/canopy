@@ -1872,6 +1872,18 @@ var LOCAL_SPEC = {
     desktopContextMenu: {
         def: "auto"
     },
+    // Draw the files and folders in the Desktop folder on the desktop itself.
+    desktopIconsEnabled: {
+        def: false,
+        onChange: "updateCompositorDesktopIcons"
+    },
+    // Name of the one workspace the icons belong to. Empty means every workspace,
+    // which is what a layer surface does on its own; a name binds the surface to
+    // that workspace through a [[layer_rule]] the shell writes for the compositor.
+    desktopIconsWorkspace: {
+        def: "",
+        onChange: "updateCompositorDesktopIcons"
+    },
     builtInPluginSettings: {
         def: {}
     },

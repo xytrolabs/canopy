@@ -38,6 +38,7 @@ from pathlib import Path
 OPTIONAL_FRAGMENTS = [
     "windowrules.toml",
     "binds.toml",
+    "desktopicons.toml",
 ]
 
 # Fragments that write keys the seeded config.toml also sets. These have to be

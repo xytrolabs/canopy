@@ -64,6 +64,9 @@ QtObject {
     function colorsPath() {
         return fragmentDir + "/colors.toml";
     }
+    function desktopIconsPath() {
+        return fragmentDir + "/desktopicons.toml";
+    }
 
     // ---------------------------------------------------------------- writers --
 
@@ -102,6 +105,17 @@ QtObject {
         if (!available)
             return;
         write(colorsPath(), colorsFragment());
+    }
+
+    // A layer-shell surface is per output, not per workspace, so the desktop icon
+    // grid is visible on every workspace unless the compositor is told otherwise.
+    // A [[layer_rule]] naming a workspace binds it: Mahogany toggles the surface's
+    // scene node as the active workspace changes, so the surface stays mapped and
+    // a switch costs no configure.
+    function writeDesktopIcons() {
+        if (!available)
+            return;
+        write(desktopIconsPath(), desktopIconsFragment());
     }
 
     // Lists the gallery once: the directory, then one "kind/name" per preset.
@@ -150,8 +164,10 @@ QtObject {
     // other fragments are written when a control changes, so a hand-edited
     // config.toml is never clobbered by defaults.
     onAvailableChanged: {
-        if (available)
+        if (available) {
             writeColors();
+            writeDesktopIcons();
+        }
     }
 
     // QtObject has no default property, so a child has to be named. The palette
@@ -186,6 +202,7 @@ QtObject {
         writeLayout();
         writeEffects();
         writeColors();
+        writeDesktopIcons();
     }
 
     // One write at a time: three settings changed in a row would otherwise race
@@ -530,6 +547,27 @@ QtObject {
             ["urgent", hex(t.error)],
             ["urgent_text", hex(t.surface)]
         ]);
+        return lines.join("\n") + "\n";
+    }
+
+    // The desktop icon grid's workspace binding. A layer-shell surface is per
+    // output, so without this rule the grid is on every workspace the output
+    // shows. `match.workspace` names the one workspace it belongs to; Mahogany
+    // toggles the surface's scene node as the active workspace changes, so the
+    // surface stays mapped and a switch costs no configure.
+    //
+    // An empty workspace name writes no rule at all: the grid then follows every
+    // workspace, which is what a layer surface does on its own.
+    function desktopIconsFragment() {
+        const lines = ["# Written by Canopy from the settings pages. Edits here are overwritten.", ""];
+        const workspace = (SettingsData.desktopIconsWorkspace || "").trim();
+        if (!SettingsData.desktopIconsEnabled || workspace === "")
+            return lines.join("\n") + "\n";
+        lines.push("[[layer_rule]]");
+        lines.push("match.namespace = " + quote("^canopy:desktop-icons$"));
+        lines.push("match.layer = " + quote("background"));
+        lines.push("match.workspace = " + quote(workspace));
+        lines.push("");
         return lines.join("\n") + "\n";
     }
 

@@ -13,6 +13,7 @@ extern "C" {
 #include "overview/overview.h"
 #include "server/server.h"
 #include "view/popup.h"
+#include "workspace/workspace.h"
 #include "wlr.h"
 
 #include <algorithm>
@@ -403,6 +404,7 @@ namespace mahogany {
         config(), ruleText(m_layerSurface->namespace_), layerOf(m_layerSurface->current.layer), m_server->uptimeMs()
     );
     updateBlur();
+    syncWorkspaceBinding();
   }
 
   void LayerSurface::refreshStartupRuleEffects() {
@@ -412,6 +414,26 @@ namespace mahogany {
     if (m_mapped) {
       updateBlur();
     }
+    syncWorkspaceBinding();
+  }
+
+  void LayerSurface::syncWorkspaceBinding() {
+    if (m_scene == nullptr || m_layerSurface == nullptr) {
+      return;
+    }
+    bool onWorkspace = true;
+    if (m_rule.workspace && !m_rule.workspace->empty()) {
+      Output* out = output();
+      WorkspaceGroup* group = out != nullptr ? out->workspaceGroup() : nullptr;
+      Workspace* active = group != nullptr ? group->active() : nullptr;
+      // An output with no active workspace yet keeps the surface hidden rather than flashing it on every workspace
+      // for the frame before the first one is activated.
+      onWorkspace = active != nullptr && active->name() == *m_rule.workspace;
+    }
+    // The subsurface tree keeps its own enabled state, so toggling the parent tree is enough to hide and restore the
+    // surface without unmapping it: no re-arrange, no configure, no flash on a workspace switch.
+    wlr_scene_node_set_enabled(&m_scene->tree->node, m_mapped && onWorkspace);
+    syncPopupTree();
   }
 
   void LayerSurface::onMap(wl_listener* listener, void* /*data*/) {
@@ -446,7 +468,7 @@ namespace mahogany {
 
   void LayerSurface::handleMap() {
     m_mapped = true;
-    syncPopupTree();
+    syncWorkspaceBinding();
     m_server->scheduleIpcLayersEvent();
     m_server->updateIdleInhibit();
     if (Output* out = output()) {

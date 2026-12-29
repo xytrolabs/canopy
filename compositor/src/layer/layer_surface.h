@@ -43,6 +43,10 @@ namespace mahogany {
     // A grabbing xdg_popup of this layer mapped. wlroots routes the grab's keys to the seat's focused surface and
     // never moves focus itself, so an on-demand layer that does not hold the keyboard yet takes it here.
     void focusForPopupGrab();
+    // Show or hide this surface according to the workspace its layer rule names. A surface with no workspace in its
+    // rule is on every workspace, which is what a panel or a launcher wants; a desktop icon grid is the surface that
+    // asks for one. Called on map, on config reload, and whenever the output's active workspace changes.
+    void syncWorkspaceBinding();
     void unconstrainPopup(wlr_xdg_popup* popup);
     // Push the owning output's scale to every surface of this layer surface
     // (fractional-scale + preferred buffer scale, popups included).

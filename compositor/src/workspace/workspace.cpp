@@ -6,6 +6,7 @@
 #include "core/log.h"
 #include "input/cursor.h"
 #include "input/seat.h"
+#include "layer/layer_surface.h"
 #include "layout/dwindle.h"
 #include "layout/master.h"
 #include "layout/scrolling.h"
@@ -286,6 +287,14 @@ namespace mahogany {
     wlr_ext_workspace_handle_v1_set_active(m_handle, active);
     applyVisibility();
     syncCloseSnapshots();
+    // A layer surface whose rule names a workspace is shown only while that workspace is the active one. The
+    // surface stays mapped and keeps its buffer; only its scene node is toggled, so a switch costs no configure and
+    // no re-arrange.
+    for (const auto& layer : m_group->server()->layerSurfaces()) {
+      if (layer != nullptr && layer->output() == m_group->output()) {
+        layer->syncWorkspaceBinding();
+      }
+    }
     if (active) {
       // Pinned windows belong to their output, so they always follow its active workspace.
       for (size_t index = 0; index < m_group->workspaceCount(); ++index) {

@@ -430,6 +430,9 @@ namespace mahogany {
       if (rule.matchAtStartup && *rule.matchAtStartup != (uptimeMs < kStartupRuleDurationMs)) {
         continue;
       }
+      if (rule.matchWorkspace) {
+        resolved.workspace = rule.matchWorkspace;
+      }
       if (rule.blur) {
         resolved.blur = rule.blur;
       }

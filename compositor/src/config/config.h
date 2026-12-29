@@ -619,6 +619,9 @@ namespace mahogany {
     RegexPatterns namespacePatterns;
     std::optional<LayerShellLayer> matchLayer;
     std::optional<bool> matchAtStartup;
+    // Name of the one workspace this surface belongs to. Unset means every workspace, which is what a panel or a
+    // launcher wants; a desktop icon grid is the surface that wants one.
+    std::optional<std::string> matchWorkspace;
     std::optional<bool> blur;
     std::optional<bool> blurPopups;
     std::optional<double> ignoreAlpha;
@@ -629,6 +632,7 @@ namespace mahogany {
       return namespacePatterns == other.namespacePatterns
           && matchLayer == other.matchLayer
           && matchAtStartup == other.matchAtStartup
+          && matchWorkspace == other.matchWorkspace
           && blur == other.blur
           && blurPopups == other.blurPopups
           && ignoreAlpha == other.ignoreAlpha
@@ -641,6 +645,8 @@ namespace mahogany {
     std::optional<bool> blurPopups;
     std::optional<double> ignoreAlpha;
     std::optional<bool> optimized;
+    // Workspace the surface is bound to, from the last matching rule that named one.
+    std::optional<std::string> workspace;
     bool operator==(const ResolvedLayerRule&) const = default;
   };
 

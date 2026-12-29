@@ -336,6 +336,9 @@ namespace mahogany {
           // As in window rules: a selector that quietly matches more than it says would restyle other surfaces.
           registry::strict(registry::choice("layer", &L::matchLayer, layerShellLayers())),
           registry::strict(registry::boolean("at_startup", &L::matchAtStartup)),
+          // Bind the surface to one workspace by name. Unset leaves it on every workspace, which is what every
+          // panel and launcher wants; a desktop icon grid is the surface that asks for one.
+          registry::text("workspace", &L::matchWorkspace),
       };
       static const registry::Fields<L> fields{
           registry::table<L>(
