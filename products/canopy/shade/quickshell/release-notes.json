@@ -4,12 +4,14 @@
     "codename": "Xenon",
     "summary": "The Desktop folder is drawn on the desktop, and the icon grid can be bound to one workspace. A layer-shell surface is per output, not per workspace, so Mahogany gained a workspace selector on layer rules: a [[layer_rule]] naming a workspace toggles the surface's scene node as the active workspace changes, with no configure and no re-arrange.",
     "counts": {
-      "features": 2
+      "features": 2,
+      "fixes": 1
     },
     "highlights": [
       "Settings -> Desktop widgets has a Desktop icons card: a Show Desktop folder switch and a Show on dropdown. The grid reads the Desktop folder through the file service, so it follows XDG_DESKTOP_DIR, refreshes on change, and shows real thumbnails. Double-click opens a file or folder; a .desktop file launches the application it names.",
       "Mahogany's [[layer_rule]] gained match.workspace. A surface whose rule names a workspace is shown only while that workspace is the active one on its output; the surface stays mapped and keeps its buffer, so a workspace switch costs no configure and no re-arrange. A rule without it leaves the surface on every workspace, which is what every panel and launcher wants.",
-      "The shell writes the binding as a desktopicons.toml fragment beside the other compositor fragments, and ensure-includes.py adds it to [include.optional] so an install seeded before the fragment existed picks it up."
+      "The shell writes the binding as a desktopicons.toml fragment beside the other compositor fragments, and ensure-includes.py adds it to [include.optional] so an install seeded before the fragment existed picks it up.",
+      "A wallpaper can hand back a palette with no range in it: matugen's tonal-spot scheme derives secondary and tertiary from the source hue, and for a saturated red the two land on the same colour, so every indicator that leans on them draws the same dot - the title bar's close, maximize and minimize buttons were literally two identical values. Theme now runs the three colliding roles through Palette.separate, which rotates a colliding role's hue by Material's own +60 degrees and keeps its chroma and tone, so a collapsed palette gains a colour instead of losing one. The primary the user picked is never moved."
     ]
   },
   {

@@ -7,6 +7,7 @@ import "../DCommon/Common/Shape.js" as Shape
 import "../DCommon/Common/Surface.js" as Surface
 import "../DCommon/Common/Contrast.js" as Contrast
 import "../DCommon/Common/Accents.js" as Accents
+import "../DCommon/Common/Palette.js" as Palette
 import "../DCommon/Common/Tonal.js" as Tonal
 import Quickshell
 import Quickshell.Io
@@ -353,8 +354,19 @@ Singleton {
 
     property color primary: currentThemeData.primary
     property color primaryText: currentThemeData.primaryText
-    property color secondary: currentThemeData.secondary
-    property color tertiary: currentThemeData.tertiary || currentThemeData.secondary
+    // A wallpaper can hand back a palette with no range in it: matugen's tonal-spot
+    // scheme derives secondary and tertiary from the source hue, and for a saturated
+    // red the two land on the same colour, so every indicator that leans on them
+    // draws the same dot. Palette.separate moves a colliding role rather than
+    // dropping it, and never moves the primary the user picked.
+    readonly property var palette: Palette.separate({
+        "primary": primary,
+        "secondary": currentThemeData.secondary,
+        "tertiary": currentThemeData.tertiary || currentThemeData.secondary,
+        "error": currentThemeData.error || "#F2B8B5"
+    })
+    property color secondary: palette.secondary
+    property color tertiary: palette.tertiary
     property color surface: currentThemeData.surface
     property color surfaceText: currentThemeData.surfaceText
     property color surfaceVariant: currentThemeData.surfaceVariant
@@ -469,7 +481,7 @@ Singleton {
     readonly property var onContainerCandidates: [surfaceText, surface, contrastLight, contrastDark]
     readonly property real tonalTintAlpha: 0.16
 
-    property color error: currentThemeData.error || "#F2B8B5"
+    property color error: palette.error
     property color errorContainer: currentThemeData.errorContainer || getMatugenColor("error_container", blend(surfaceContainerHigh, error, 0.35))
     property color warning: currentThemeData.warning || "#FF9800"
     property color info: currentThemeData.info || "#2196F3"
