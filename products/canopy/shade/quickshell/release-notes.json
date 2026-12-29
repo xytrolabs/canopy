@@ -1,5 +1,19 @@
 [
   {
+    "version": "2027.1.1",
+    "codename": "Xenon",
+    "summary": "Moonlight can find the host now: canopy-stream publishes the _nvstream._tcp record over mDNS and serves its HTTP surface by default, and the Streaming page is in Settings. The payload also reports the Xenon codename instead of Helium.",
+    "counts": {
+      "fixes": 3
+    },
+    "highlights": [
+      "Moonlight could not discover the host. canopy-stream only started its HTTP surface when told to with --serve, and it never published the _nvstream._tcp record Moonlight browses for. Both are fixed: the service is advertised through Avahi (an optional dependency - a host without it still serves HTTP and is reachable by address), and --serve is the default, with --probe (or --frames) turning it off for the capture-only check.",
+      "/serverinfo reported 127.0.0.1 as LocalIP, so a direct connection from another machine went nowhere. It now reports the machine's LAN address.",
+      "The Streaming page is in Settings under System & integrations: enable, port, virtual output name and default mode, plus a status card that says plainly that pairing, RTSP and the encoder are not in this release.",
+      "The payload kept saying Helium after the release was renamed. The source tree carries its own CODENAME file, so the `[ ! -s ]` guard in build-shade.sh skipped the write and the staged copy kept the previous release's codename. The write is unconditional now."
+    ]
+  },
+  {
     "version": "2027.1.0",
     "codename": "Xenon",
     "summary": "Canopy 2027.1.0 is the Xenon release: the first major version, licensed under the Xytro Public License 1.0, with a GameStream server built out of Canopy's own compositor. canopy-stream now answers the Moonlight HTTP surface (/serverinfo and /applist) on top of the virtual output, damage-driven capture and virtual input it already had. The shell also stops leaking cached images and drops the last of the DMS naming.",
