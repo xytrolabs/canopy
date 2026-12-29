@@ -32,10 +32,37 @@ GH_REPO="${CANOPY_REPO:-xytrolabs/canopy}"
 SITE_URL="${CANOPY_SITE_URL:-https://xytro.site/canopy}"
 BASE_URL="${CANOPY_BASE_URL:-}"
 SOURCE="${CANOPY_UPDATE_SOURCE:-auto}"
+
 # "stable" (the default) skips GitHub prereleases; "experimental" offers them.
 # An experimental build is published as a prerelease so it can be tried without
 # replacing a stable desktop for everyone.
-CHANNEL="${CANOPY_UPDATE_CHANNEL:-stable}"
+#
+# The setting lives in the shell's settings.json (Settings -> Software updates ->
+# Experimental builds), so the toggle and the CLI agree. CANOPY_UPDATE_CHANNEL
+# overrides it for a one-off check.
+experimental_enabled() {
+    if [ -n "${CANOPY_UPDATE_CHANNEL:-}" ]; then
+        [ "$CANOPY_UPDATE_CHANNEL" = "experimental" ] && return 0
+        return 1
+    fi
+    for _f in \
+        "${XDG_CONFIG_HOME:-$HOME/.config}/canopy/settings.json" \
+        "$HOME/.config/canopy/settings.json"
+    do
+        [ -f "$_f" ] || continue
+        # The file is JSON with one key per line; the value is a bare true/false.
+        if grep -q '"updaterExperimental"[[:space:]]*:[[:space:]]*true' "$_f" 2>/dev/null; then
+            return 0
+        fi
+        return 1
+    done
+    return 1
+}
+if experimental_enabled; then
+    CHANNEL="experimental"
+else
+    CHANNEL="stable"
+fi
 
 MODE="${1:-check}"
 shift 2>/dev/null || true

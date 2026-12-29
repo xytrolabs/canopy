@@ -1752,6 +1752,12 @@ var LOCAL_SPEC = {
     updaterIgnoredPackages: {
         def: []
     },
+    // Offer GitHub prereleases as updates. Off by default: an experimental build
+    // is published as a prerelease so it can be tried without replacing a
+    // stable desktop for everyone.
+    updaterExperimental: {
+        def: false
+    },
     screenPreferences: {
         def: {}
     },

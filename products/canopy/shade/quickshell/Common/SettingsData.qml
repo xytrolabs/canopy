@@ -1222,6 +1222,7 @@ Singleton {
     property bool updaterReopenAfterUpgrade: Spec.SPEC.updaterReopenAfterUpgrade.def
     property bool updaterUpgradeInWindow: Spec.SPEC.updaterUpgradeInWindow.def
     property var updaterIgnoredPackages: Spec.SPEC.updaterIgnoredPackages.def
+    property bool updaterExperimental: Spec.SPEC.updaterExperimental.def
 
     property string displayNameMode: Spec.SPEC.displayNameMode.def
     onDisplayNameModeChanged: {

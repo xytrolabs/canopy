@@ -650,6 +650,15 @@ Item {
             }
 
             SettingsToggleRow {
+                settingKey: "systemUpdaterExperimental"
+                tags: ["experimental", "prerelease", "beta", "channel"]
+                text: I18n.tr("Experimental builds", "software updates toggle, offer prerelease builds")
+                description: I18n.tr("Offer prerelease builds as updates. They are work in progress and may break the desktop.", "experimental builds toggle description")
+                checked: SettingsData.updaterExperimental
+                onToggled: checked => SettingsData.set("updaterExperimental", checked)
+            }
+
+            SettingsToggleRow {
                 settingKey: "systemUpdaterPauseOnBattery"
                 tags: ["battery", "power", "pause"]
                 visible: BatteryService.batteryAvailable

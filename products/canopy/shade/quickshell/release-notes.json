@@ -1,5 +1,17 @@
 [
   {
+    "version": "2027.1.3",
+    "codename": "Xenon",
+    "summary": "Experimental builds are now a switch in Settings instead of an environment variable. Settings -> Software updates has an Experimental builds toggle; canopy-update reads it from settings.json, so the shell and the CLI agree on which channel to follow. CANOPY_UPDATE_CHANNEL still overrides it for a one-off check.",
+    "counts": {
+      "features": 1
+    },
+    "highlights": [
+      "Settings -> Software updates has an Experimental builds toggle, off by default. Turning it on makes canopy-update offer GitHub prereleases as updates; turning it off returns to stable-only. The setting is stored as updaterExperimental in settings.json, next to the other updater options.",
+      "canopy-update reads updaterExperimental from settings.json when CANOPY_UPDATE_CHANNEL is unset, so the toggle is the normal way in and the environment variable is only an override for a single run. An experimental build is still published as a prerelease, so it never replaces a stable desktop for anyone who has not opted in."
+    ]
+  },
+  {
     "version": "2027.1.2",
     "codename": "Xenon",
     "summary": "Experimental build: canopy-stream now implements the GameStream pairing handshake, so a Moonlight client can pair with the host. Streaming itself (RTSP, the encoder) is still not implemented. Experimental builds are published as GitHub prereleases and are not offered by canopy-update unless the experimental channel is asked for.",
