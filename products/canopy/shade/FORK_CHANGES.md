@@ -253,20 +253,20 @@ both shells read the same files.
 `canopy-shade` still imports an existing `~/.config/dms` once, before creating
 `~/.config/canopy`, so anyone coming from DMS keeps their plugins and settings.
 
-## 14. `DMSShell.qml` — one `Component.onCompleted`, or the shell silently loses everything after it
+## 14. `CanopyShell.qml` — one `Component.onCompleted`, or the shell silently loses everything after it
 
 Symptom: the bar draws, the clock ticks, and **nothing opens** — no launcher, no
 control centre, no dash, no weather or media popout, no settings window. Only seven
 IPC targets exist instead of fifty-two.
 
-A second `Component.onCompleted` was added to `DMSShell`'s root object (to touch
+A second `Component.onCompleted` was added to the shell root's object (to touch
 `KeyboardBacklightService` so its IPC target exists). A root object can have one:
 the second assignment replaces the first — QML reports
-`@DMSShell.qml[839:5]: Property value set multiple times` and then **stops building
+`@CanopyShell.qml[839:5]: Property value set multiple times` and then **stops building
 the rest of that object's children**. Everything declared after that line was never
-created: the popout `LazyLoader`s, the modals, `DMSShellIPC`, the dock's context
+created: the popout `LazyLoader`s, the modals, `CanopyShellIPC`, the dock's context
 menus. The bar survived only because it is built by `ShellCore.qml`, which loads
-before `DMSShell.qml`.
+before `CanopyShell.qml`.
 
 The backlight touch now lives inside the root's single handler, with a comment
 saying why it must stay there. `Component.onCompleted` is a property: two of them

@@ -1,17 +1,19 @@
 [
   {
     "version": "2027.1.0",
-    "codename": "Helium",
-    "summary": "Canopy is licensed under the Xytro Public License 1.0, and it now streams its own desktop to Moonlight clients: canopy-stream creates a virtual output at the client's mode, captures it through ext-image-copy-capture, and injects input through the compositor's virtual devices. The shell also stops leaking notification images and drops the last of the DMS naming.",
+    "codename": "Xenon",
+    "summary": "Canopy 2027.1.0 is the Xenon release: the first major version, licensed under the Xytro Public License 1.0, with a GameStream server built out of Canopy's own compositor. canopy-stream now answers the Moonlight HTTP surface (/serverinfo and /applist) on top of the virtual output, damage-driven capture and virtual input it already had. The shell also stops leaking cached images and drops the last of the DMS naming.",
     "counts": {
-      "features": 2,
-      "fixes": 2
+      "features": 3,
+      "fixes": 3
     },
     "highlights": [
       "Canopy's own source is licensed under the Xytro Public License 1.0 (XPL-1.0) instead of Apache-2.0. XPL-1.0 grants use, modification and private distribution freely, requires attribution and the source of modifications on public distribution, and reserves commercial use of the Software as a standalone product to the Licensor. The bundled components - Quickshell, Qt, wlroots, the MIT parts - stay under their own licences; THIRD-PARTY.md explains why XPL-1.0 and GPL-3.0 can sit in the same product.",
-      "canopy-stream is the GameStream server, built out of Canopy's own compositor instead of around it. The session skeleton is in this release: it creates a virtual output at the client's resolution and refresh rate over the compositor's IPC socket, opens an ext-image-copy-capture session on it so frames are damage-driven rather than polled, and creates the compositor's virtual keyboard and pointer for input - no /dev/uinput, no root, no setcap. The GameStream protocol layer (pairing, RTSP, the encoder) is the next release; docs/STREAMING.md is the design.",
+      "canopy-stream is the GameStream server, built out of Canopy's own compositor instead of around it. This release adds the HTTP surface a Moonlight client discovers a host with: /serverinfo and /applist, served on 47989 from the session that is already running, with the codec mask the encoder supports. Underneath it, the session skeleton from the last release: a virtual output at the client's resolution and refresh rate over the compositor's IPC socket, an ext-image-copy-capture session so frames are damage-driven rather than polled, and the compositor's virtual keyboard and pointer for input - no /dev/uinput, no root, no setcap. Pairing, RTSP and the encoder are the next release; docs/STREAMING.md is the design.",
+      "The video wallpaper poster cache grew without bound. One frame per video ever used as a wallpaper, and nothing ever removed one - a video tried once and replaced left its frame behind for good. The shell now drops anything untouched for 30 days, once per start, the same rule the Apple Music art cache uses.",
       "The notification image cache grew without bound. Every notification with an image wrote a PNG into the cache directory, and the only thing that ever removed one was deleting its history entry - so a notification that was never saved to history (history off, or an urgency the rules skip) left its file behind for good. The shell now sweeps the files no history entry points at, once per start.",
-      "The island's layer namespace was still canopy:dankisland, the upstream DMS name, on every surface it creates. It is canopy:island now, and the Hyprland and Niri rules that match it moved with it."
+      "The island's layer namespace was still canopy:dankisland, the upstream DMS name, on every surface it creates. It is canopy:island now, and the Hyprland and Niri rules that match it moved with it. The stale DMSShell.qml duplicate is gone too - CanopyShell.qml is the only shell root.",
+      "Accessibility key filters live in the compositor, where every key passes before a client sees it: sticky keys, bounce keys and slow keys, all off by default, with a card on the keyboard settings page."
     ]
   },
   {

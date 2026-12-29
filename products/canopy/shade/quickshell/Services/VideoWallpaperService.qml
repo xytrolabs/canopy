@@ -21,6 +21,20 @@ Singleton {
     property var _queued: ({})
     property var _failed: ({})
     property bool _busy: false
+    property bool _pruned: false
+
+    Component.onCompleted: _pruneOnce()
+
+    // One poster per video ever used as a wallpaper, and nothing ever removed
+    // one: a video that was tried once and replaced left its frame behind for
+    // good. Drop anything untouched for 30 days, once per start - the same rule
+    // the Apple Music art cache uses.
+    function _pruneOnce() {
+        if (_pruned)
+            return;
+        _pruned = true;
+        Proc.runCommand("videoWallpaperPrune", ["sh", "-c", 'test -d "$1" && find "$1" -type f -mtime +30 -delete', "sh", posterDir], () => {}, 50, 10000);
+    }
 
     function isVideo(path) {
         return WallpaperFormats.isVideo(path);

@@ -1207,8 +1207,11 @@ canopy_exe = executable('canopy',
 # The session skeleton is here (virtual output + capture + virtual input); the
 # protocol layer is built on top of it. See docs/STREAMING.md.
 canopy_stream_exe = executable('canopy-stream',
-  sources: files('products/canopy/stream/main.cpp') + _protocol_headers + _protocol_sources,
-  dependencies: [wayland_client_dep, xkbcommon_dep],
+  sources: files(
+    'products/canopy/stream/main.cpp',
+    'products/canopy/stream/gamestream.cpp',
+  ) + _protocol_headers + _protocol_sources,
+  dependencies: [wayland_client_dep, xkbcommon_dep, dependency('threads')],
   include_directories: include_directories('.'),
   cpp_args: ['-Wall', '-Wextra', '-Wno-missing-field-initializers'],
   install_rpath: '$ORIGIN/../lib',

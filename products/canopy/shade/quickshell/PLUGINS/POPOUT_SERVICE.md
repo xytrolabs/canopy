@@ -187,7 +187,7 @@ Singleton {
 
 ### Reference Assignment
 
-References are assigned in `DMSShell.qml` when popouts are loaded:
+References are assigned in `CanopyShell.qml` when popouts are loaded:
 
 ```qml
 LazyLoader {
@@ -205,7 +205,7 @@ LazyLoader {
 
 The service is injected in three locations:
 
-1. **DMSShell.qml** (daemon plugins):
+1. **CanopyShell.qml** (daemon plugins):
 
 ```qml
 Instantiator {

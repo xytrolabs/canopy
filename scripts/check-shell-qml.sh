@@ -42,7 +42,7 @@ report=$(mktemp)
 trap 'rm -f "$report"' EXIT INT TERM
 
 status=0
-for file in "$tree/shell.qml" "$tree/ShellCore.qml" "$tree/CanopyShell.qml" "$tree/DMSShell.qml"; do
+for file in "$tree/shell.qml" "$tree/ShellCore.qml" "$tree/CanopyShell.qml"; do
     [ -f "$file" ] || continue
     if ! "$lint" -I "$tree" -I "$tree/.." "$file" >"$report.out" 2>&1; then :; fi
     grep -E 'no matching signal found for handler|Property "[^"]*" does not exist|Cannot assign to non-existent property|is not a type' \

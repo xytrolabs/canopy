@@ -14,11 +14,14 @@
 
 #include "ext-image-capture-source-v1-client-protocol.h"
 #include "ext-image-copy-capture-v1-client-protocol.h"
+#include "gamestream.h"
 #include "virtual-keyboard-unstable-v1-client-protocol.h"
 #include "wlr-virtual-pointer-unstable-v1-client-protocol.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
+#include <csignal>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -33,6 +36,7 @@
 #include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <thread>
 #include <unistd.h>
 #include <vector>
 #include <wayland-client.h>
@@ -430,6 +434,11 @@ namespace {
     std::string mode = "1920x1080@60";
     uint32_t frames = 0;
     bool keepOutput = false;
+    // --serve starts the GameStream HTTP surface (serverinfo, applist) on this
+    // port. The probe mode is what --frames drives; --serve is what a Moonlight
+    // client talks to.
+    bool serve = false;
+    uint16_t port = 47989;
   };
 
   Options parseArgs(int argc, char** argv) {
@@ -444,12 +453,28 @@ namespace {
         options.frames = static_cast<uint32_t>(std::strtoul(argv[++i], nullptr, 10));
       } else if (arg == "--keep-output") {
         options.keepOutput = true;
+      } else if (arg == "--serve") {
+        options.serve = true;
+      } else if (arg == "--port" && i + 1 < argc) {
+        options.port = static_cast<uint16_t>(std::strtoul(argv[++i], nullptr, 10));
       } else if (arg == "--help" || arg == "-h") {
-        std::println("usage: canopy-stream --probe [--output NAME] [--mode WxH@Hz] [--frames N] [--keep-output]");
+        std::println(
+            "usage: canopy-stream [--probe] [--output NAME] [--mode WxH@Hz] [--frames N] [--keep-output]\n"
+            "       canopy-stream --serve [--port 47989] [--output NAME] [--mode WxH@Hz]"
+        );
         std::exit(0);
       }
     }
     return options;
+  }
+
+  // The GameStream HTTP surface runs on its own thread: the Wayland loop owns
+  // the main thread and must not block on a client that connects and stalls.
+  std::atomic<bool> gStopHttp{false};
+
+  void onSignal(int) {
+    gStopHttp.store(true);
+    state.done = true;
   }
 
 } // namespace
@@ -502,7 +527,37 @@ int main(int argc, char** argv) {
       state.virtualKeyboard != nullptr ? "yes" : "no"
   );
 
+  // The GameStream HTTP surface. A Moonlight client asks /serverinfo first, then
+  // /applist; both are answered from the session that is already running.
+  std::thread httpThread;
+  if (options.serve) {
+    canopy::stream::ServerInfo info;
+    info.hostname = "Canopy";
+    info.uniqueId = "canopy-stream";
+    info.localIp = "127.0.0.1";
+    info.externalPort = options.port;
+    info.httpsPort = static_cast<int>(options.port) - 5;
+    info.paired = false;
+    info.state = "IDLE";
+    std::vector<canopy::stream::AppEntry> apps{{.id = 1, .title = "Desktop"}};
+    const auto handler = canopy::stream::gameStreamHandler(info, apps);
+    std::signal(SIGINT, onSignal);
+    std::signal(SIGTERM, onSignal);
+    httpThread = std::thread([handler, port = options.port] {
+      std::string httpError;
+      if (!canopy::stream::serveHttp(port, handler, [] { return gStopHttp.load(); }, &httpError)) {
+        std::println(stderr, "canopy-stream: HTTP server failed: {}", httpError);
+      }
+    });
+    std::println("GameStream HTTP listening on port {}", options.port);
+  }
+
   while (!state.done && wl_display_dispatch(state.display) != -1) {
+  }
+
+  gStopHttp.store(true);
+  if (httpThread.joinable()) {
+    httpThread.join();
   }
 
   std::println("captured {} frames", state.capture.frames);

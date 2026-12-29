@@ -242,7 +242,7 @@ done
 # then the welcome window shows once and never again.
 printf '%s\n' "$VERSION" > "$STAGE/share/canopy/shade/quickshell/VERSION"
 if [ ! -s "$STAGE/share/canopy/shade/quickshell/CODENAME" ]; then
-    printf '%s\n' "${CANOPY_CODENAME:-Helium}" > "$STAGE/share/canopy/shade/quickshell/CODENAME"
+    printf '%s\n' "${CANOPY_CODENAME:-Xenon}" > "$STAGE/share/canopy/shade/quickshell/CODENAME"
 fi
 if [ "$(cat "$STAGE/share/canopy/shade/quickshell/VERSION")" != "$VERSION" ]; then
     say "error: the staged shell does not report the release version $VERSION" >&2
