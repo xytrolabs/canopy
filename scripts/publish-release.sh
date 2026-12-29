@@ -170,7 +170,11 @@ if [ "$WITH_SITE" -eq 1 ] && [ -d "$SITE/releases" ]; then
     # installer after every release. Rewrite the version and the digest fragments
     # in place; the size is read from the file so it cannot drift either.
     if [ -f "$SITE/index.html" ]; then
-        run sh -c "cd '$SITE' && v='$VERSION' && old=\$(grep -o 'Build 2026\.[0-9]*\.[0-9]*' index.html | head -1 | sed 's/^Build //') && [ -n \"\$old\" ] && sed -i \"s/\$old/\$v/g\" index.html"
+        # The year is not fixed: the page said "Build 2026.x.y" for a year and
+        # then "Build 2027.1.0", and a pattern anchored on 2026 matched nothing,
+        # so the rewrite silently did nothing and the page kept offering the
+        # previous installer.
+        run sh -c "cd '$SITE' && v='$VERSION' && old=\$(grep -o 'Build [0-9][0-9]*\.[0-9]*\.[0-9]*' index.html | head -1 | sed 's/^Build //') && [ -n \"\$old\" ] && sed -i \"s/\$old/\$v/g\" index.html"
         run sh -c "cd '$SITE' && digest=\$(sha256sum 'releases/canopy-$VERSION.run' | cut -d' ' -f1) && sed -i \"s|<dd class=\\\"mono\\\">[0-9a-f]*…[0-9a-f]*</dd>|<dd class=\\\"mono\\\">\${digest%??????????????????????????}…\${digest#??????????????????????????}</dd>|\" index.html"
         run sh -c "cd '$SITE' && mb=\$(( (\$(stat -c%s 'releases/canopy-$VERSION.run') + 500000) / 1000000 )) && sed -i \"s|canopy-$VERSION.run · [0-9]* MB|canopy-$VERSION.run · \${mb} MB|\" index.html"
     fi
