@@ -241,9 +241,11 @@ done
 # drops this block, silently makes every later release report the same version, and
 # then the welcome window shows once and never again.
 printf '%s\n' "$VERSION" > "$STAGE/share/canopy/shade/quickshell/VERSION"
-if [ ! -s "$STAGE/share/canopy/shade/quickshell/CODENAME" ]; then
-    printf '%s\n' "${CANOPY_CODENAME:-Xenon}" > "$STAGE/share/canopy/shade/quickshell/CODENAME"
-fi
+# Always written, never left to whatever the fork's own copy says. The source
+# tree carries a CODENAME file, so a `[ ! -s ]` guard here meant the staged copy
+# kept the previous release's codename and the About page and welcome header
+# went on saying "Helium" after the release was renamed.
+printf '%s\n' "${CANOPY_CODENAME:-Xenon}" > "$STAGE/share/canopy/shade/quickshell/CODENAME"
 if [ "$(cat "$STAGE/share/canopy/shade/quickshell/VERSION")" != "$VERSION" ]; then
     say "error: the staged shell does not report the release version $VERSION" >&2
     exit 1

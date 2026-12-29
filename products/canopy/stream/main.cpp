@@ -15,6 +15,7 @@
 #include "ext-image-capture-source-v1-client-protocol.h"
 #include "ext-image-copy-capture-v1-client-protocol.h"
 #include "gamestream.h"
+#include "mdns.h"
 #include "virtual-keyboard-unstable-v1-client-protocol.h"
 #include "wlr-virtual-pointer-unstable-v1-client-protocol.h"
 
@@ -434,10 +435,11 @@ namespace {
     std::string mode = "1920x1080@60";
     uint32_t frames = 0;
     bool keepOutput = false;
-    // --serve starts the GameStream HTTP surface (serverinfo, applist) on this
-    // port. The probe mode is what --frames drives; --serve is what a Moonlight
-    // client talks to.
-    bool serve = false;
+    // The GameStream HTTP surface and the mDNS advertisement are on by default:
+    // running `canopy-stream` with no arguments is what a user does, and a
+    // server that only listens when told to is a server Moonlight cannot find.
+    // --probe (or --frames) turns them off for the capture-only check.
+    bool serve = true;
     uint16_t port = 47989;
   };
 
@@ -451,16 +453,19 @@ namespace {
         options.mode = argv[++i];
       } else if (arg == "--frames" && i + 1 < argc) {
         options.frames = static_cast<uint32_t>(std::strtoul(argv[++i], nullptr, 10));
+        options.serve = false;
       } else if (arg == "--keep-output") {
         options.keepOutput = true;
       } else if (arg == "--serve") {
         options.serve = true;
+      } else if (arg == "--probe") {
+        options.serve = false;
       } else if (arg == "--port" && i + 1 < argc) {
         options.port = static_cast<uint16_t>(std::strtoul(argv[++i], nullptr, 10));
       } else if (arg == "--help" || arg == "-h") {
         std::println(
-            "usage: canopy-stream [--probe] [--output NAME] [--mode WxH@Hz] [--frames N] [--keep-output]\n"
-            "       canopy-stream --serve [--port 47989] [--output NAME] [--mode WxH@Hz]"
+            "usage: canopy-stream [--serve] [--port 47989] [--output NAME] [--mode WxH@Hz]\n"
+            "       canopy-stream --probe [--frames N] [--keep-output]"
         );
         std::exit(0);
       }
@@ -530,11 +535,15 @@ int main(int argc, char** argv) {
   // The GameStream HTTP surface. A Moonlight client asks /serverinfo first, then
   // /applist; both are answered from the session that is already running.
   std::thread httpThread;
+  std::thread mdnsThread;
   if (options.serve) {
     canopy::stream::ServerInfo info;
     info.hostname = "Canopy";
     info.uniqueId = "canopy-stream";
-    info.localIp = "127.0.0.1";
+    // The address a client should connect back to. 127.0.0.1 is what the old
+    // build reported, which is why a direct connection from another machine
+    // went nowhere.
+    info.localIp = canopy::stream::localIpv4Address();
     info.externalPort = options.port;
     info.httpsPort = static_cast<int>(options.port) - 5;
     info.paired = false;
@@ -549,7 +558,18 @@ int main(int argc, char** argv) {
         std::println(stderr, "canopy-stream: HTTP server failed: {}", httpError);
       }
     });
-    std::println("GameStream HTTP listening on port {}", options.port);
+    std::println("GameStream HTTP listening on port {} (LocalIP {})", options.port, info.localIp);
+
+    // Advertise the host so Moonlight's "discover" finds it. Without the mDNS
+    // record the server is invisible on the LAN and only reachable by typing
+    // the address, which is what "the device doesn't show in Moonlight" was.
+    mdnsThread = std::thread([port = options.port] {
+      std::string mdnsError;
+      if (!canopy::stream::advertiseMdns("Canopy", port, [] { return gStopHttp.load(); }, &mdnsError)) {
+        std::println(stderr, "canopy-stream: mDNS advertisement failed: {}", mdnsError);
+        std::println(stderr, "canopy-stream: the host is still reachable by address on port {}", port);
+      }
+    });
   }
 
   while (!state.done && wl_display_dispatch(state.display) != -1) {
@@ -558,6 +578,9 @@ int main(int argc, char** argv) {
   gStopHttp.store(true);
   if (httpThread.joinable()) {
     httpThread.join();
+  }
+  if (mdnsThread.joinable()) {
+    mdnsThread.join();
   }
 
   std::println("captured {} frames", state.capture.frames);

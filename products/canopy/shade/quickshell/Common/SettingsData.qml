@@ -324,6 +324,10 @@ Singleton {
     property int accessibilityBounceKeysDelay: Spec.SPEC.accessibilityBounceKeysDelay.def
     property bool accessibilitySlowKeys: Spec.SPEC.accessibilitySlowKeys.def
     property int accessibilitySlowKeysDelay: Spec.SPEC.accessibilitySlowKeysDelay.def
+    property bool streamEnabled: Spec.SPEC.streamEnabled.def
+    property int streamPort: Spec.SPEC.streamPort.def
+    property string streamOutput: Spec.SPEC.streamOutput.def
+    property string streamMode: Spec.SPEC.streamMode.def
 
     property int firstDayOfWeek: Spec.SPEC.firstDayOfWeek.def
     property bool showWeekNumber: Spec.SPEC.showWeekNumber.def

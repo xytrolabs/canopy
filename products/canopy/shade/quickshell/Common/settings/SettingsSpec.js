@@ -621,6 +621,18 @@ var LOCAL_SPEC = {
         def: 300,
         onChange: "updateCompositorInput"
     },
+    streamEnabled: {
+        def: false
+    },
+    streamPort: {
+        def: 47989
+    },
+    streamOutput: {
+        def: "stream"
+    },
+    streamMode: {
+        def: "1920x1080@60"
+    },
     firstDayOfWeek: {
         def: -1
     },

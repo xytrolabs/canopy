@@ -594,6 +594,13 @@ Singleton {
                     "hint": I18n.tr("Gaps, window borders, corner radius")
                 },
                 {
+                    "id": "streaming",
+                    "text": I18n.tr("Streaming", "settings page name for the GameStream server"),
+                    "icon": "cast",
+                    "tabIndex": 68,
+                    "hint": I18n.tr("GameStream server for Moonlight clients", "settings sidebar hint for the streaming page")
+                },
+                {
                     "id": "multiplexers",
                     "advanced": true,
                     "text": I18n.tr("Multiplexers", "settings page name for terminal multiplexers like tmux"),

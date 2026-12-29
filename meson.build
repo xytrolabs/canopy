@@ -1206,14 +1206,29 @@ canopy_exe = executable('canopy',
 #
 # The session skeleton is here (virtual output + capture + virtual input); the
 # protocol layer is built on top of it. See docs/STREAMING.md.
+#
+# avahi-client is what publishes the `_nvstream._tcp` record Moonlight browses
+# for. It is optional: a host without Avahi still serves HTTP and is reachable
+# by address, it just cannot be discovered.
+avahi_client_dep = dependency('avahi-client', required: false)
+canopy_stream_deps = [wayland_client_dep, xkbcommon_dep, dependency('threads')]
+canopy_stream_sources = files(
+  'products/canopy/stream/main.cpp',
+  'products/canopy/stream/gamestream.cpp',
+)
+if avahi_client_dep.found()
+  canopy_stream_deps += avahi_client_dep
+  canopy_stream_sources += files('products/canopy/stream/mdns.cpp')
+  canopy_stream_cpp_args = ['-DCANOPY_STREAM_HAVE_AVAHI=1']
+else
+  canopy_stream_cpp_args = []
+endif
+
 canopy_stream_exe = executable('canopy-stream',
-  sources: files(
-    'products/canopy/stream/main.cpp',
-    'products/canopy/stream/gamestream.cpp',
-  ) + _protocol_headers + _protocol_sources,
-  dependencies: [wayland_client_dep, xkbcommon_dep, dependency('threads')],
+  sources: canopy_stream_sources + _protocol_headers + _protocol_sources,
+  dependencies: canopy_stream_deps,
   include_directories: include_directories('.'),
-  cpp_args: ['-Wall', '-Wextra', '-Wno-missing-field-initializers'],
+  cpp_args: ['-Wall', '-Wextra', '-Wno-missing-field-initializers'] + canopy_stream_cpp_args,
   install_rpath: '$ORIGIN/../lib',
   build_rpath: '$ORIGIN/../lib',
   install: true,
