@@ -65,6 +65,13 @@ VERSION="${VERSION#v}"
 [ -n "$VERSION" ] || die "no version: pass --version or write it to VERSION"
 TAG="v$VERSION"
 
+# A -expN version is an experimental build by name. Publishing one without
+# --experimental would make it a normal release, which canopy-update offers to
+# everyone on the stable channel - the opposite of what the name promises.
+case "$VERSION" in
+    *-*) [ "$EXPERIMENTAL" -eq 1 ] || die "$VERSION is an experimental version: publish it with --experimental" ;;
+esac
+
 RUN="$PROJECT_DIR/dist/canopy-$VERSION.run"
 [ -f "$RUN" ] || die "no $RUN - build it with: sh scripts/build-shade.sh"
 

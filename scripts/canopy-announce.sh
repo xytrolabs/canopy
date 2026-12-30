@@ -85,19 +85,34 @@ import json, sys
 notes_path, version = sys.argv[1], sys.argv[2]
 entries = json.load(open(notes_path, encoding="utf-8"))
 entry = next((e for e in entries if e.get("version") == version), None)
+# An experimental build is named <core>-expN. Its notes may be filed under the
+# core version, so fall back to that rather than announcing an empty message.
+core = version.split("-", 1)[0]
+if entry is None and core != version:
+    entry = next((e for e in entries if e.get("version") == core), None)
 if entry is None:
     entry = {"version": version, "summary": "", "highlights": [], "codename": ""}
+
+experimental = "-" in version
 
 title = "Canopy %s" % version
 if entry.get("codename"):
     title += ' "%s"' % entry["codename"]
+if experimental:
+    title += " (experimental)"
 
 lines = [entry.get("summary", "").strip(), ""]
 for h in entry.get("highlights", []):
     lines.append("- " + h.strip())
 lines.append("")
 lines.append("Release: https://github.com/xytrolabs/canopy/releases/tag/v%s" % version)
-lines.append("Install or upgrade: `canopy-update apply`, or the `.run` on the release page.")
+if experimental:
+    # An experimental build is a GitHub prerelease: canopy-update skips it unless
+    # the experimental channel is on, so saying "canopy-update apply" alone would
+    # send people to the stable release instead.
+    lines.append("Experimental build: turn on Settings -> Software updates -> Experimental builds, then `canopy-update apply`, or run the `.run` on the release page.")
+else:
+    lines.append("Install or upgrade: `canopy-update apply`, or the `.run` on the release page.")
 body = "\n".join(l for l in lines if l is not None).strip()
 
 # Discord caps a message at 2000 characters; trim the highlights rather than let it

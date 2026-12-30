@@ -120,6 +120,37 @@ fetch() {
     else die "need curl or wget"; fi
 }
 
+# Succeeds when $1 is a newer version than $2.
+#
+# Dotted dates compare numerically, and a -expN suffix is a prerelease of the same
+# core: 2027.1.5-exp2 < 2027.1.5. `sort -V` gets that backwards - it sorts the
+# suffix after the plain version - so an experimental install could never move
+# back to the stable release, and a stable install was offered an exp of the core
+# it already had.
+version_newer() {
+    awk -v a="$1" -v b="$2" 'BEGIN {
+        pa = index(a, "-"); if (pa > 0) { sa = substr(a, pa + 1); a = substr(a, 1, pa - 1) } else sa = ""
+        pb = index(b, "-"); if (pb > 0) { sb = substr(b, pb + 1); b = substr(b, 1, pb - 1) } else sb = ""
+        na = split(a, x, "."); nb = split(b, y, ".")
+        for (i = 1; i <= na || i <= nb; i++) {
+            p = (i <= na) ? x[i] + 0 : 0
+            q = (i <= nb) ? y[i] + 0 : 0
+            if (p > q) exit 0
+            if (p < q) exit 1
+        }
+        if (sa == sb) exit 1
+        if (sa == "") exit 0
+        if (sb == "") exit 1
+        ea = sa; gsub(/[^0-9]/, "", ea)
+        eb = sb; gsub(/[^0-9]/, "", eb)
+        if (ea != "" && eb != "") {
+            if (ea + 0 > eb + 0) exit 0
+            exit 1
+        }
+        exit (sa > sb) ? 0 : 1
+    }'
+}
+
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/canopy-update.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
@@ -200,7 +231,7 @@ else
         _cv="${_cand%%|*}"
         _cb="${_cand#*|}"
         [ -n "$_cv" ] || continue
-        if [ -z "$LATEST" ] || [ "$(printf '%s\n%s\n' "$LATEST" "$_cv" | sort -V | tail -n 1)" = "$_cv" ]; then
+        if [ -z "$LATEST" ] || [ "$_cv" = "$LATEST" ] || version_newer "$_cv" "$LATEST"; then
             LATEST="$_cv"
             REL_BASE="$_cb"
         fi
@@ -210,12 +241,14 @@ fi
 [ -n "$LATEST" ] || die "could not resolve the latest release"
 
 # Dotted dates compare with version ordering, not string equality: a local build
-# ahead of the newest published tag is up to date, not "downgradable".
+# ahead of the newest published tag is up to date, not "downgradable". A -expN
+# build is older than the release of the same core, so an experimental install is
+# offered the stable release when it lands.
 if [ -z "$INSTALLED" ]; then
     UPDATE=yes
 elif [ "$LATEST" = "$INSTALLED" ]; then
     UPDATE=no
-elif [ "$(printf '%s\n%s\n' "$INSTALLED" "$LATEST" | sort -V | tail -n 1)" = "$INSTALLED" ]; then
+elif version_newer "$INSTALLED" "$LATEST"; then
     UPDATE=no
 else
     UPDATE=yes

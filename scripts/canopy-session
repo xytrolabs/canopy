@@ -457,9 +457,15 @@ shell_version_of() {
     return 0
 }
 
-# Succeeds when $1 is a newer version than $2. Dotted dates, compare numerically.
+# Succeeds when $1 is a newer version than $2.
+#
+# Dotted dates compare numerically, and a -expN suffix is a prerelease of the same
+# core: 2027.1.5-exp2 < 2027.1.5. Without that, an experimental build and the
+# release it precedes compare equal and PATH order decides between them.
 version_newer() {
     awk -v a="$1" -v b="$2" 'BEGIN {
+        pa = index(a, "-"); if (pa > 0) { sa = substr(a, pa + 1); a = substr(a, 1, pa - 1) } else sa = ""
+        pb = index(b, "-"); if (pb > 0) { sb = substr(b, pb + 1); b = substr(b, 1, pb - 1) } else sb = ""
         na = split(a, x, "."); nb = split(b, y, ".")
         for (i = 1; i <= na || i <= nb; i++) {
             p = (i <= na) ? x[i] + 0 : 0
@@ -467,7 +473,16 @@ version_newer() {
             if (p > q) exit 0
             if (p < q) exit 1
         }
-        exit 1
+        if (sa == sb) exit 1
+        if (sa == "") exit 0
+        if (sb == "") exit 1
+        ea = sa; gsub(/[^0-9]/, "", ea)
+        eb = sb; gsub(/[^0-9]/, "", eb)
+        if (ea != "" && eb != "") {
+            if (ea + 0 > eb + 0) exit 0
+            exit 1
+        }
+        exit (sa > sb) ? 0 : 1
     }'
 }
 
