@@ -118,6 +118,50 @@ Singleton {
         return _hiddenAppsSet.has(appId);
     }
 
+    // ── PATH commands ────────────────────────────────────────────────────────
+    // The launcher's Commands section offers to run a typed line when its first
+    // word is an executable on PATH. The list is read once and kept: a shell that
+    // re-walked PATH on every keystroke would stat every directory for every
+    // character typed.
+    property var _pathCommands: ({})
+    property bool _pathCommandsLoaded: false
+    property bool _pathCommandsLoading: false
+
+    function commandOnPath(word) {
+        if (!word)
+            return false;
+        if (!_pathCommandsLoaded && !_pathCommandsLoading) {
+            _pathCommandsLoading = true;
+            pathCommandScan.running = true;
+        }
+        return _pathCommands[word] === true;
+    }
+
+    Process {
+        id: pathCommandScan
+        running: false
+        command: ["sh", "-c", "printf '%s' \"$PATH\" | tr ':' '\\n' | while IFS= read -r d; do [ -d \"$d\" ] || continue; for f in \"$d\"/*; do [ -x \"$f\" ] && [ ! -d \"$f\" ] && printf '%s\\n' \"${f##*/}\"; done; done | sort -u"]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const set = {};
+                const lines = (text || "").split("\n");
+                for (let i = 0; i < lines.length; i++) {
+                    const name = lines[i].trim();
+                    if (name !== "")
+                        set[name] = true;
+                }
+                root._pathCommands = set;
+                root._pathCommandsLoaded = true;
+                root._pathCommandsLoading = false;
+            }
+        }
+
+        onExited: {
+            root._pathCommandsLoading = false;
+        }
+    }
+
     function _visibleSearchIndex() {
         if (_searchIndex !== null)
             return _searchIndex;
@@ -296,6 +340,16 @@ Singleton {
                 id: "canopy_calculator",
                 name: I18n.tr("Calculator"),
                 cornerIcon: "calculate",
+                comment: "canopy",
+                defaultTrigger: "",
+                isLauncher: true,
+                viewMode: "list",
+                viewModeEnforced: true
+            },
+            "canopy_run_command": {
+                id: "canopy_run_command",
+                name: I18n.tr("Run command"),
+                cornerIcon: "terminal",
                 comment: "canopy",
                 defaultTrigger: "",
                 isLauncher: true,
@@ -489,6 +543,27 @@ Singleton {
             ];
         }
 
+        if (pluginId === "canopy_run_command") {
+            const line = (query || "").toString().trim();
+            if (!line)
+                return [];
+            const word = line.split(/\s+/)[0];
+            if (!root.commandOnPath(word))
+                return [];
+            return [
+                {
+                    name: line,
+                    icon: "material:terminal",
+                    comment: I18n.tr("Run command", "launcher result subtitle for a typed shell command"),
+                    action: "run_command:" + line,
+                    keywords: ["run", "command", "terminal", "shell"],
+                    badgeLabel: I18n.tr("Command"),
+                    isBuiltInLauncher: true,
+                    builtInPluginId: pluginId
+                }
+            ];
+        }
+
         if (pluginId !== "canopy_settings_search")
             return [];
 
@@ -541,6 +616,16 @@ Singleton {
                 if (!text)
                     return false;
                 Quickshell.execDetached([Proc.canopyBin, "cl", "copy", text]);
+                return true;
+            }
+        case "run_command":
+            {
+                const line = parts.slice(1).join(":");
+                if (!line)
+                    return false;
+                // A run dialog runs the line itself, the way Alt+F2 does: the
+                // command is detached from the shell so it outlives the launcher.
+                Quickshell.execDetached(["sh", "-c", line]);
                 return true;
             }
         case "power":

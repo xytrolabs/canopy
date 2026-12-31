@@ -535,6 +535,7 @@ Singleton {
     property bool dankLauncherV2UnloadOnClose: Spec.SPEC.dankLauncherV2UnloadOnClose.def
     property bool dankLauncherV2IncludeFilesInAll: Spec.SPEC.dankLauncherV2IncludeFilesInAll.def
     property bool dankLauncherV2IncludeFoldersInAll: Spec.SPEC.dankLauncherV2IncludeFoldersInAll.def
+    property bool launcherRunCommands: Spec.SPEC.launcherRunCommands.def
     property bool launcherUseOverlayLayer: Spec.SPEC.launcherUseOverlayLayer.def
     property string launcherStyle: Spec.SPEC.launcherStyle.def
     property string avatarRing: Spec.SPEC.avatarRing.def

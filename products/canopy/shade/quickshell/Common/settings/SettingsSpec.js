@@ -1049,6 +1049,11 @@ var LOCAL_SPEC = {
     dankLauncherV2IncludeFoldersInAll: {
         def: false
     },
+    // Offer to run a typed line when its first word is an executable on PATH.
+    // This is what fills the launcher's Commands section.
+    launcherRunCommands: {
+        def: true
+    },
     launcherUseOverlayLayer: {
         def: false
     },

@@ -1584,7 +1584,7 @@ Item {
                 if (currentVersion !== _searchVersion)
                     return;
                 var plugin = allPluginsOrdered[i];
-                if (plugin.isBuiltIn && (plugin.id === "canopy_settings_search" || plugin.id === "canopy_clipboard_search"))
+                if (plugin.isBuiltIn && (plugin.id === "canopy_settings_search" || plugin.id === "canopy_clipboard_search" || plugin.id === "canopy_calculator" || plugin.id === "canopy_run_command"))
                     continue;
                 var items = _pluginQueryItems(plugin);
                 pluginItems[plugin.id] = items;
@@ -1915,12 +1915,15 @@ Item {
         var settingsItems = _settingsSharedItems(query);
         var clipboardItems = _clipboardSharedItems(query);
         var calculatorItems = _calculatorSharedItems(query);
+        var commandItems = _runCommandSharedItems(query);
         for (var i = 0; i < settingsItems.length; i++)
             allItems.push(settingsItems[i]);
         for (var j = 0; j < clipboardItems.length; j++)
             allItems.push(clipboardItems[j]);
         for (var k = 0; k < calculatorItems.length; k++)
             allItems.push(calculatorItems[k]);
+        for (var m = 0; m < commandItems.length; m++)
+            allItems.push(commandItems[m]);
         _lastSettingsItems = settingsItems;
         _lastClipboardItems = clipboardItems;
     }
@@ -1936,6 +1939,22 @@ Item {
         for (var i = 0; i < calcItems.length; i++) {
             calcItems[i]._preScored = 1000 - i;
             items.push(transformBuiltInSearchItem(calcItems[i], "canopy_calculator"));
+        }
+        return items;
+    }
+
+    // A typed line whose first word is on PATH is offered as a command, below the
+    // apps and the calculation: it is the fallback, not the first guess.
+    function _runCommandSharedItems(query) {
+        var items = [];
+        if (!SettingsData.launcherRunCommands)
+            return items;
+        if (!builtInLauncherVisibleInAll("canopy_run_command"))
+            return items;
+        var commandItems = AppSearchService.getBuiltInLauncherItems("canopy_run_command", query);
+        for (var i = 0; i < commandItems.length; i++) {
+            commandItems[i]._preScored = 300 - i;
+            items.push(transformBuiltInSearchItem(commandItems[i], "canopy_run_command"));
         }
         return items;
     }

@@ -22,7 +22,7 @@ Item {
     // The niri overview launcher still uses size and footer when it is set to the full style.
     readonly property bool niriOverviewUsesFull: CompositorService.isNiri && SettingsData.niriOverviewOverlayEnabled && SettingsData.niriOverviewLauncherStyle !== "spotlight"
     readonly property bool spotlightIgnoresSize: spotlightIgnoresRows && !niriOverviewUsesFull
-    readonly property var builtInPluginIds: ["canopy_settings", "canopy_notepad", "canopy_sysmon", "canopy_colorpicker", "canopy_settings_search", "canopy_clipboard_search", "canopy_calculator", "canopy_power", "canopy_vpn", "canopy_qr_generator"]
+    readonly property var builtInPluginIds: ["canopy_settings", "canopy_notepad", "canopy_sysmon", "canopy_colorpicker", "canopy_settings_search", "canopy_clipboard_search", "canopy_calculator", "canopy_run_command", "canopy_power", "canopy_vpn", "canopy_qr_generator"]
 
     function openKeybindsSearch(query) {
         if (!root.parentModal)
@@ -350,6 +350,15 @@ Item {
                 text: I18n.tr("Include folders in All tab")
                 checked: SettingsData.dankLauncherV2IncludeFoldersInAll
                 onToggled: checked => SettingsData.set("dankLauncherV2IncludeFoldersInAll", checked)
+            }
+
+            SettingsToggleRow {
+                settingKey: "launcherRunCommands"
+                tags: ["launcher", "run", "command", "terminal", "shell", "exec"]
+                text: I18n.tr("Run commands")
+                description: I18n.tr("Offer to run a typed line when its first word is a program on PATH")
+                checked: SettingsData.launcherRunCommands
+                onToggled: checked => SettingsData.set("launcherRunCommands", checked)
             }
         }
 
