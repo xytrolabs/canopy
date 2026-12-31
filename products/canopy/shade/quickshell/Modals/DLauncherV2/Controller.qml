@@ -1914,12 +1914,30 @@ Item {
             return;
         var settingsItems = _settingsSharedItems(query);
         var clipboardItems = _clipboardSharedItems(query);
+        var calculatorItems = _calculatorSharedItems(query);
         for (var i = 0; i < settingsItems.length; i++)
             allItems.push(settingsItems[i]);
         for (var j = 0; j < clipboardItems.length; j++)
             allItems.push(clipboardItems[j]);
+        for (var k = 0; k < calculatorItems.length; k++)
+            allItems.push(calculatorItems[k]);
         _lastSettingsItems = settingsItems;
         _lastClipboardItems = clipboardItems;
+    }
+
+    // A calculation is the answer the user asked for, so it outranks every other
+    // result: typing 2+2 should offer 4 first, not an app whose name happens to
+    // contain a 2.
+    function _calculatorSharedItems(query) {
+        var items = [];
+        if (!builtInLauncherVisibleInAll("canopy_calculator"))
+            return items;
+        var calcItems = AppSearchService.getBuiltInLauncherItems("canopy_calculator", query);
+        for (var i = 0; i < calcItems.length; i++) {
+            calcItems[i]._preScored = 1000 - i;
+            items.push(transformBuiltInSearchItem(calcItems[i], "canopy_calculator"));
+        }
+        return items;
     }
 
     function _settingsSharedItems(query) {

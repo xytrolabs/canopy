@@ -7,6 +7,7 @@ import Quickshell.Io
 import qs.Common
 import qs.Services
 import "../Common/SearchMatch.js" as SearchMatch
+import "../Common/Calc.js" as Calc
 
 Singleton {
     id: root
@@ -290,6 +291,16 @@ Singleton {
                 isLauncher: true,
                 viewMode: "list",
                 viewModeEnforced: true
+            },
+            "canopy_calculator": {
+                id: "canopy_calculator",
+                name: I18n.tr("Calculator"),
+                cornerIcon: "calculate",
+                comment: "canopy",
+                defaultTrigger: "",
+                isLauncher: true,
+                viewMode: "list",
+                viewModeEnforced: true
             }
         })
 
@@ -460,6 +471,24 @@ Singleton {
             ];
         }
 
+        if (pluginId === "canopy_calculator") {
+            const result = Calc.evaluate(query);
+            if (!result.ok)
+                return [];
+            return [
+                {
+                    name: result.display,
+                    icon: "material:calculate",
+                    comment: (query || "").toString().trim(),
+                    action: "calc_copy:" + result.display,
+                    keywords: ["calculator", "calc", "math"],
+                    badgeLabel: I18n.tr("Calculator"),
+                    isBuiltInLauncher: true,
+                    builtInPluginId: pluginId
+                }
+            ];
+        }
+
         if (pluginId !== "canopy_settings_search")
             return [];
 
@@ -506,6 +535,14 @@ Singleton {
         case "qr_generate":
             PopoutService.showQRGeneratorModal(parts.slice(1).join(":"));
             return true;
+        case "calc_copy":
+            {
+                const text = parts.slice(1).join(":");
+                if (!text)
+                    return false;
+                Quickshell.execDetached([Proc.canopyBin, "cl", "copy", text]);
+                return true;
+            }
         case "power":
             return executePowerLauncherAction(parts.slice(1).join(":"));
         case "vpn":
