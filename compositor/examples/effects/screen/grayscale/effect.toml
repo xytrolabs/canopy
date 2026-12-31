@@ -1,0 +1,5 @@
+# Include this file, then select it: [effects] screen = "grayscale"
+# or per output: [output."DP-1"] screen_effect = "grayscale"
+[effects.preset.grayscale]
+kind = "screen"
+shader = "shader.glsl"

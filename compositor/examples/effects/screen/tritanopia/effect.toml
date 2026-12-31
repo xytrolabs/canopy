@@ -1,0 +1,5 @@
+# Include this file, then select it: [effects] screen = "tritanopia"
+# or per output: [output."DP-1"] screen_effect = "tritanopia"
+[effects.preset.tritanopia]
+kind = "screen"
+shader = "shader.glsl"
