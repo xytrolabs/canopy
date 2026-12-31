@@ -283,6 +283,17 @@ Singleton {
                 defaultTrigger: "",
                 isLauncher: false
             },
+            "canopy_files": {
+                id: "canopy_files",
+                name: I18n.tr("Files"),
+                icon: "svg+corner:" + canopyLogoPath + "|folder",
+                cornerIcon: "folder",
+                comment: "canopy",
+                action: "ipc:files",
+                categories: ["System", "Utility"],
+                defaultTrigger: "",
+                isLauncher: false
+            },
             "canopy_power": {
                 id: "canopy_power",
                 name: I18n.tr("Power"),
@@ -681,6 +692,9 @@ Singleton {
             return true;
         case "qr-generator":
             PopoutService.showQRGeneratorModal();
+            return true;
+        case "files":
+            PopoutService.showFileManager();
             return true;
         }
         return false;

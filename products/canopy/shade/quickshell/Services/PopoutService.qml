@@ -70,6 +70,8 @@ Singleton {
     property var windowRuleModalLoader: null
     property var powerProfileModal: null
     property var powerProfileModalLoader: null
+    property var fileManagerModal: null
+    property var fileManagerModalLoader: null
 
     property var notepadSlideouts: []
 
@@ -1138,6 +1140,27 @@ Singleton {
         } else if (processListModalLoader) {
             processListModalLoader.active = true;
             Qt.callLater(() => processListModal?.show());
+        }
+    }
+
+    // The file manager is a floating window, not a layer surface: it behaves like
+    // any other application window, so it can be moved, maximised and shows up in
+    // the taskbar and the window switcher.
+    function showFileManager(path) {
+        if (fileManagerModal) {
+            fileManagerModal.show(path);
+        } else if (fileManagerModalLoader) {
+            fileManagerModalLoader.active = true;
+            Qt.callLater(() => fileManagerModal?.show(path));
+        }
+    }
+
+    function toggleFileManager() {
+        if (fileManagerModal) {
+            fileManagerModal.toggle();
+        } else if (fileManagerModalLoader) {
+            fileManagerModalLoader.active = true;
+            Qt.callLater(() => fileManagerModal?.show());
         }
     }
 

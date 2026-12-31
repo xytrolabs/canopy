@@ -1055,6 +1055,20 @@ Item {
     }
 
     LazyLoader {
+        id: fileManagerModalLoader
+
+        active: false
+
+        Component.onCompleted: PopoutService.fileManagerModalLoader = fileManagerModalLoader
+
+        FileManagerModal {
+            id: fileManagerModal
+
+            Component.onCompleted: PopoutService.fileManagerModal = fileManagerModal
+        }
+    }
+
+    LazyLoader {
         id: systemUpdateModalLoader
 
         active: false

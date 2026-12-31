@@ -22,7 +22,7 @@ Item {
     // The niri overview launcher still uses size and footer when it is set to the full style.
     readonly property bool niriOverviewUsesFull: CompositorService.isNiri && SettingsData.niriOverviewOverlayEnabled && SettingsData.niriOverviewLauncherStyle !== "spotlight"
     readonly property bool spotlightIgnoresSize: spotlightIgnoresRows && !niriOverviewUsesFull
-    readonly property var builtInPluginIds: ["canopy_settings", "canopy_notepad", "canopy_sysmon", "canopy_colorpicker", "canopy_settings_search", "canopy_clipboard_search", "canopy_calculator", "canopy_run_command", "canopy_power", "canopy_vpn", "canopy_qr_generator"]
+    readonly property var builtInPluginIds: ["canopy_settings", "canopy_notepad", "canopy_sysmon", "canopy_colorpicker", "canopy_files", "canopy_settings_search", "canopy_clipboard_search", "canopy_calculator", "canopy_run_command", "canopy_power", "canopy_vpn", "canopy_qr_generator"]
 
     function openKeybindsSearch(query) {
         if (!root.parentModal)
