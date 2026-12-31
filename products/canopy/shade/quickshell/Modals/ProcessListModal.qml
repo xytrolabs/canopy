@@ -68,11 +68,11 @@ DFloatingWindow {
     }
 
     function nextTab() {
-        currentTab = (currentTab + 1) % 4;
+        currentTab = (currentTab + 1) % 5;
     }
 
     function previousTab() {
-        currentTab = (currentTab - 1 + 4) % 4;
+        currentTab = (currentTab - 1 + 5) % 5;
     }
 
     objectName: "processListModal"
@@ -98,7 +98,7 @@ DFloatingWindow {
     onClosed: hide()
 
     onCurrentTabChanged: {
-        [processesTabLoader, performanceTabLoader, disksTabLoader, systemTabLoader][currentTab].item?.scrollToTop();
+        [processesTabLoader, performanceTabLoader, disksTabLoader, systemTabLoader, logsTabLoader][currentTab].item?.scrollToTop();
         if (visible && currentTab === 0 && searchField.visible && !viewNavigation.activeFocus)
             searchField.forceActiveFocus();
     }
@@ -145,6 +145,7 @@ DFloatingWindow {
             case Qt.Key_2:
             case Qt.Key_3:
             case Qt.Key_4:
+            case Qt.Key_5:
                 if (searchField.getActiveFocus())
                     return;
                 currentTab = event.key - Qt.Key_1;
@@ -250,6 +251,10 @@ DFloatingWindow {
                         {
                             text: I18n.tr("System", "noun, tab name, process filter and app category"),
                             icon: "computer"
+                        },
+                        {
+                            text: I18n.tr("Logs", "noun, tab name, the system journal"),
+                            icon: "article"
                         }
                     ]
                     currentIndex: processListModal.currentTab
@@ -364,6 +369,14 @@ DFloatingWindow {
                             active: processListModal.visible
                             visible: currentTab === 3
                             sourceComponent: SystemView {}
+                        }
+
+                        Loader {
+                            id: logsTabLoader
+                            anchors.fill: parent
+                            active: processListModal.visible
+                            visible: currentTab === 4
+                            sourceComponent: LogsView {}
                         }
                     }
                 }
