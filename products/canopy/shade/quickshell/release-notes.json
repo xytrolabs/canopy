@@ -1,5 +1,20 @@
 [
   {
+    "version": "2027.1.5-exp1",
+    "codename": "Xenon",
+    "summary": "Experimental build: the launcher answers arithmetic and runs typed commands, the browser the pickers use is a file manager window, the System Monitor reads the journal, and the compositor can simulate colour blindness. Experimental builds are published as GitHub prereleases and are not offered by canopy-update unless the experimental channel is on.",
+    "counts": {
+      "features": 5
+    },
+    "highlights": [
+      "The launcher is a calculator. Type 2+2 or sqrt(16) and the result is the first row; Enter copies it. The evaluator is a recursive-descent parser rather than eval, because the launcher runs whatever is typed and a string handed to a JavaScript evaluator can reach the shell's own scope. It handles + - * / % ^, parentheses, unary minus, the usual functions and constants, and refuses anything that is not a calculation so a bare number still finds the app.",
+      "The launcher runs typed commands. Its Commands section existed in the section table and nothing ever filled it; a line whose first word is an executable on PATH is now offered as a command and runs detached, the way Alt+F2 does. PATH is walked once and cached, and Settings -> Launcher has a Run commands toggle.",
+      "Files is a file manager window. The browser the pickers use already had a sidebar, path bar, grid and list views, rename, trash, new folder and previews, but it was only reachable as a dialog that returns a path. It is now a floating window too: double-click opens a folder in place and hands a file to the default application. It is a floating window rather than a layer surface so it behaves like any other application window - movable, maximisable, and present in the taskbar and the window switcher.",
+      "The System Monitor has a Logs tab. journalctl is the only reader: every distribution ships it, it needs no daemon of ours, and it already knows how to scope to a boot. Scopes are this boot, the previous boot and the whole journal; the lines are read once per refresh and filtered in the shell, so typing in the search field does not spawn a process per keystroke.",
+      "Four screen effects for the accessibility gap: protanopia, deuteranopia, tritanopia and greyscale. The three simulations use Machado et al. 2009 at full severity, applied in linear light - the coefficients are derived for linear RGB, and applying them to sRGB values shifts every hue. They are ordinary screen presets, so they appear in Settings -> Compositor -> Effects -> Whole output and can be set per output with screen_effect."
+    ]
+  },
+  {
     "version": "2027.1.4",
     "codename": "Xenon",
     "summary": "The Desktop folder is drawn on the desktop, and the icon grid can be bound to one workspace. A layer-shell surface is per output, not per workspace, so Mahogany gained a workspace selector on layer rules: a [[layer_rule]] naming a workspace toggles the surface's scene node as the active workspace changes, with no configure and no re-arrange.",
